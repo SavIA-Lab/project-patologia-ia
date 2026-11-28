@@ -63,3 +63,30 @@ test('defecto 1 · control negativo del detector: un elemento con hidden y displ
   assert.equal(v.length, 1); assert.match(v[0], /#intruso display:flex/);
   await page.close();
 });
+
+/* ---------------------------------------------------------------- Defecto 2: la predicción responde */
+/* Cada opción de cada predicción produce un mensaje visible, con texto y dentro de la ventana. Se hace clic de verdad (no se cambia el estado por código). */
+for (const [n, id, label] of [[1, 'field-map', 'M0'], [2, 'scanner', 'M1'], [3, 'wsi-pyramid', 'M2']]) {
+  test(`defecto 2 · la predicción de ${label} responde con un mensaje visible a cada opción (ES y EN, 1440 y 768 px)`, async () => {
+    for (const [width, height] of [[1440, 900], [768, 1024]]) for (const lang of ['es', 'en']) {
+      const { page, log } = await openPage(browser, srv.url, { width, height, lang });
+      await goStage(page, n); await settle(page, 150);
+      const count = await page.$$eval('.pred-opt', els => els.length);
+      assert.ok(count >= 2, `${label}: no hay opciones de predicción`);
+      for (let i = 0; i < count; i++) {
+        await page.evaluate(k => document.querySelectorAll('.pred-opt')[k].scrollIntoView({ block: 'center' }), i); await settle(page, 120);
+        const opts = await page.$$('.pred-opt'); await opts[i].click(); await settle(page, 150);
+        const fb = await page.evaluate(k => {
+          const f = document.querySelector('[id$="-pred-fb"]'), r = f.getBoundingClientRect(), o = document.querySelectorAll('.pred-opt')[k];
+          return { shown: f.checkVisibility({ visibilityProperty: true }) && getComputedStyle(f).display !== 'none', text: f.textContent.trim(), inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, pressed: o.getAttribute('aria-pressed') };
+        }, i);
+        assert.equal(fb.pressed, 'true', `${label}/${lang}/${width}: la opción ${i} no queda marcada`);
+        assert.ok(fb.shown, `${label}/${lang}/${width}: la opción ${i} no produce un mensaje visible`);
+        assert.ok(fb.text.length > 15, `${label}/${lang}/${width}: mensaje vacío en la opción ${i}`);
+        assert.ok(fb.inside, `${label}/${lang}/${width}: el mensaje de la opción ${i} queda fuera de la ventana`);
+      }
+      noErrors(log, `predicción ${label} ${lang}`); await page.close();
+    }
+  });
+}
+

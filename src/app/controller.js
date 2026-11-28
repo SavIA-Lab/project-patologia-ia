@@ -48,6 +48,7 @@ function onStateChange(path) {
   else if (path === 'heatOpacity') callHooks('heatVisibility');
   else if (path === 'heatThreshold' || path === 'heatScale') { dirty.heatColor = true; dirty.sidebarLive = true; dirty.legend = true; }
   else if (path === 'tau') dirty.sidebarLive = true;
+  else if (path.startsWith('m0.')) dirty.sidebarLive = true;   // la predicción de M0 muestra su retroalimentación desde el panel en vivo
 }
 function changeModality() {
   const M = MODALITIES[state.modality];
