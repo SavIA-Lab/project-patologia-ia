@@ -2,6 +2,23 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (en curso, pasos 1 a 3 / in progress, steps 1 to 3)
+
+### Corregido / Fixed
+- `[hidden]` oculta siempre, aunque una clase defina `display` (la fila manual de MPP en M2 se veía con el origen en el perfil de M1).
+- La predicción de M0 muestra su retroalimentación (el estado `m0.*` no marcaba el panel en vivo).
+- Se elimina el filtro de nivel de ruta (`track`) y todo lo que dependía de él.
+
+### Añadido / Added
+- Marco de diseño (`especificaciones/diseno-ux.md`): Apoyo plegable con selector de tema, memoria por módulo y cajón por debajo de 980 px (`src/ui/apoyo.js`); ayuda «?» con ventana emergente de 40 palabras o menos (`ayuda.js`); banco de prueba con simulador fijo y franja en vivo (`banco.js`); predicción dentro del banco (`predice.js`); sección única de código plegada (`codigo.js`); glosario con buscador en español e inglés (`glosario.js`).
+- M0 como diagrama de flujo con eslabones seleccionables, iconos SVG propios e inyección de cuatro fallos que muestra dónde entra cada uno y quién lo hereda (con movimiento reducido, sin animación).
+- Pruebas del marco en `tests/marco.test.mjs`, cada una con control negativo.
+
+### Cambiado / Changed
+- M0: la pestaña pasa de «Mapa & Glosario» a «Mapa»; desaparecen la ruta P, el glosario como bloque del Taller y las etiquetas de «próximamente».
+- Los términos subrayados abren la misma ventana de ayuda, con enlace al glosario del Apoyo.
+- M1 y M2 conservan el panel lateral de la v2.0b hasta su migración (paso 4, pendiente de revisión).
+
 ## v2.0b - Motor matemático, M0, M1 y M2 / Math engine, M0, M1 and M2 (2026-11-27)
 
 ### Añadido / Added
