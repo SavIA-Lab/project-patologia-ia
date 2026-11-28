@@ -15,6 +15,11 @@ const LEG = { 1: 3, 2: 4, 3: 5, 4: 6, 5: 7 };           // número de etapa de l
 const goLegacy = (page, n) => goStage(page, LEG[n]);
 const noErrors = (log, what) => { assert.deepEqual(log.console, [], `${what}: errores de consola`); assert.deepEqual(log.pageErrors, [], `${what}: errores de página`); assert.deepEqual(log.failed, [], `${what}: peticiones fallidas`); };
 const visibleText = (page, sel) => page.$eval(sel, el => el.textContent.replace(/\s+/g, ' ').trim());
+/** Texto del lateral y de lo que lo acompaña: panel de la v2.0b o, en módulos con Apoyo, el Apoyo y el Taller (donde está la etiqueta "simulado") */
+const lateralText = page => page.evaluate(() => {
+  const ap = document.querySelector('#apoyo'), txt = e => e.textContent.replace(/\s+/g, ' ').trim();
+  return ap && !ap.hidden ? txt(ap) + ' ' + txt(document.querySelector('#work2d')) : txt(document.querySelector('#editorial-sidebar'));
+});
 const sameOrigin = (log, origin) => log.requests.filter(u => !u.startsWith('data:') && !u.startsWith('blob:') && new URL(u).origin !== origin);
 
 for (const lang of ['es', 'en']) {
@@ -24,7 +29,7 @@ for (const lang of ['es', 'en']) {
     for (const n of ALL) {
       await goStage(page, n);
       assert.equal(await page.evaluate(() => window.__pdia.state.stage), n);
-      assert.ok((await visibleText(page, '#editorial-sidebar')).length > 200, `panel vacío en la etapa ${n}`);
+      assert.ok((await lateralText(page)).length > 200, `panel vacío en la etapa ${n}`);
       assert.ok(await page.$eval(`#stage-nav [data-stage="${n}"]`, b => b.classList.contains('active') || b.getAttribute('aria-current') === 'true' || /active|on/.test(b.className)), `etapa ${n} sin marcar`);
     }
     assert.ok(!(await page.evaluate(() => document.body.innerText)).includes('⟦FALTA'), 'clave sin traducir visible');
@@ -39,7 +44,7 @@ for (const modality of MODS) {
       await setState(page, 'modality', modality); await settle(page);
       for (const n of ALL) {
         await goStage(page, n);
-        const text = await visibleText(page, '#editorial-sidebar');
+        const text = await lateralText(page);
         assert.ok(text.length > 200 && !text.includes('⟦'), `${modality}/${lang}: panel de la etapa ${n} incompleto`);
         assert.ok(/simulad|simulated/i.test(text), `${modality}/${lang}: falta la etiqueta "simulado" en la etapa ${n}`);
       }
@@ -278,7 +283,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
           const o = await page.evaluate(() => {
             const de = document.documentElement, bad = [];
             if (de.scrollWidth > de.clientWidth) bad.push(`documento ${de.scrollWidth}>${de.clientWidth}`);
-            for (const sel of ['#topbar', '#main', '#viewport', '#editorial-sidebar', '#stage-nav', '#work2d']) {
+            for (const sel of ['#topbar', '#main', '#viewport', '#editorial-sidebar', '#apoyo', '#stage-nav', '#work2d']) {
               const e = document.querySelector(sel); if (e && e.scrollWidth > e.clientWidth + 1) bad.push(`${sel} ${e.scrollWidth}>${e.clientWidth}`);
             }
             const sb = document.querySelector('#editorial-sidebar'), r = sb.getBoundingClientRect();
@@ -343,6 +348,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
 test('a 768 px el panel lateral se apila debajo del visor; a 1440 px va a su lado', async () => {
   const pos = async (w, h) => {
     const { page } = await openPage(browser, srv.url, { width: w, height: h, lang: 'es' });
+    await goStage(page, 2);   // M1 conserva el panel lateral de la v2.0b; el Apoyo de M0 se prueba en tests/marco.test.mjs
     const r = await page.evaluate(() => { const v = document.querySelector('#viewport').getBoundingClientRect(), s = document.querySelector('#editorial-sidebar').getBoundingClientRect(); return { vb: v.bottom, st: s.top, sl: s.left, vr: v.right, vh: v.height, sw: s.width }; });
     await page.close(); return r;
   };
@@ -368,6 +374,7 @@ test('M0: los eslabones llevan a su módulo y los términos subrayados abren su 
       await sleepClick(page, `.m0-node[data-value="${id}"]`);
       assert.ok(await page.$(`#apoyo-body [data-jump="${id}"]`), `${lang}: falta el enlace al módulo ${id}`);
     }
+    await sleepClick(page, '.m0-node[data-value="wsi-pyramid"]');
     await sleepClick(page, '#apoyo-body [data-jump="wsi-pyramid"]');
     assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, 'el enlace no lleva a M2');
     await goStage(page, 1);
