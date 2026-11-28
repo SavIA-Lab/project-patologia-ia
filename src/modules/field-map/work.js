@@ -16,6 +16,8 @@ export const NODES = ['scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'm
 export const CAUSES = { scanner: 'scanner', blur: 'qc-tiling', stain: 'encoder-shift', center: 'mil-attention' };
 export const PRED_CORRECT = 1;
 const code = id => MODULES.find(m => m.id === id).code;
+/** Los eslabones E2 a E5 vienen de la v3.0 y se reemplazan en fases siguientes */
+const provisional = id => !!MODULES.find(m => m.id === id).stageNo;
 
 /** Estado de un eslabón frente al fallo activo: 'none' (sin fallo), 'ok' (antes de la entrada), 'entry' o 'inherit' */
 export function nodeState(id, cause = state.m0.cause) {
@@ -25,7 +27,7 @@ export function nodeState(id, cause = state.m0.cause) {
 }
 
 const flow = () => `<ol class="m0-flow" aria-label="${t('m0.map.aria')}">${NODES.map((id, i) => `<li class="m0-step" style="--i:${i}">
-  <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${ICONS[id]}<span class="m0-code mono">${code(id)}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
+  <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${ICONS[id]}<span class="m0-code mono">${code(id)}</span><span class="m0-prov mono">${provisional(id) ? t('m0.prov') : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
   ${i < NODES.length - 1 ? '<span class="m0-arrow" aria-hidden="true"><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h20M16 1.5L21 6l-5 4.5"/></svg></span>' : ''}</li>`).join('')}</ol>`;
 
 const causeControls = () => `<div class="m0-causes"><span class="m0-causes-l" id="m0-causes-l">${t('m0.map.cause')}</span>${segBtns('m0.cause', ['none', ...Object.keys(CAUSES)].map(c => [c, t(`m0.cause.${c}`)]))}</div>`;
@@ -43,7 +45,10 @@ export function workHTML() {
     predict: predice({ id: 'field-map', path: 'm0.pred' }), controls: causeControls(), sim: flow(),
     live: '<div id="m0-live"></div>'
   });
-  const band = `<div class="m0-band" id="m0-sec-real" tabindex="-1"><span class="sim-tag">${t('common.simulated')}</span><span>${t('m0.band.text')}</span><button type="button" class="m0-band-more" data-apoyo-open="real">${t('m0.band.more')}</button>${ayuda('prov', { topic: 'provenance', label: t('apoyo.t.provenance') })}</div>`;
+  const band = `<section class="m0-band" id="m0-sec-real" tabindex="-1" aria-label="${t('m0.topic.real')}">
+    <p class="m0-band-top"><span class="sim-tag">${t('common.simulated')}</span><span>${t('m0.band.text')}</span></p>
+    <div class="m0-band-cols"><p><b>${t('m0.real.realH')}.</b> ${t('m0.band.real')}</p><p><b>${t('m0.real.simH')}.</b> ${t('m0.band.sim')}</p></div>
+    <p class="m0-band-foot"><button type="button" class="m0-band-more" data-apoyo-open="real">${t('m0.band.more')}</button>${ayuda('prov', { topic: 'provenance', label: t('apoyo.t.provenance') })}</p></section>`;
   const cod = codigoModulo({ id: 'm0-sec-code', path: 'm0.code', context: t('m0.code.context'), snippets: [{ id: 'py', tab: 'Python', note: t('m0.code.note'), code: PIPE_CODE() }] });
   return `<div class="m0-wrap">${mapa}${band}${cod}</div>`;
 }

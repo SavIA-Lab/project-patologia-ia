@@ -371,3 +371,23 @@ test('M0: no queda ninguna referencia a la ruta P, al filtro de nivel ni al bloq
     noErrors(log, `limpieza ${lang}`); await page.close();
   }
 });
+
+test('M0: los eslabones de la v3.0 (E2 a E5) llevan la marca "provisional" y M1 y M2 no; la franja de simulado y real tiene dos columnas cortas y la advertencia', async () => {
+  for (const [w, h] of SIZES) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
+    await goStage(page, 1); await settle(page, 200);
+    const marks = await page.$$eval('.m0-node', n => n.map(b => b.querySelector('.m0-prov').textContent.trim()));
+    assert.deepEqual(marks.map(Boolean), [false, false, true, true, true, true], `${w}/${lang}: marca provisional ${marks}`);
+    assert.ok(marks.slice(2).every(m => m === (lang === 'es' ? 'provisional' : 'provisional')));
+    const band = await page.evaluate(() => {
+      const b = document.querySelector('#m0-sec-real'), cols = [...b.querySelectorAll('.m0-band-cols > p')].map(p => ({ left: Math.round(p.getBoundingClientRect().left), top: Math.round(p.getBoundingClientRect().top), words: p.textContent.trim().split(/\s+/).length }));
+      return { text: b.textContent, cols, tag: !!b.querySelector('.sim-tag'), words: b.textContent.trim().split(/\s+/).length, h: b.getBoundingClientRect().height };
+    });
+    assert.equal(band.cols.length, 2); assert.ok(band.cols.every(c => c.words <= 14), 'las columnas deben ser cortas');
+    assert.ok(band.tag, 'falta la etiqueta simulado');
+    assert.match(band.text, lang === 'es' ? /No usar con pacientes/ : /Do not use with patients/);
+    if (w >= 1440) assert.ok(band.cols[1].left > band.cols[0].left + 100 && band.cols[0].top === band.cols[1].top, 'en escritorio las dos columnas van lado a lado');
+    assert.ok(band.h < 150, `la franja es demasiado alta (${band.h})`);
+    noErrors(log, `franja ${w} ${lang}`); await page.close();
+  }
+});

@@ -1342,12 +1342,11 @@
   "m0.short.xai-threshold": "Explicación",
   "m0.live.hint": "Pulsa un eslabón para ver qué hace, o inyecta un fallo y mira dónde entra.",
   "m0.live.apoyo": "Más sobre este eslabón",
-  "m0.band.text": "Todo lo que ves es sintético y lleva la etiqueta «simulado».",
+  "m0.band.text": "Todo lo que ves es sintético y lleva la etiqueta «simulado». No usar con pacientes ni para comparar equipos reales.",
   "m0.band.more": "Qué es real y qué es simulado",
   "m0.topic.map": "Cómo leer el mapa y el fallo",
   "m0.topic.map.body": "<p>Cada caja es un eslabón del pipeline. Las flechas siguen el orden en que viaja la imagen, de la lámina a la explicación.</p><p>Al inyectar un fallo, la caja «Entra aquí» es el primer eslabón que recibe el cambio sin estar preparado para absorberlo. Es también el mejor sitio para detectarlo.</p><p>Los eslabones siguientes quedan como «Lo hereda»: reciben datos ya alterados. Un eslabón posterior no repara el error de uno anterior, lo trata como dato válido.</p><p>Los cuatro fallos son ejemplos pedagógicos; no describen ningún equipo real.</p>",
   "m0.topic.real": "Qué es simulado y qué es real",
-  "m0.real.warn": "Nada de lo que se muestra se debe usar para decidir sobre un paciente ni para comparar equipos reales.",
   "m0.code.note": "pseudocódigo",
   "m0.code.context": "Pseudocódigo con el orden de los eslabones; no es una biblioteca real. Un parche que pasa qc() sin ser tejido útil llega a encoder() y a aggregate().",
   "m0.code.c.scan": "M1: la lámina pasa a imagen digital",
@@ -1362,5 +1361,8 @@
   "m0.node.encoder-shift.body": "El [[encoder]] convierte cada parche en un vector de números. Ese vector es un [[embedding]]. Si refleja la tinción o el escáner, parches equivalentes de centros distintos quedan lejos entre sí.",
   "m0.node.mil-attention.body": "La lámina completa se decide con [[mil]], a partir de sus parches y sin etiqueta por parche. La atención pondera cuánto pesa cada uno; si la señal positiva es escasa, se diluye entre parches normales.",
   "m0.node.xai-threshold.body": "El mapa de calor muestra dónde pesó cada parche y el umbral convierte la puntuación en decisión. La atención no es una explicación causal: dice dónde miró el modelo, no por qué.",
-  "help.prov": "Cada cifra lleva una etiqueta que dice de dónde sale: cálculo exacto, imagen sintética, simulación, fuente citada o medición publicada. Aquí no hay mediciones de equipos reales."
+  "help.prov": "Cada cifra lleva una etiqueta que dice de dónde sale: cálculo exacto, imagen sintética, simulación, fuente citada o medición publicada. Aquí no hay mediciones de equipos reales.",
+  "m0.prov": "provisional",
+  "m0.band.real": "Fórmulas del motor, API de OpenSlide y referencias.",
+  "m0.band.sim": "Imágenes de tejido, perfiles de escáner, tiempos, modelos y mapas de calor."
 }

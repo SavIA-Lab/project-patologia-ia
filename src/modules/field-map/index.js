@@ -13,8 +13,7 @@ const nodeBody = id => () => `<p>${tr(`m0.node.${id}.body`)}</p>
   <dl class="w2-kv"><dt>${t('m0.in')}</dt><dd>${t(`m0.node.${id}.in`)}</dd><dt>${t('m0.out')}</dt><dd>${t(`m0.node.${id}.out`)}</dd><dt>${t('m0.fail')}</dt><dd>${t(`m0.node.${id}.fail`)}</dd></dl>${jump(id)}`;
 const realBody = () => `<p>${tr('m0.real.sub')}</p>
   <h3 class="apoyo-h3">${t('m0.real.realH')}</h3>${ul([0, 1, 2, 3].map(i => tr(`m0.real.real.${i}`)))}
-  <h3 class="apoyo-h3">${t('m0.real.simH')}</h3>${ul([0, 1, 2, 3].map(i => tr(`m0.real.sim.${i}`)))}
-  <div class="w2-warn">${t('m0.real.warn')}</div>`;
+  <h3 class="apoyo-h3">${t('m0.real.simH')}</h3>${ul([0, 1, 2, 3].map(i => tr(`m0.real.sim.${i}`)))}`;
 
 export default {
   create() {

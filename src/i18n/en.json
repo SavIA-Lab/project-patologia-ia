@@ -1342,12 +1342,11 @@
   "m0.short.xai-threshold": "Explanation",
   "m0.live.hint": "Press a link to see what it does, or inject a fault and see where it enters.",
   "m0.live.apoyo": "More about this link",
-  "m0.band.text": "Everything you see is synthetic and carries the “simulated” label.",
+  "m0.band.text": "Everything you see is synthetic and carries the “simulated” label. Do not use with patients or to compare real equipment.",
   "m0.band.more": "What is real and what is simulated",
   "m0.topic.map": "How to read the map and the fault",
   "m0.topic.map.body": "<p>Each box is a pipeline link. The arrows follow the order in which the image travels, from the slide to the explanation.</p><p>When you inject a fault, the box marked “Enters here” is the first link that receives the change without being ready to absorb it. It is also the best place to catch it.</p><p>The later links show “Inherits it”: they receive data that is already altered. A later link does not repair the error of an earlier one; it treats it as valid data.</p><p>The four faults are teaching examples; they do not describe any real equipment.</p>",
   "m0.topic.real": "What is simulated and what is real",
-  "m0.real.warn": "Nothing shown here should be used to make decisions about a patient or to compare real equipment.",
   "m0.code.note": "pseudocode",
   "m0.code.context": "Pseudocode with the order of the links; it is not a real library. A patch that passes qc() without being useful tissue reaches encoder() and aggregate().",
   "m0.code.c.scan": "M1: the slide becomes a digital image",
@@ -1362,5 +1361,8 @@
   "m0.node.encoder-shift.body": "The [[encoder]] turns each patch into a vector of numbers. That vector is an [[embedding]]. If it reflects the stain or the scanner, equivalent patches from different centers end up far apart.",
   "m0.node.mil-attention.body": "The whole slide is decided with [[mil]], from its patches and with no label per patch. Attention weighs how much each one counts; if the positive signal is scarce, it gets diluted among normal patches.",
   "m0.node.xai-threshold.body": "The heat map shows where each patch weighed, and the threshold turns the score into a decision. Attention is not a causal explanation: it says where the model looked, not why.",
-  "help.prov": "Each figure carries a label saying where it comes from: exact calculation, synthetic image, simulation, cited source or published measurement. There are no measurements from real equipment here."
+  "help.prov": "Each figure carries a label saying where it comes from: exact calculation, synthetic image, simulation, cited source or published measurement. There are no measurements from real equipment here.",
+  "m0.prov": "provisional",
+  "m0.band.real": "Engine formulas, the OpenSlide API and references.",
+  "m0.band.sim": "Tissue images, scanner profiles, times, models and heat maps."
 }
