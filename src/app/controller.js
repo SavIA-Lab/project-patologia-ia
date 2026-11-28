@@ -23,6 +23,8 @@ import { pointerPx, showTooltip, hideTooltip } from '../ui/tooltip.js';
 import { openQuiz, closeQuiz, bindQuiz, refreshQuizIfOpen, quiz } from '../ui/quiz.js';
 import { openAbout, closeAbout, bindAbout, refreshAboutIfOpen } from '../ui/about.js';
 import { bindGlossary, refreshGlossary } from '../ui/glossary.js';
+import { bindApoyo, alternarCajon, cerrarCajon, cajonAbierto, abrirTema, sincronizarTema, plegarApoyo, usaApoyo, apoyoEsCajon } from '../ui/apoyo.js';
+import { bindGlosario } from '../ui/glosario.js';
 import { RELEASE } from './version.js';
 import { initLang, setLang, onLangChange, getLang, t, fmt } from '../i18n/index.js';
 
@@ -33,6 +35,7 @@ export function setState(path, value) {
   const old = getPath(state, path); if (old === value) return;
   setPathVal(state, path, value);
   onStateChange(path);
+  const mod = active(); if (mod && mod.onState) mod.onState(path);   // reacción propia del módulo (por ejemplo, abrir un tema del Apoyo)
   syncControls();
 }
 function onStateChange(path) {
@@ -87,6 +90,7 @@ export async function setStage(n, instant) {
   $('#cam-center').hidden = is2d;
   if (camera && !is2d) flyToPreset(meta.camera, instant ? 0.01 : 0.9);
   if (mod.leave) mod.leave();
+  cerrarCajon({ restore: false });
   hideTooltip();
   dirty.heat = true; dirty.heatColor = true; dirty.sidebarLive = true; dirty.top3Thumbs = true; dirty.legend = true;
   resetHudSig(); resetBanner();
@@ -132,7 +136,7 @@ export function processDirty() {
   const mod = active();
   if (isStage('xai-threshold') && dirty.heat) { dirty.heat = false; computeHeatField(); }
   if (isStage('xai-threshold') && dirty.heatColor) callHooks('heatColor');
-  if (dirty.top3Thumbs && mod && mod.panel.afterRender) { dirty.top3Thumbs = false; mod.panel.afterRender(); }
+  if (dirty.top3Thumbs && mod && mod.panel && mod.panel.afterRender) { dirty.top3Thumbs = false; mod.panel.afterRender(); }
   if (dirty.legend) { dirty.legend = false; updateLegend(); }
   if (dirty.sidebarLive) { dirty.sidebarLive = false; updateSidebarLive(); updateHUD(); updateBanner(); }
 }
@@ -206,7 +210,10 @@ function bindEvents() {
   $('#cam-center').addEventListener('click', () => flyToPreset(MODULES[state.stage - 1].camera));
   $('#btn-quiz').addEventListener('click', () => openQuiz(true));
   $('#btn-about').addEventListener('click', () => openAbout());
-  $('#btn-panel').addEventListener('click', () => { const open = $('#main').classList.toggle('sidebar-collapsed'); $('#btn-panel').setAttribute('aria-expanded', open ? 'false' : 'true'); setTimeout(resizeRenderer, 30); });
+  $('#btn-panel').addEventListener('click', () => {
+    if (usaApoyo(MODULES[state.stage - 1])) { alternarCajon($('#btn-panel')); return; }   // en módulos con Apoyo, el botón abre y cierra el cajón
+    const open = $('#main').classList.toggle('sidebar-collapsed'); $('#btn-panel').setAttribute('aria-expanded', open ? 'false' : 'true'); setTimeout(resizeRenderer, 30);
+  });
   const el = renderer.domElement;
   let down = null;
   el.addEventListener('pointermove', e => {
@@ -227,7 +234,7 @@ function bindEvents() {
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('pagehide', disposeAll);
   if (window.ResizeObserver) new ResizeObserver(resizeRenderer).observe($('#viewport'));
-  bindQuiz(); bindAbout(); bindGlossary();
+  bindQuiz(); bindAbout(); bindGlossary(); bindApoyo(); bindGlosario();
 }
 
 /* =====================================================================
@@ -270,7 +277,8 @@ async function initApp() {
   /* Proyecta un punto del mundo a píxeles del lienzo (para comprobar solapamientos en las pruebas) */
   const toPixels = v => { const p = v.clone().project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: (p.x + 1) / 2 * r.width, y: (1 - p.y) / 2 * r.height }; };
   const diag = () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, objects: countObjects(), toPixels });
-  window.__pdia = { diag, state, gotoModule, dirty, pipeline, MODULES, loaded, setState, setStage, processDirty, setLang: changeLanguage, getLang, t, quizState: () => ({ ...quiz }), ready: true };
+  const ui = { abrirTema, sincronizarTema, plegarApoyo, cajonAbierto, cerrarCajon, esCajon: apoyoEsCajon };
+  window.__pdia = { diag, state, gotoModule, dirty, pipeline, MODULES, loaded, setState, setStage, processDirty, setLang: changeLanguage, getLang, t, ui, quizState: () => ({ ...quiz }), ready: true };
 }
 export function boot() {
   const run = () => initApp().catch(showFatal);

@@ -359,22 +359,24 @@ test('a 768 px el panel lateral se apila debajo del visor; a 1440 px va a su lad
 const sleepClick = async (page, sel, ms = 120) => { await page.$eval(sel, el => el.scrollIntoView({ block: 'center' })); await settle(page, 200); await page.click(sel); await settle(page, ms); };
 const num = s => parseFloat(String(s).replace(',', '.'));
 
-test('M0: enlaces a los módulos, ruta P con "próximamente" y glosario con ventana emergente', async () => {
+test('M0: los eslabones llevan a su módulo y los términos subrayados abren su definición', async () => {
   for (const lang of ['es', 'en']) {
     const { page, log } = await openPage(browser, srv.url, { lang });
     await goStage(page, 1);
-    const text = await visibleText(page, '#work2d');
-    assert.match(text, lang === 'es' ? /próximamente/i : /coming soon/i, `${lang}: falta "próximamente" en la ruta P`);
-    assert.match(text, /v2\.0c/, 'la ruta P marca la versión prevista');
-    assert.ok(await page.$$eval('[data-jump]', els => els.length >= 6), 'faltan los enlaces a los módulos');
-    await sleepClick(page, '#m0-sec-pipeline [data-jump="wsi-pyramid"]');
+    // cada eslabón abre su tema en el Apoyo, con el botón que lleva al módulo
+    for (const id of ['scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'mil-attention', 'xai-threshold']) {
+      await sleepClick(page, `.m0-node[data-value="${id}"]`);
+      assert.ok(await page.$(`#apoyo-body [data-jump="${id}"]`), `${lang}: falta el enlace al módulo ${id}`);
+    }
+    await sleepClick(page, '#apoyo-body [data-jump="wsi-pyramid"]');
     assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, 'el enlace no lleva a M2');
     await goStage(page, 1);
-    // glosario: se abre, muestra la definición y se cierra con Escape
-    await sleepClick(page, '#m0-sec-glossary .gl', 60);
-    assert.ok((await page.$eval('#gloss-pop', el => !el.hidden && el.textContent.trim().length > 20)), 'la ventana del glosario no se abrió');
+    // término subrayado: se abre, muestra la definición y se cierra con Escape
+    await page.evaluate(() => window.__pdia.ui.abrirTema('wsi-pyramid')); await settle(page, 100);
+    await sleepClick(page, '#apoyo-body .gl', 60);
+    assert.ok((await page.$eval('#help-pop', el => el.matches(':popover-open') && el.textContent.trim().length > 20)), 'la ventana del glosario no se abrió');
     await page.keyboard.press('Escape'); await settle(page, 100);
-    assert.ok(await page.$eval('#gloss-pop', el => el.hidden), 'Escape no cierra el glosario');
+    assert.ok(await page.$eval('#help-pop', el => !el.matches(':popover-open')), 'Escape no cierra la definición');
     noErrors(log, `M0 ${lang}`); await page.close();
   }
 });

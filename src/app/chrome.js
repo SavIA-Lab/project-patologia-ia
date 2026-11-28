@@ -8,6 +8,7 @@ import { active, activeMeta } from './active.js';
 import { $, $$ } from '../ui/dom.js';
 import { FMT } from '../ui/widgets.js';
 import { t, fmt, getLang } from '../i18n/index.js';
+import { usaApoyo, renderApoyo, syncApoyoChrome } from '../ui/apoyo.js';
 
 /* ---------- Textos fijos del HTML (data-i18n) ---------- */
 export function applyStaticI18n() {
@@ -43,17 +44,24 @@ function headHTML(n) {
     <div class="sec"><h3>${t('common.keyFormula')}</h3><div class="math-box">${t(key + '.formula')}</div></div>`;
 }
 export function renderSidebar(keepScroll) {
-  const sb = $('#editorial-sidebar'), mod = active(); if (!mod) return;
-  const top = sb.scrollTop, n = state.stage;
-  sb.innerHTML = headHTML(n) + mod.panel.html() + `<div class="foot mono">${t('common.footer')}</div>`;
-  sb.scrollTop = keepScroll ? top : 0;
+  const sb = $('#editorial-sidebar'), mod = active(), meta = activeMeta(); if (!mod) return;
+  const top = sb.scrollTop, n = state.stage, conApoyo = usaApoyo(meta);
+  // Los módulos con Apoyo (marco de la v2.0b1) dibujan su lateral con ui/apoyo.js; los demás conservan el panel de la v2.0b
+  $('#main').classList.toggle('has-apoyo', conApoyo); $('#app').classList.toggle('con-apoyo', conApoyo); $('#apoyo').hidden = !conApoyo;
+  if (!conApoyo) {
+    $('#main').classList.remove('apoyo-open', 'apoyo-folded');
+    sb.innerHTML = headHTML(n) + mod.panel.html() + `<div class="foot mono">${t('common.footer')}</div>`;
+    sb.scrollTop = keepScroll ? top : 0;
+  } else { sb.innerHTML = ''; }
   const w = $('#work2d');
   if (mod.workspace) { const wt = w.scrollTop; w.innerHTML = mod.workspace.html(); w.scrollTop = keepScroll ? wt : 0; if (mod.workspace.afterRender) mod.workspace.afterRender(); } else w.innerHTML = '';
+  if (conApoyo) renderApoyo(keepScroll);
   syncControls();
   dirty.sidebarLive = true;
-  if (mod.panel.afterRender) dirty.top3Thumbs = true;
+  if (mod.panel && mod.panel.afterRender) dirty.top3Thumbs = true;
 }
 export function syncControls() {
+  syncApoyoChrome();
   $$('[data-set]').forEach(b => {
     const cur = String(getPath(state, b.dataset.set)), on = cur === b.dataset.value;
     b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -67,7 +75,7 @@ export function syncControls() {
   });
   $$('.stage-btn').forEach(b => { const on = +b.dataset.stage === state.stage; b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
 }
-export function updateSidebarLive() { const mod = active(); if (mod && mod.panel.live) mod.panel.live(); if (mod && mod.workspace && mod.workspace.live) mod.workspace.live(); }
+export function updateSidebarLive() { const mod = active(); if (mod && mod.panel && mod.panel.live) mod.panel.live(); if (mod && mod.workspace && mod.workspace.live) mod.workspace.live(); }
 
 /* ---------- Leyenda ---------- */
 export function updateLegend() {

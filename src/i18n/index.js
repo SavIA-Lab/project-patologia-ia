@@ -39,6 +39,10 @@ export function t(key, params) {
   return s;
 }
 export const has = key => DICTS.es[key] !== undefined && DICTS.en[key] !== undefined;
+/** Texto de una clave en un idioma concreto (para equivalencias ES-EN, como en el glosario). Devuelve '' si no existe. */
+export const tIn = (l, key) => (DICTS[l] && DICTS[l][key] !== undefined ? DICTS[l][key] : '');
+/** Comparador alfabético del idioma activo (ignora mayúsculas y tildes) */
+export const collate = (a, b) => a.localeCompare(b, INTL_LOCALE[lang] || 'en-US', { sensitivity: 'base' });
 
 /* ---------- Formato numérico con Intl ---------- */
 const nfCache = new Map();
