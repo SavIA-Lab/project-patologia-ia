@@ -1,0 +1,65 @@
+/* v2.0b1 · Defectos 1 a 3 de la revisión de diseño (D46: las pruebas comprueban lo que se ve, y cada una lleva control negativo). */
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { startServer, launch, openPage, goStage, settle, setState, OUT } from './lib/harness.mjs';
+import { hiddenViolations } from './lib/checks.mjs';
+
+let srv, browser;
+before(async () => { mkdirSync(OUT, { recursive: true }); srv = await startServer(); browser = await launch(); });
+after(async () => { if (browser) await browser.close(); if (srv) await srv.close(); });
+
+const MODS = ['he', 'pap', 'ihc'], ALL = [1, 2, 3, 4, 5, 6, 7];
+const noErrors = (log, what) => { assert.deepEqual(log.console, [], `${what}: errores de consola`); assert.deepEqual(log.pageErrors, [], `${what}: errores de página`); };
+
+/* ---------------------------------------------------------------- Defecto 1: [hidden] siempre oculta */
+test('defecto 1 · [hidden] oculta siempre: ningún elemento con el atributo tiene display distinto de none (M0 a M2 y E2 a E5, 3 modalidades)', async () => {
+  for (const lang of ['es', 'en']) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    for (const modality of MODS) {
+      await setState(page, 'modality', modality);
+      for (const n of ALL) {
+        await goStage(page, n); await settle(page, 120);
+        assert.deepEqual(await hiddenViolations(page), [], `${lang}/${modality}/módulo ${n}`);
+      }
+      // estados que muestran y ocultan piezas: M1 con área grande (aviso), M2 con cada origen de MPP y cada modo de región
+      await goStage(page, 2); await setState(page, 'm1.area.w', 60); await settle(page, 120);
+      assert.deepEqual(await hiddenViolations(page), [], `${lang}/${modality}/M1 con aviso de área`); await setState(page, 'm1.area.w', 15);
+      await goStage(page, 3);
+      for (const src of ['manual', 'scanner']) for (const mode of ['px', 'fov']) {
+        await setState(page, 'm2.mppSource', src); await setState(page, 'm2.sel.mode', mode); await settle(page, 120);
+        assert.deepEqual(await hiddenViolations(page), [], `${lang}/${modality}/M2 origen ${src}, región ${mode}`);
+      }
+    }
+    noErrors(log, `[hidden] ${lang}`); await page.close();
+  }
+});
+
+test('defecto 1 · en M2, con el origen del MPP en el perfil de M1, los campos manuales no ocupan espacio ni se ven', async () => {
+  for (const lang of ['es', 'en']) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 3); await setState(page, 'm2.mppSource', 'scanner'); await settle(page, 150);
+    const box = () => page.evaluate(() => {
+      const row = document.querySelector('#m2-mpp-manual'), r = row.getBoundingClientRect();
+      const inputs = [...row.querySelectorAll('input')].map(i => ({ w: i.getBoundingClientRect().width, h: i.getBoundingClientRect().height, shown: i.checkVisibility({ visibilityProperty: true }) }));
+      return { display: getComputedStyle(row).display, w: r.width, h: r.height, inputs };
+    });
+    let b = await box();
+    assert.equal(b.display, 'none', `${lang}: la fila manual sigue con display:${b.display}`);
+    assert.equal(b.h, 0); assert.ok(b.inputs.every(i => !i.shown && i.w === 0 && i.h === 0), `${lang}: los campos manuales ocupan espacio`);
+    // con el origen manual sí se ven, con los valores que se usan
+    await setState(page, 'm2.mppSource', 'manual'); await settle(page, 150);
+    b = await box(); assert.notEqual(b.display, 'none'); assert.ok(b.inputs.length === 2 && b.inputs.every(i => i.shown && i.w > 40));
+    noErrors(log, `campos manuales ${lang}`); await page.close();
+  }
+});
+
+test('defecto 1 · control negativo del detector: un elemento con hidden y display:flex se reporta', async () => {
+  const { page } = await openPage(browser, srv.url, { lang: 'es' });
+  await goStage(page, 3);
+  assert.deepEqual(await hiddenViolations(page), []);
+  await page.evaluate(() => { const d = document.createElement('div'); d.id = 'intruso'; d.hidden = true; d.style.setProperty('display', 'flex', 'important'); document.body.appendChild(d); });
+  const v = await hiddenViolations(page);
+  assert.equal(v.length, 1); assert.match(v[0], /#intruso display:flex/);
+  await page.close();
+});
