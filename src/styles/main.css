@@ -280,8 +280,6 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 
 /* ---------- Añadidos de la v2.0b: espacio de trabajo 2D, etiquetas de procedencia, glosario ---------- */
 #viewport.is-2d #legend,#viewport.is-2d #stage-badge{display:none}
-.stage-btn.off{opacity:.5}
-.stage-btn.off.active{opacity:1}
 #work2d{position:absolute;inset:0;overflow:auto;padding:14px 16px 64px;background:var(--vp);z-index:2}
 /* En los módulos 2D la barra de navegación ocupa una franja propia bajo el área de trabajo y no tapa contenido */
 #viewport.is-2d #work2d{bottom:62px;padding-bottom:14px}

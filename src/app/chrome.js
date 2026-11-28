@@ -27,10 +27,7 @@ export function applyStaticI18n() {
 /* ---------- Navegación entre módulos ---------- */
 export function renderStageNav() {
   const nav = $('#stage-nav');
-  nav.innerHTML = MODULES.map((m, i) => {
-    const off = state.track !== 'all' && !(m.track || []).includes(state.track);
-    return `<button type="button" class="stage-btn${off ? ' off' : ''}" data-stage="${i + 1}" data-track="${(m.track || []).join(' ')}" aria-label="${m.code} ${t(m.nav)}"><span class="num">${m.code}</span><span class="lbl">${t(m.nav)}</span></button>`;
-  }).join('');
+  nav.innerHTML = MODULES.map((m, i) => `<button type="button" class="stage-btn" data-stage="${i + 1}" aria-label="${m.code} ${t(m.nav)}"><span class="num">${m.code}</span><span class="lbl">${t(m.nav)}</span></button>`).join('');
   syncControls();
 }
 

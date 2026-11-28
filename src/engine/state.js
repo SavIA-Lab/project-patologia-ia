@@ -6,7 +6,6 @@ import { crearPerfil } from './scanner-math.js';
 
 export const state = {
   modality: 'he', stage: 1,
-  track: 'all',                                  // filtro de la navegación por nivel de ruta (M0)
   /* Perfil de escáner genérico: dato compartido que define M1 y que usarán M2 y, desde la v2.1b, M5. Estructura en docs/perfil-escaner-generico.md */
   scannerProfile: crearPerfil({ family: 'high-volume', objective: 40 }),
   m0: { pred: -1 },

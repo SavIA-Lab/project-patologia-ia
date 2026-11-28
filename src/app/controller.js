@@ -39,7 +39,7 @@ function onStateChange(path) {
   if (path === 'modality') return changeModality();
   if (path.startsWith('scannerProfile.mpp')) { state.scannerProfile.mppSource = 'user'; state.m1.mppEdited = true; dirty.sidebarLive = true; }
   else if (path.startsWith('m1.')) { state.scannerProfile = profileFromM1(); dirty.sidebarLive = true; dirty.legend = true; }
-  else if (path.startsWith('m2.') || path === 'scannerProfile' || path === 'track') { dirty.sidebarLive = true; if (path === 'track') renderStageNav(); }
+  else if (path.startsWith('m2.') || path === 'scannerProfile') dirty.sidebarLive = true;
   else if (path === 'patchSize') { syncTileGrid(); callHooks('rebuildTiles'); dirty.tiles = true; dirty.sidebarLive = true; }
   else if (path === 'discardBg' || path === 'explode') { dirty.tilesVisual = true; }
   else if (path.startsWith('artifacts.') || path === 'qcOn') { markArtifactsChanged(); dirty.legend = true; }

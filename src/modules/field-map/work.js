@@ -1,11 +1,10 @@
-/* M0 · espacio de trabajo 2D: mapa del pipeline con enlaces, niveles de ruta, ruta P, qué es simulado y qué es real, glosario.
- * Los niveles salen del campo `track` del registro de módulos; un nivel sin módulos propios dice "próximamente". */
+/* M0 · espacio de trabajo 2D: mapa del pipeline con enlaces, ruta P, qué es simulado y qué es real, glosario. */
 import { state } from '../../engine/state.js';
-import { MODULES, TRACK_LEVELS } from '../registry.js';
+import { MODULES } from '../registry.js';
 import { t } from '../../i18n/index.js';
 import { tr, g, GLOSSARY } from '../../ui/glossary.js';
 import { prov, provLegend } from '../../ui/provenance.js';
-import { card, segBtns, ul } from '../../ui/work2d.js';
+import { card, ul } from '../../ui/work2d.js';
 
 /** Eslabones del pipeline, en orden. `id` es el módulo al que lleva cada botón. */
 const NODES = ['scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'mil-attention', 'xai-threshold'];
@@ -30,18 +29,6 @@ function pipelineHTML() {
   return card('m0-sec-pipeline', t('m0.pipe.title'), `<p class="w2-sub">${tr('m0.pipe.sub')}</p><ol class="m0-pipe">${nodes}</ol><div class="w2-sub">${prov('sim')} ${t('m0.pipe.prov')}</div>`, '', 'w2-wide');
 }
 
-function tracksHTML() {
-  const filters = segBtns('track', [['all', t('m0.track.all')], ...TRACK_LEVELS.map(l => [l, t(`m0.track.${l}`)])]);
-  const cols = TRACK_LEVELS.map(level => {
-    const own = MODULES.filter(m => (m.track || []).includes(level) && m.id !== 'field-map');
-    const body = own.length
-      ? `<ul class="m0-list">${own.map(m => `<li>${jumpBtn(m.id, `${m.code} · ${t(m.nav)}`)}</li>`).join('')}</ul>`
-      : `<p class="w2-sub"><span class="pill warn">${t('m0.soon')}</span> ${t('m0.track.emptyNote')}</p>`;
-    return `<div class="m0-col"><h4>${t(`m0.track.${level}`)}</h4><p class="w2-sub">${tr(`m0.track.${level}.desc`)}</p>${body}</div>`;
-  }).join('');
-  return card('m0-sec-tracks', t('m0.track.title'), `<p class="w2-sub">${t('m0.track.sub')}</p><div class="w2-row"><span class="w2-sub" style="margin:0">${t('m0.track.filter')}</span>${filters}</div><div class="m0-cols">${cols}</div>`, '', 'w2-wide');
-}
-
 function routeHTML() {
   const cols = Object.keys(ROUTE_P).map(level => `<div class="m0-col"><h4>${t(`m0.route.${level}`)}</h4><p class="w2-sub">${t(`m0.route.${level}.desc`)}</p>
     <ul class="m0-list">${ROUTE_P[level].map(([k, host, ver, ok]) => `<li><b>${t(`m0.route.item.${k}`)}</b> ${ok ? `<span class="pill ok">${t('m0.available')}</span>` : `<span class="pill warn">${t('m0.soon')} · ${ver}</span>`}${ok && host ? ' ' + jumpBtn(host, t('m0.open', { code: meta(host).code })) : ''}</li>`).join('')}</ul></div>`).join('');
@@ -60,5 +47,5 @@ function glossaryHTML() {
   return card('m0-sec-glossary', t('m0.gloss.title'), `<p class="w2-sub">${t('m0.gloss.sub')}</p><div class="m0-chips">${GLOSSARY.map(k => `<span class="m0-chip">${g(k)}</span>`).join('')}</div>`, '', 'w2-wide');
 }
 
-export const workHTML = () => `<div class="w2-grid">${pipelineHTML()}${tracksHTML()}${routeHTML()}${realHTML()}${glossaryHTML()}</div>`;
+export const workHTML = () => `<div class="w2-grid">${pipelineHTML()}${routeHTML()}${realHTML()}${glossaryHTML()}</div>`;
 export function workLive() { void state; }

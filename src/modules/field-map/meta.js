@@ -3,7 +3,7 @@ export default {
   id: 'field-map',
   title: 'module.field-map.title',
   nav: 'module.field-map.nav',
-  objectives: ['module.field-map.obj.0', 'module.field-map.obj.1', 'module.field-map.obj.2', 'module.field-map.obj.3'],
+  objectives: ['module.field-map.obj.0', 'module.field-map.obj.1', 'module.field-map.obj.2'],
   prerequisites: [],
   minutes: 30,
   questions: [

@@ -359,22 +359,17 @@ test('a 768 px el panel lateral se apila debajo del visor; a 1440 px va a su lad
 const sleepClick = async (page, sel, ms = 120) => { await page.$eval(sel, el => el.scrollIntoView({ block: 'center' })); await settle(page, 200); await page.click(sel); await settle(page, ms); };
 const num = s => parseFloat(String(s).replace(',', '.'));
 
-test('M0: enlaces a los módulos, niveles con "próximamente", ruta P, filtro de nivel y glosario con ventana emergente', async () => {
+test('M0: enlaces a los módulos, ruta P con "próximamente" y glosario con ventana emergente', async () => {
   for (const lang of ['es', 'en']) {
     const { page, log } = await openPage(browser, srv.url, { lang });
     await goStage(page, 1);
     const text = await visibleText(page, '#work2d');
-    assert.match(text, lang === 'es' ? /próximamente/i : /coming soon/i, `${lang}: falta "próximamente" en un nivel vacío`);
+    assert.match(text, lang === 'es' ? /próximamente/i : /coming soon/i, `${lang}: falta "próximamente" en la ruta P`);
     assert.match(text, /v2\.0c/, 'la ruta P marca la versión prevista');
     assert.ok(await page.$$eval('[data-jump]', els => els.length >= 6), 'faltan los enlaces a los módulos');
     await sleepClick(page, '#m0-sec-pipeline [data-jump="wsi-pyramid"]');
     assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, 'el enlace no lleva a M2');
     await goStage(page, 1);
-    // el nivel investigador no tiene módulos propios: el filtro atenúa los demás y "todos" los restituye
-    await sleepClick(page, '[data-set="track"][data-value="researcher"]');
-    assert.equal(await page.$$eval('#stage-nav .stage-btn.off', b => b.length), 6);
-    await sleepClick(page, '[data-set="track"][data-value="all"]');
-    assert.equal(await page.$$eval('#stage-nav .stage-btn.off', b => b.length), 0);
     // glosario: se abre, muestra la definición y se cierra con Escape
     await sleepClick(page, '#m0-sec-glossary .gl', 60);
     assert.ok((await page.$eval('#gloss-pop', el => !el.hidden && el.textContent.trim().length > 20)), 'la ventana del glosario no se abrió');
