@@ -2,8 +2,9 @@
  *  - `ayuda(clave, { topic, label })` dibuja un botón "?" accesible. Al activarlo abre una ventana emergente de 40 palabras o menos
  *    (texto help.<clave>) con el enlace "Ampliar en el apoyo" si hay tema asociado.
  *  - Los términos del glosario (botones .gl, ver glossary.js) abren la misma ventana con su definición y el enlace al glosario.
- * Una sola ventana, en la capa superior del navegador (atributo `popover`, Baseline de amplia disponibilidad), con posición fija recortada a la
- * pantalla. Escape la cierra y devuelve el foco al botón que la abrió. No conoce al Apoyo: avisa con eventos (`apoyo:abrir`, `apoyo:sincronizar`). */
+ * Una sola ventana, con posición fija recortada a la pantalla y por encima del cajón del Apoyo (z-index). No usa el atributo `popover`: la API
+ * es Baseline "newly available" desde enero de 2025 y el proyecto solo usa funciones de amplia disponibilidad. Escape la cierra y devuelve el foco
+ * al botón que la abrió. No conoce al Apoyo: avisa con eventos (`apoyo:abrir`, `apoyo:sincronizar`). */
 import { t } from '../i18n/index.js';
 
 export const MAX_HELP_WORDS = 40;
@@ -16,16 +17,16 @@ export const ayuda = (key, { topic = '', label = '' } = {}) =>
 let pop = null, opener = null;
 function ensurePop() {
   if (!pop) {
-    pop = document.createElement('div'); pop.id = 'help-pop'; pop.setAttribute('popover', 'manual'); pop.setAttribute('role', 'dialog'); pop.tabIndex = -1;
+    pop = document.createElement('div'); pop.id = 'help-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.tabIndex = -1;
     document.body.appendChild(pop);
   }
   return pop;
 }
-export const isHelpOpen = () => !!pop && pop.matches(':popover-open');
+export const isHelpOpen = () => !!pop && !pop.hidden;
 
 export function closeHelp({ restore = true } = {}) {
   if (!pop) return;
-  if (pop.matches(':popover-open')) { try { pop.hidePopover(); } catch (e) { /* ya cerrada */ } }
+  pop.hidden = true;
   const o = opener; opener = null;
   if (o) { o.setAttribute('aria-expanded', 'false'); if (restore && o.isConnected && o.focus) o.focus({ preventScroll: true }); }
 }
@@ -42,7 +43,7 @@ function show(anchor, html, label) {
   closeHelp({ restore: false });
   const p = ensurePop();
   p.setAttribute('aria-label', label); p.innerHTML = html;
-  p.showPopover();
+  p.hidden = false;
   opener = anchor; anchor.setAttribute('aria-expanded', 'true');
   place(anchor);
   p.focus({ preventScroll: true });
