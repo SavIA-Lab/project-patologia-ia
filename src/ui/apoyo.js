@@ -8,7 +8,7 @@
  * y, si tiene guía del docente, `teacher: { steps, disc, err }`. El módulo cargado puede añadir HTML al final de un tema con `mod.topicExtra[id]()`.
  * Los temas comunes (Antes de empezar, Procedencia, Glosario, Referencias, Guía del docente) los aporta este componente. */
 import { state } from '../engine/state.js';
-import { t, has, getLang } from '../i18n/index.js';
+import { t, has } from '../i18n/index.js';
 import { active, activeMeta } from '../app/active.js';
 import { $ } from './dom.js';
 import { tr } from './glossary.js';
@@ -63,7 +63,7 @@ export const apoyoEsCajon = isDrawer;
 let drawerOpener = null;
 
 export function renderApoyo(keepScroll) {
-  const ap = $('#apoyo'), mod = active(), meta = activeMeta(); if (!mod || !usaApoyo(meta)) return;
+  const mod = active(), meta = activeMeta(); if (!mod || !usaApoyo(meta)) return;
   const topics = listarTemas(meta), cur = temaActual(meta), body = $('#apoyo-body'), top = body ? body.scrollTop : 0;
   const opt = x => `<option value="${x.id}"${x.id === cur ? ' selected' : ''}>${x.title}</option>`;
   const own = topics.filter(x => !x.common), com = topics.filter(x => x.common);
@@ -74,7 +74,6 @@ export function renderApoyo(keepScroll) {
   body.scrollTop = keepScroll ? top : 0;
   if (cur === 'glossary') glosarioFiltrar();
   syncApoyoChrome();
-  void ap;
 }
 /** Etiquetas y estados de los botones del Apoyo (plegar, cerrar, abrir) según el idioma y el modo */
 export function syncApoyoChrome() {
@@ -143,4 +142,3 @@ export function bindApoyo() {
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && cajonAbierto()) { e.stopPropagation(); cerrarCajon(); } });
   window.matchMedia('(max-width: 980px)').addEventListener('change', () => { $('#main').classList.remove('apoyo-open'); syncApoyoChrome(); });
 }
-void getLang;
