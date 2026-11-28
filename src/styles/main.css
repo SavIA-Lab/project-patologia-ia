@@ -438,7 +438,7 @@ details.sec-d li{margin:3px 0}
 /* ---------- Ayuda "?" y ventana emergente (también para los términos del glosario) ---------- */
 .help{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;border-radius:50%;border:1.5px solid var(--ink3);background:#fff;color:var(--ink2);font-size:12px;font-weight:700;line-height:1;padding:0;vertical-align:middle;font-family:'JetBrains Mono',ui-monospace,monospace}
 .help:hover,.help[aria-expanded=true]{border-color:var(--hema);color:var(--hema);background:#F5F3FF}
-#help-pop{position:fixed;margin:0;inset:auto;max-width:min(320px,calc(100vw - 16px));width:max-content;background:#fff;color:var(--ink);border:1px solid var(--ink3);border-radius:10px;padding:10px 32px 10px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(15,23,42,.2);overflow:visible}
+#help-pop{position:fixed;z-index:130;margin:0;max-width:min(320px,calc(100vw - 16px));width:max-content;background:#fff;color:var(--ink);border:1px solid var(--ink3);border-radius:10px;padding:10px 32px 10px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(15,23,42,.2);overflow:visible}
 #help-pop:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 #help-pop p{margin:0}
 #help-pop .help-more{display:block;margin-top:8px;border:0;background:transparent;padding:2px 0;color:var(--hema);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;min-height:24px}

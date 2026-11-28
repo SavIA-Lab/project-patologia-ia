@@ -211,11 +211,11 @@ test('ayuda en contexto: cada "?" abre su ventana (40 palabras o menos), Escape 
       const sel = `#work2d .help[data-help="${key}"]`;
       await page.$eval(sel, el => el.scrollIntoView({ block: 'center' })); await settle(page, 100);
       await page.focus(sel); await page.keyboard.press('Enter'); await settle(page, 120);
-      const r = await page.evaluate(() => { const p = document.querySelector('#help-pop'); const q = p.getBoundingClientRect(); return { open: p.matches(':popover-open'), text: p.querySelector('p').textContent, inside: q.left >= 0 && q.right <= window.innerWidth && q.top >= 0 && q.bottom <= window.innerHeight, focusIn: p.contains(document.activeElement) || document.activeElement === p }; });
+      const r = await page.evaluate(() => { const p = document.querySelector('#help-pop'); const q = p.getBoundingClientRect(); return { open: !p.hidden, text: p.querySelector('p').textContent, inside: q.left >= 0 && q.right <= window.innerWidth && q.top >= 0 && q.bottom <= window.innerHeight, focusIn: p.contains(document.activeElement) || document.activeElement === p }; });
       assert.ok(r.open, `${key}: no abre`); assert.ok(!/^help\./.test(r.text), `${key}: falta el texto de ayuda (${r.text})`); assert.ok(words(r.text) <= 40 && words(r.text) > 5, `${key}: ${words(r.text)} palabras`); assert.ok(r.inside, `${key}: fuera de la ventana`);
       assert.equal(await page.$eval(sel, b => b.getAttribute('aria-expanded')), 'true');
       await page.keyboard.press('Escape'); await settle(page, 100);
-      assert.equal(await page.evaluate(() => document.querySelector('#help-pop').matches(':popover-open')), false, `${key}: Escape no cierra`);
+      assert.equal(await page.evaluate(() => !document.querySelector('#help-pop').hidden), false, `${key}: Escape no cierra`);
       assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.help), key, `${key}: el foco no vuelve al botón`);
       assert.equal(await page.$eval(sel, b => b.getAttribute('aria-expanded')), 'false');
     }
@@ -225,7 +225,7 @@ test('ayuda en contexto: cada "?" abre su ventana (40 palabras o menos), Escape 
     await page.evaluate(() => window.__pdia.ui.abrirTema('qc-tiling')); await settle(page, 100);
     await click(page, '#apoyo-body .gl');
     const term = await page.$eval('#apoyo-body .gl', b => b.dataset.gloss);
-    assert.ok(await page.$eval('#help-pop', p => p.matches(':popover-open') && p.textContent.length > 30), 'el término no abre su definición');
+    assert.ok(await page.$eval('#help-pop', p => !p.hidden && p.textContent.length > 30), 'el término no abre su definición');
     await click(page, '#help-pop [data-apoyo-open="glossary"]'); await settle(page, 200);
     assert.equal(await topic(page), 'glossary');
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), `glo-${term}`, 'el enlace no lleva al término');

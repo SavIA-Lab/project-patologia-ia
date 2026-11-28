@@ -381,9 +381,9 @@ test('M0: los eslabones llevan a su módulo y los términos subrayados abren su 
     // término subrayado: se abre, muestra la definición y se cierra con Escape
     await page.evaluate(() => window.__pdia.ui.abrirTema('wsi-pyramid')); await settle(page, 100);
     await sleepClick(page, '#apoyo-body .gl', 60);
-    assert.ok((await page.$eval('#help-pop', el => el.matches(':popover-open') && el.textContent.trim().length > 20)), 'la ventana del glosario no se abrió');
+    assert.ok((await page.$eval('#help-pop', el => !el.hidden && el.textContent.trim().length > 20)), 'la ventana del glosario no se abrió');
     await page.keyboard.press('Escape'); await settle(page, 100);
-    assert.ok(await page.$eval('#help-pop', el => !el.matches(':popover-open')), 'Escape no cierra la definición');
+    assert.ok(await page.$eval('#help-pop', el => !!el.hidden), 'Escape no cierra la definición');
     noErrors(log, `M0 ${lang}`); await page.close();
   }
 });
