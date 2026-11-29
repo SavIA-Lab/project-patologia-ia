@@ -2,7 +2,7 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
-## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (en curso, pasos 1 a 3 / in progress, steps 1 to 3)
+## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (pasos 1 a 4 / steps 1 to 4)
 
 ### Corregido / Fixed
 - `[hidden]` oculta siempre, aunque una clase defina `display` (la fila manual de MPP en M2 se veía con el origen en el perfil de M1).
@@ -12,12 +12,17 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 ### Añadido / Added
 - Marco de diseño (`especificaciones/diseno-ux.md`): Apoyo plegable con selector de tema, memoria por módulo y cajón por debajo de 980 px (`src/ui/apoyo.js`); ayuda «?» con ventana emergente de 40 palabras o menos (`ayuda.js`); banco de prueba con simulador fijo y franja en vivo (`banco.js`); predicción dentro del banco (`predice.js`); sección única de código plegada (`codigo.js`); glosario con buscador en español e inglés (`glosario.js`).
 - M0 como diagrama de flujo con eslabones seleccionables, iconos SVG propios e inyección de cuatro fallos que muestra dónde entra cada uno y quién lo hereda (con movimiento reducido, sin animación).
-- Pruebas del marco en `tests/marco.test.mjs`, cada una con control negativo.
+- Iconos de M0 como ilustraciones SVG planas en color con la paleta del proyecto (`src/ui/iconos.js`, reutilizable, con título accesible o `aria-hidden`).
+- El Apoyo nunca tapa el Taller: bajo 980 px es un bloque plegable en el flujo, bajo el Taller, y entre 980 y 1200 px el Taller conserva 640 px o más.
+- «Inyectar un fallo» tiene su propia ayuda «?»; las pestañas de módulo a 768 px llevan nombre accesible y `title`.
+- M1 y M2 migrados al marco (Apoyo con temas propios, banco con controles junto al simulador, predicción, franja en vivo y código solo en su sección).
+- Pruebas del marco en `tests/marco-1.test.mjs`, `marco-2` y `marco-3`, cada una con control negativo.
+- La suite de navegador se divide en siete archivos que corren en paralelo (`tests/browser-1..3`, `defectos`, `marco-1..3`); `CONCURRENCIA=1` los vuelve secuenciales.
 
 ### Cambiado / Changed
 - M0: la pestaña pasa de «Mapa & Glosario» a «Mapa»; desaparecen la ruta P, el glosario como bloque del Taller y las etiquetas de «próximamente».
 - Los términos subrayados abren la misma ventana de ayuda, con enlace al glosario del Apoyo.
-- M1 y M2 conservan el panel lateral de la v2.0b hasta su migración (paso 4, pendiente de revisión).
+- M1 y M2 pierden el panel lateral de la v2.0b: su contenido pasa al Apoyo, al banco, a la franja en vivo y al bloque de código.
 
 ## v2.0b - Motor matemático, M0, M1 y M2 / Math engine, M0, M1 and M2 (2026-11-27)
 
