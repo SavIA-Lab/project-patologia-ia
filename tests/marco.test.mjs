@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { startServer, launch, openPage, goStage, settle, setState, OUT } from './lib/harness.mjs';
 import { hiddenViolations } from './lib/checks.mjs';
+import { icono, ICONOS, PALETA } from '../src/ui/iconos.js';
 
 let srv, browser;
 before(async () => { mkdirSync(OUT, { recursive: true }); srv = await startServer(); browser = await launch(); });
@@ -14,9 +15,10 @@ const SIZES = [[1440, 900], [768, 1024]], LANGS = ['es', 'en'], MODS = ['he', 'p
 const noErrors = (log, what) => { assert.deepEqual(log.console, [], `${what}: errores de consola`); assert.deepEqual(log.pageErrors, [], `${what}: errores de página`); };
 const click = async (page, sel, ms = 150) => { await page.$eval(sel, el => el.scrollIntoView({ block: 'center' })); await settle(page, 120); await page.click(sel); await settle(page, ms); };
 const topic = page => page.evaluate(() => document.querySelector('#apoyo-body .apoyo-art')?.dataset.topic || null);
-const apoyoVisible = page => page.evaluate(() => { const a = document.querySelector('#apoyo'); if (!a || a.hidden) return false; const r = a.getBoundingClientRect(); return r.width > 100 && r.right > 0 && r.left < window.innerWidth && getComputedStyle(a).visibility !== 'hidden'; });
-/** Abre el Apoyo si es un cajón (por debajo de 980 px) para poder leerlo */
+const apoyoVisible = page => page.evaluate(() => { const a = document.querySelector('#apoyo'); if (!a || a.hidden) return false; const b = document.querySelector('#apoyo-body'); return b.offsetHeight > 0 && getComputedStyle(a).visibility !== 'hidden'; });
+/** En pantallas estrechas el Apoyo es un bloque plegable bajo el Taller: lo despliega con el botón del encabezado para poder leerlo */
 const abrirApoyo = async (page) => { if (!(await apoyoVisible(page))) { await page.click('#btn-panel'); await settle(page, 350); } };
+const plegarBloque = async page => { await page.evaluate(() => window.__pdia.ui.plegarBloque()); await settle(page, 150); };
 const words = s => String(s).trim().split(/\s+/).filter(Boolean).length;
 
 /* ---------------------------------------------------------------- 2. La predicción responde (dentro de la ventana, junto a las opciones) */
@@ -43,7 +45,7 @@ test('predicción de M0: cada opción muestra retroalimentación visible, dentro
 });
 
 /* ---------------------------------------------------------------- Defectos de la revisión: [hidden] en el marco */
-test('[hidden] oculta siempre también en el marco: ayuda abierta, Apoyo plegado, glosario y cajón (M0, 3 modalidades, ES y EN)', async () => {
+test('[hidden] oculta siempre también en el marco: ayuda abierta, Apoyo plegado y glosario (M0, 3 modalidades, ES y EN)', async () => {
   for (const lang of LANGS) {
     const { page, log } = await openPage(browser, srv.url, { lang });
     for (const modality of MODS) {
@@ -77,8 +79,8 @@ test('proximidad en M0: el selector de fallo y el diagrama se ven a la vez y a m
   }
 });
 
-/* ---------------------------------------------------------------- 4. Sin solapamiento (incluido el cajón) */
-test('sin solapamiento en M0: ningún bloque del Taller se tapa entre sí ni queda bajo la barra; el cajón del Apoyo cubre lo que debe y se cierra', async () => {
+/* ---------------------------------------------------------------- 4. Sin solapamiento */
+test('sin solapamiento en M0: ningún bloque del Taller se tapa entre sí ni queda bajo la barra', async () => {
   for (const [w, h] of SIZES) for (const lang of LANGS) {
     const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
     await goStage(page, 1); await settle(page, 250);
@@ -90,22 +92,134 @@ test('sin solapamiento en M0: ningún bloque del Taller se tapa entre sí ni que
       return out;
     });
     assert.deepEqual(bad, [], `${w}/${lang}: bloques solapados`);
-    if (w < 980) {
-      // Apoyo como cajón: oculto al inicio, abre con el botón, cubre el borde derecho y se cierra con Escape devolviendo el foco
-      assert.equal(await apoyoVisible(page), false, 'el cajón debe estar cerrado al inicio');
-      await page.focus('#btn-panel'); await page.keyboard.press('Enter'); await settle(page, 350);
-      assert.equal(await apoyoVisible(page), true, 'el botón no abre el cajón');
-      assert.equal(await page.$eval('#btn-panel', b => b.getAttribute('aria-expanded')), 'true');
-      const box = await page.$eval('#apoyo', a => { const r = a.getBoundingClientRect(); return { right: r.right, w: r.width, vw: window.innerWidth }; });
-      assert.ok(Math.abs(box.right - box.vw) < 1 && box.w <= box.vw * 0.93, 'el cajón se sale de la pantalla');
-      await page.keyboard.press('Escape'); await settle(page, 350);
-      assert.equal(await apoyoVisible(page), false, 'Escape no cierra el cajón');
-      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'btn-panel', 'el foco no vuelve al botón');
-    } else {
-      assert.equal(await apoyoVisible(page), true, 'en escritorio el Apoyo está abierto por defecto');
-    }
     noErrors(log, `solapamiento ${w} ${lang}`); await page.close();
   }
+});
+
+/* ---------------------------------------------------------------- 4b. El Apoyo nunca tapa el Taller (D47) */
+const rectsCross = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+const geom = page => page.evaluate(() => {
+  const r = e => { const q = e.getBoundingClientRect(); return { left: q.left, right: q.right, top: q.top + window.scrollY, bottom: q.bottom + window.scrollY, width: q.width }; };
+  const ap = document.querySelector('#apoyo'), tl = document.querySelector('#viewport');
+  const fixed = [ap, ...ap.querySelectorAll('*')].filter(e => getComputedStyle(e).position === 'fixed').map(e => e.id || e.className);
+  const apRect = ap.getBoundingClientRect(), vp = tl.getBoundingClientRect();
+  // el punto central de lo que se ve del Taller debe pertenecer al Taller, no al Apoyo
+  const y = Math.min(vp.bottom, window.innerHeight) - 4, hit = document.elementFromPoint(vp.left + vp.width / 2, Math.max(0, y));
+  return { ap: r(ap), tl: r(tl), fixed, backdrop: !!document.querySelector('#apoyo-backdrop'), hitInApoyo: !!(hit && hit.closest('#apoyo')), sh: document.documentElement.scrollHeight, apRight: apRect.right, vw: window.innerWidth, pos: getComputedStyle(ap).position };
+});
+test('el Apoyo nunca tapa el Taller: bajo 980 px es un bloque en el flujo bajo el Taller, plegado y desplegado, a 768 y 1440, en ES y EN', async () => {
+  for (const [w, h] of SIZES) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
+    await goStage(page, 1); await settle(page, 250);
+    const g0 = await geom(page);
+    assert.deepEqual(g0.fixed, [], `${w}/${lang}: el Apoyo o algo dentro usa position fixed (${g0.fixed})`);
+    assert.equal(g0.backdrop, false, 'no debe haber fondo oscurecido');
+    assert.ok(!rectsCross(g0.ap, g0.tl), `${w}/${lang}: el Apoyo se cruza con el Taller ${JSON.stringify([g0.ap, g0.tl])}`);
+    assert.equal(g0.hitInApoyo, false);
+    if (w < 980) {
+      assert.ok(g0.ap.top >= g0.tl.bottom - 0.5, `${w}/${lang}: el Apoyo no está debajo del Taller`);
+      assert.equal(g0.pos, 'static', 'el Apoyo estrecho va en el flujo');
+      assert.equal(await apoyoVisible(page), false, 'el bloque debe estar plegado al inicio');
+      assert.equal(await page.$eval('#btn-panel', b => b.getAttribute('aria-expanded')), 'false');
+      // el botón del encabezado lo despliega, lleva la vista hasta él y pone el foco en el tema
+      await page.focus('#btn-panel'); await page.keyboard.press('Enter'); await settle(page, 700);
+      assert.equal(await apoyoVisible(page), true, 'el botón no despliega el Apoyo');
+      assert.equal(await page.$eval('#btn-panel', b => b.getAttribute('aria-expanded')), 'true');
+      const v = await page.evaluate(() => { const q = document.querySelector('#apoyo').getBoundingClientRect(); return { top: q.top, vh: window.innerHeight, y: window.scrollY, fin: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2, focus: document.activeElement && document.activeElement.id }; });
+      assert.ok(v.y > 0 && v.top >= -2 && v.top < v.vh - 120 && (v.top < v.vh * 0.5 || v.fin), `${w}/${lang}: la vista no llegó al Apoyo (${JSON.stringify(v)})`);
+      assert.equal(v.focus, 'apoyo-h', 'el foco debe quedar en el título del tema');
+      const g1 = await geom(page);
+      assert.ok(g1.sh > g0.sh + 100, 'el Apoyo abierto debe ocupar sitio en la página (flujo), no flotar');
+      assert.ok(!rectsCross(g1.ap, g1.tl) && g1.ap.top >= g1.tl.bottom - 0.5, `${w}/${lang}: Apoyo abierto cruza el Taller`);
+      assert.deepEqual(g1.fixed, []); assert.equal(g1.hitInApoyo, false);
+      assert.equal(g1.tl.bottom, g0.tl.bottom, 'abrir el Apoyo no debe mover ni achicar el Taller');
+      // el mismo botón lo pliega cuando se está viendo
+      await page.click('#btn-panel'); await settle(page, 300);
+      assert.equal(await apoyoVisible(page), false, 'el botón no pliega el Apoyo visible');
+      // un "?" con tema lo despliega y lleva la vista hasta él
+      await page.evaluate(() => window.scrollTo(0, 0)); await settle(page, 150);
+      await click(page, '#m0-sec-pipeline .help'); await click(page, '#help-pop .help-more'); await settle(page, 700);
+      assert.equal(await apoyoVisible(page), true, 'el "?" no despliega el Apoyo');
+      const v2 = await page.evaluate(() => ({ top: document.querySelector('#apoyo').getBoundingClientRect().top, vh: window.innerHeight, fin: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2, focus: document.activeElement && document.activeElement.id }));
+      assert.ok((v2.top < v2.vh * 0.5 || v2.fin) && v2.top < v2.vh - 120 && v2.top > -2, `${w}/${lang}: el "?" no lleva la vista al Apoyo (${JSON.stringify(v2)})`);
+      assert.equal(v2.focus, 'apoyo-h');
+    } else {
+      assert.ok(g0.ap.left >= g0.tl.right - 0.5, 'en escritorio el Apoyo va a la derecha del Taller');
+      assert.equal(await apoyoVisible(page), true, 'en escritorio el Apoyo está abierto por defecto');
+    }
+    noErrors(log, `Apoyo bloque ${w} ${lang}`); await page.close();
+  }
+});
+
+test('entre 980 y 1200 px el Taller conserva un ancho útil de 640 px o más, sin desbordar ni solapar eslabones, y el Apoyo no lo cruza', async () => {
+  for (const w of [981, 1024, 1100, 1200]) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: 800, lang });
+    await goStage(page, 1); await settle(page, 250);
+    for (const cause of ['none', 'center']) {
+      await page.evaluate(c => window.__pdia.setState('m0.cause', c), cause); await settle(page, 100);
+      const r = await page.evaluate(() => {
+        const tl = document.querySelector('#viewport').getBoundingClientRect(), ap = document.querySelector('#apoyo').getBoundingClientRect(), wk = document.querySelector('#work2d');
+        const nodes = [...document.querySelectorAll('.m0-node')].map(n => n.getBoundingClientRect());
+        const cross = nodes.some((a, i) => nodes.slice(i + 1).some(b => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5));
+        return { tw: tl.width, apLeft: ap.left, tlRight: tl.right, apRight: ap.right, vw: window.innerWidth, ovf: wk.scrollWidth - wk.clientWidth, cross, textOvf: [...document.querySelectorAll('.m0-node')].filter(b => b.scrollWidth > b.clientWidth + 1).length, hscroll: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      assert.ok(r.tw >= 640, `${w}/${lang}: el Taller mide ${r.tw} px`);
+      assert.ok(r.apLeft >= r.tlRight - 0.5 && r.apRight <= r.vw + 0.5, `${w}/${lang}: el Apoyo cruza el Taller o se sale de la pantalla ${JSON.stringify(r)}`);
+      assert.ok(r.ovf <= 1 && !r.cross && r.textOvf === 0 && r.hscroll <= 0, `${w}/${lang}/${cause}: desbordamiento o solapamiento ${JSON.stringify(r)}`);
+    }
+    noErrors(log, `980-1200 ${w} ${lang}`); await page.close();
+  }
+});
+
+/* ---------------------------------------------------------------- C1. Iconos del diagrama: planos, en color, de la paleta del proyecto (D48) */
+test('iconos: cada eslabón de M0 tiene un icono SVG propio de 56 a 64 px con al menos dos colores de la paleta, sin trazo monocromo, legible en "Entra aquí" y "Lo hereda"', async () => {
+  const PAL = Object.values(PALETA).map(c => c.toUpperCase());
+  for (const [w, h] of SIZES) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
+    await goStage(page, 1); await settle(page, 250);
+    for (const cause of ['none', 'blur', 'scanner']) {
+      await page.evaluate(c => window.__pdia.setState('m0.cause', c), cause); await settle(page, 1300);
+      const icons = await page.evaluate(() => [...document.querySelectorAll('.m0-node')].map(n => {
+        const svg = n.querySelector('svg.m0-ico'), q = svg && svg.getBoundingClientRect(), nb = n.getBoundingClientRect();
+        const cols = new Set(), mono = []; let hasLinks = false;
+        if (svg) for (const e of svg.querySelectorAll('*')) { for (const a of ['fill', 'stroke']) { const v = e.getAttribute(a); if (v && v !== 'none') cols.add(v.toUpperCase()); if (v && /currentColor|url\(/i.test(v)) mono.push(v); } if (e.tagName === 'image' || e.getAttribute('href') || e.getAttribute('xlink:href')) hasLinks = true; }
+        return { id: n.dataset.value, has: !!svg, w: svg && parseFloat(getComputedStyle(svg).width), h: svg && parseFloat(getComputedStyle(svg).height), hidden: svg && svg.getAttribute('aria-hidden'), cols: [...cols], mono, hasLinks, st: n.dataset.st, bg: getComputedStyle(n).backgroundColor, inside: !!q && q.left >= nb.left && q.right <= nb.right + 0.5 && q.top >= nb.top && q.bottom <= nb.bottom, shapes: svg ? svg.querySelectorAll('*').length : 0 };
+      }));
+      assert.equal(icons.length, 6);
+      const lum = c => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const rgb = s2 => s2.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number), hexRgb = hx => [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16));
+      const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      for (const ic of icons) {
+        const tag = `${w}/${lang}/${cause}/${ic.id}`;
+        assert.ok(ic.has, `${tag}: sin icono SVG`);
+        assert.ok(ic.w >= 55.5 && ic.w <= 64.5 && Math.abs(ic.w - ic.h) < 0.5, `${tag}: tamaño ${ic.w}x${ic.h}`);
+        assert.equal(ic.hidden, 'true', `${tag}: el icono decorativo debe llevar aria-hidden (el rótulo va al lado)`);
+        const pal = ic.cols.filter(c => PAL.includes(c));
+        assert.ok(pal.length >= 2, `${tag}: menos de dos colores de la paleta (${ic.cols})`);
+        assert.deepEqual(ic.mono, [], `${tag}: usa currentColor o degradados: ${ic.mono}`);
+        assert.equal(ic.hasLinks, false, `${tag}: referencia imágenes externas`);
+        assert.ok(ic.shapes >= 6, `${tag}: icono sin detalle (${ic.shapes} formas)`);
+        assert.ok(ic.inside, `${tag}: el icono se sale de su caja`);
+        // legible sobre el fondo del estado: algún color de la paleta con contraste de 3 o más frente al fondo del nodo
+        const bg = rgb(ic.bg), best = Math.max(...pal.map(c => contrast(hexRgb(c), bg)));
+        assert.ok(best >= 3, `${tag} (${ic.st}): contraste ${best.toFixed(2)} frente al fondo`);
+      }
+      if (cause !== 'none') assert.ok(icons.some(i => i.st === 'entry') && icons.some(i => i.st === 'inherit'), `${cause}: faltan estados`);
+    }
+    noErrors(log, `iconos ${w} ${lang}`); await page.close();
+  }
+});
+
+test('módulo de iconos reutilizable: seis iconos, con título accesible (role="img" y <title>) o aria-hidden, y error claro si el nombre no existe', () => {
+  assert.deepEqual(Object.keys(ICONOS).sort(), ['encoder-shift', 'mil-attention', 'qc-tiling', 'scanner', 'wsi-pyramid', 'xai-threshold']);
+  for (const k of Object.keys(ICONOS)) {
+    const dec = icono(k), con = icono(k, { titulo: 'Escáner de láminas', size: 56 });
+    assert.match(dec, /aria-hidden="true"/); assert.doesNotMatch(dec, /role="img"/);
+    assert.match(con, /role="img"/); assert.match(con, /<title id="ico-t\d+">Escáner de láminas<\/title>/); assert.match(con, /aria-labelledby="ico-t\d+"/); assert.match(con, /width="56"/); assert.doesNotMatch(con, /aria-hidden/);
+    assert.doesNotMatch(dec, /[—–]/); assert.doesNotMatch(dec, /https?:/);
+  }
+  assert.throws(() => icono('no-existe'), /icono desconocido/);
+  assert.notEqual(icono('scanner', { titulo: 'a' }).match(/ico-t\d+/)[0], icono('scanner', { titulo: 'b' }).match(/ico-t\d+/)[0], 'los id de título deben ser únicos');
 });
 
 /* ---------------------------------------------------------------- 5. Sin duplicados */
@@ -156,19 +270,19 @@ test('Apoyo guiado: el título del banco y su "?" abren el tema; elegir un eslab
     const opts = await page.$$eval('#apoyo-topic option', o => o.map(x => x.value));
     assert.deepEqual(opts, ['map', 'scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'mil-attention', 'xai-threshold', 'real', 'intro', 'provenance', 'glossary', 'references', 'teacher']);
     assert.equal(await topic(page), 'map');
-    await page.evaluate(() => window.__pdia.ui.cerrarCajon({ restore: false })); await settle(page, 300);
-    // clic en un eslabón: en escritorio el Apoyo cambia a su tema; con cajón, el botón "Más sobre este eslabón" lo abre
+    await plegarBloque(page);
+    // clic en un eslabón: en escritorio el Apoyo cambia a su tema; con el bloque estrecho, el botón "Más sobre este eslabón" lo abre
     await click(page, '.m0-node[data-value="mil-attention"]');
     assert.equal(await page.evaluate(() => window.__pdia.state.m0.sel), 'mil-attention');
     if (w >= 980) assert.equal(await topic(page), 'mil-attention', 'el eslabón no abre su tema');
-    else { await click(page, '[data-apoyo-open="mil-attention"]'); await settle(page, 300); assert.equal(await topic(page), 'mil-attention'); await page.keyboard.press('Escape'); await settle(page, 300); }
+    else { await click(page, '[data-apoyo-open="mil-attention"]'); await settle(page, 300); assert.equal(await topic(page), 'mil-attention'); await plegarBloque(page); }
     // título del banco y "?" con enlace
-    await page.evaluate(() => window.__pdia.ui.abrirTema('teacher')); await settle(page, 100); if (w < 980) { await page.keyboard.press('Escape'); await settle(page, 300); }
+    await page.evaluate(() => window.__pdia.ui.abrirTema('teacher')); await settle(page, 100); if (w < 980) await plegarBloque(page);
     await click(page, '#m0-sec-pipeline .sec-link'); await settle(page, 300);
     assert.equal(await topic(page), 'map', 'el título del banco no abre su tema');
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'apoyo-h', 'el foco debe pasar al título del tema');
-    if (w < 980) { await page.keyboard.press('Escape'); await settle(page, 300); }
-    await page.evaluate(() => window.__pdia.ui.abrirTema('real')); await settle(page, 100); if (w < 980) { await page.keyboard.press('Escape'); await settle(page, 300); }
+    if (w < 980) await plegarBloque(page);
+    await page.evaluate(() => window.__pdia.ui.abrirTema('real')); await settle(page, 100); if (w < 980) await plegarBloque(page);
     await click(page, '#m0-sec-pipeline .help'); await click(page, '#help-pop .help-more'); await settle(page, 300);
     assert.equal(await topic(page), 'map', 'el enlace "Ampliar en el apoyo" no abre el tema');
     // el tema sobrevive al cambio de idioma y al cambio de módulo
@@ -348,7 +462,7 @@ test('M0 y su Apoyo en ES, EN y pseudo: sin errores, sin desbordamiento horizont
       const o = await page.evaluate(() => { const b = document.querySelector('#apoyo-body'), a = document.querySelector('#apoyo'); return { sw: b.scrollWidth, cw: b.clientWidth, aw: a.scrollWidth, acw: a.clientWidth }; });
       assert.ok(o.sw <= o.cw + 1 && o.aw <= o.acw + 1, `${w}/${lang}/${id}: desbordamiento horizontal ${JSON.stringify(o)}`);
     }
-    await page.evaluate(() => window.__pdia.ui.cerrarCajon({ restore: false })); await settle(page, 300);
+    await plegarBloque(page);
     for (const cause of ['scanner', 'blur', 'stain', 'center']) {
       await page.evaluate(c => window.__pdia.setState('m0.cause', c), cause); await settle(page, 80);
       const o = await page.evaluate(() => { const a = document.querySelector('#work2d'); return { sw: a.scrollWidth, cw: a.clientWidth }; });

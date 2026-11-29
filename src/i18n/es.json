@@ -1296,8 +1296,6 @@
   "apoyo.aria": "Apoyo: explicaciones del módulo",
   "apoyo.fold": "Plegar el apoyo",
   "apoyo.unfold": "Abrir el apoyo",
-  "apoyo.close": "Cerrar",
-  "apoyo.closeAria": "Cerrar el apoyo",
   "apoyo.openAria": "Abrir el apoyo",
   "apoyo.topicLabel": "Tema del apoyo",
   "apoyo.groupModule": "Temas de {code}",

@@ -2,7 +2,7 @@
  *  - `ayuda(clave, { topic, label })` dibuja un botón "?" accesible. Al activarlo abre una ventana emergente de 40 palabras o menos
  *    (texto help.<clave>) con el enlace "Ampliar en el apoyo" si hay tema asociado.
  *  - Los términos del glosario (botones .gl, ver glossary.js) abren la misma ventana con su definición y el enlace al glosario.
- * Una sola ventana, con posición fija recortada a la pantalla y por encima del cajón del Apoyo (z-index). No usa el atributo `popover`: la API
+ * Una sola ventana, con posición fija recortada a la pantalla y por encima de cualquier otro elemento (z-index). No usa el atributo `popover`: la API
  * es Baseline "newly available" desde enero de 2025 y el proyecto solo usa funciones de amplia disponibilidad. Escape la cierra y devuelve el foco
  * al botón que la abrió. No conoce al Apoyo: avisa con eventos (`apoyo:abrir`, `apoyo:sincronizar`). */
 import { t } from '../i18n/index.js';
@@ -74,7 +74,7 @@ export function bindAyuda() {
     if (more) { const topic = more.dataset.apoyoOpen, term = more.dataset.term || ''; closeHelp({ restore: false }); document.dispatchEvent(new CustomEvent('apoyo:abrir', { detail: { topic, term } })); return; }
     if (isHelpOpen() && !e.target.closest('#help-pop')) closeHelp({ restore: false });
   });
-  // Escape en fase de captura: si hay una ventana abierta, solo la cierra (no cierra además el cajón ni los diálogos)
+  // Escape en fase de captura: si hay una ventana abierta, solo la cierra (no cierra además los diálogos)
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && isHelpOpen()) { e.stopImmediatePropagation(); closeHelp(); } }, true);
   window.addEventListener('resize', () => { if (isHelpOpen() && opener) place(opener); });
   window.addEventListener('scroll', e => { if (isHelpOpen() && !(e.target && e.target.closest && e.target.closest('#help-pop'))) closeHelp({ restore: false }); }, true);

@@ -8,7 +8,7 @@ import { codigoModulo } from '../../ui/codigo.js';
 import { put, segBtns } from '../../ui/work2d.js';
 import { ayuda } from '../../ui/ayuda.js';
 import { MODULES } from '../registry.js';
-import { ICONS } from './icons.js';
+import { icono } from '../../ui/iconos.js';
 
 /** Eslabones del pipeline, en el orden del curso. `id` es también el módulo al que lleva cada uno. */
 export const NODES = ['scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'mil-attention', 'xai-threshold'];
@@ -27,7 +27,7 @@ export function nodeState(id, cause = state.m0.cause) {
 }
 
 const flow = () => `<ol class="m0-flow" aria-label="${t('m0.map.aria')}">${NODES.map((id, i) => `<li class="m0-step" style="--i:${i}">
-  <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${ICONS[id]}<span class="m0-code mono">${code(id)}</span><span class="m0-prov mono">${provisional(id) ? t('m0.prov') : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
+  <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${icono(id, { cls: 'm0-ico' })}<span class="m0-code mono">${code(id)}</span><span class="m0-prov mono">${provisional(id) ? t('m0.prov') : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
   ${i < NODES.length - 1 ? '<span class="m0-arrow" aria-hidden="true"><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h20M16 1.5L21 6l-5 4.5"/></svg></span>' : ''}</li>`).join('')}</ol>`;
 
 const causeControls = () => `<div class="m0-causes"><span class="m0-causes-l" id="m0-causes-l">${t('m0.map.cause')}</span>${segBtns('m0.cause', ['none', ...Object.keys(CAUSES)].map(c => [c, t(`m0.cause.${c}`)]))}</div>`;

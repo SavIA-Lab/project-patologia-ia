@@ -23,7 +23,7 @@ import { pointerPx, showTooltip, hideTooltip } from '../ui/tooltip.js';
 import { openQuiz, closeQuiz, bindQuiz, refreshQuizIfOpen, quiz } from '../ui/quiz.js';
 import { openAbout, closeAbout, bindAbout, refreshAboutIfOpen } from '../ui/about.js';
 import { bindGlossary, refreshGlossary } from '../ui/glossary.js';
-import { bindApoyo, alternarCajon, cerrarCajon, cajonAbierto, abrirTema, sincronizarTema, plegarApoyo, usaApoyo, apoyoEsCajon } from '../ui/apoyo.js';
+import { bindApoyo, alternarBloque, plegarBloque, bloqueAbierto, abrirTema, sincronizarTema, plegarApoyo, usaApoyo, apoyoEsEstrecho } from '../ui/apoyo.js';
 import { bindGlosario } from '../ui/glosario.js';
 import { RELEASE } from './version.js';
 import { initLang, setLang, onLangChange, getLang, t, fmt } from '../i18n/index.js';
@@ -90,7 +90,7 @@ export async function setStage(n, instant) {
   $('#cam-center').hidden = is2d;
   if (camera && !is2d) flyToPreset(meta.camera, instant ? 0.01 : 0.9);
   if (mod.leave) mod.leave();
-  cerrarCajon({ restore: false });
+  plegarBloque();
   hideTooltip();
   dirty.heat = true; dirty.heatColor = true; dirty.sidebarLive = true; dirty.top3Thumbs = true; dirty.legend = true;
   resetHudSig(); resetBanner();
@@ -211,7 +211,7 @@ function bindEvents() {
   $('#btn-quiz').addEventListener('click', () => openQuiz(true));
   $('#btn-about').addEventListener('click', () => openAbout());
   $('#btn-panel').addEventListener('click', () => {
-    if (usaApoyo(MODULES[state.stage - 1])) { alternarCajon($('#btn-panel')); return; }   // en módulos con Apoyo, el botón abre y cierra el cajón
+    if (usaApoyo(MODULES[state.stage - 1])) { alternarBloque(); return; }   // en módulos con Apoyo, el botón despliega el bloque bajo el Taller y lleva la vista hasta él
     const open = $('#main').classList.toggle('sidebar-collapsed'); $('#btn-panel').setAttribute('aria-expanded', open ? 'false' : 'true'); setTimeout(resizeRenderer, 30);
   });
   const el = renderer.domElement;
@@ -277,7 +277,7 @@ async function initApp() {
   /* Proyecta un punto del mundo a píxeles del lienzo (para comprobar solapamientos en las pruebas) */
   const toPixels = v => { const p = v.clone().project(camera), r = renderer.domElement.getBoundingClientRect(); return { x: (p.x + 1) / 2 * r.width, y: (1 - p.y) / 2 * r.height }; };
   const diag = () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, objects: countObjects(), toPixels });
-  const ui = { abrirTema, sincronizarTema, plegarApoyo, cajonAbierto, cerrarCajon, esCajon: apoyoEsCajon };
+  const ui = { abrirTema, sincronizarTema, plegarApoyo, bloqueAbierto, plegarBloque, esEstrecho: apoyoEsEstrecho };
   window.__pdia = { diag, state, gotoModule, dirty, pipeline, MODULES, loaded, setState, setStage, processDirty, setLang: changeLanguage, getLang, t, ui, quizState: () => ({ ...quiz }), ready: true };
 }
 export function boot() {

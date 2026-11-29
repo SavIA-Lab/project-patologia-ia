@@ -1296,8 +1296,6 @@
   "apoyo.aria": "Support: explanations for the module",
   "apoyo.fold": "Fold the support panel",
   "apoyo.unfold": "Open the support panel",
-  "apoyo.close": "Close",
-  "apoyo.closeAria": "Close the support panel",
   "apoyo.openAria": "Open the support panel",
   "apoyo.topicLabel": "Support topic",
   "apoyo.groupModule": "Topics of {code}",

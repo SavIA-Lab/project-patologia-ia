@@ -1,5 +1,5 @@
-/* Apoyo (diseno-ux.md, sección 2): zona del lateral para entender. Plegable (riel), con selector de tema, con memoria del tema abierto por módulo
- * y, por debajo de 980 px, convertido en un cajón.
+/* Apoyo (diseno-ux.md, sección 2): zona del lateral para entender. Plegable (riel), con selector de tema y con memoria del tema abierto por módulo.
+ * Por debajo de 980 px es un bloque plegable debajo del Taller, dentro del flujo de la página: nunca se superpone al Taller (D47).
  *
  * Cada módulo declara en su meta.js `topics: [{ id, title, body, section }]`:
  *   title   clave del título del tema
@@ -58,9 +58,8 @@ function bodyHTML(mod, meta, id) {
 }
 
 /* ------------------------------------------------------------------ dibujo */
-const isDrawer = () => window.matchMedia('(max-width: 980px)').matches;
-export const apoyoEsCajon = isDrawer;
-let drawerOpener = null;
+const narrow = () => window.matchMedia('(max-width: 980px)').matches;
+export const apoyoEsEstrecho = narrow;
 
 export function renderApoyo(keepScroll) {
   const mod = active(), meta = activeMeta(); if (!mod || !usaApoyo(meta)) return;
@@ -79,48 +78,47 @@ export function renderApoyo(keepScroll) {
 export function syncApoyoChrome() {
   const ap = $('#apoyo'); if (!ap) return;
   const folded = state.apoyo.folded;
-  ap.classList.toggle('folded', folded && !isDrawer());
-  const fold = $('#apoyo-fold'); fold.setAttribute('aria-expanded', folded ? 'false' : 'true');
-  fold.title = t(folded ? 'apoyo.unfold' : 'apoyo.fold'); fold.setAttribute('aria-label', t(folded ? 'apoyo.unfold' : 'apoyo.fold'));
+  ap.classList.toggle('folded', folded && !narrow());
+  const open = $('#main').classList.contains('apoyo-open'), shown = narrow() ? open : !folded;
+  const fold = $('#apoyo-fold'); fold.setAttribute('aria-expanded', shown ? 'true' : 'false');
+  fold.title = t(shown ? 'apoyo.fold' : 'apoyo.unfold'); fold.setAttribute('aria-label', t(shown ? 'apoyo.fold' : 'apoyo.unfold'));
   $('#apoyo-fold-lbl').textContent = t('apoyo.name');
-  $('#apoyo-close').textContent = t('apoyo.close'); $('#apoyo-close').setAttribute('aria-label', t('apoyo.closeAria'));
   $('#apoyo-topic').setAttribute('aria-label', t('apoyo.topicLabel'));
   $('#apoyo-name').textContent = t('apoyo.name');
   ap.setAttribute('aria-label', t('apoyo.aria'));
-  $('#main').classList.toggle('apoyo-folded', folded && !isDrawer());
-  const open = $('#main').classList.contains('apoyo-open');
+  $('#main').classList.toggle('apoyo-folded', folded && !narrow());
   const pb = $('#btn-panel'); if (pb && usaApoyo(activeMeta())) { pb.setAttribute('aria-expanded', open ? 'true' : 'false'); pb.textContent = t('apoyo.name'); pb.setAttribute('aria-label', t('apoyo.openAria')); }
   else if (pb) { pb.textContent = t('top.panel'); pb.setAttribute('aria-label', t('top.panelAria')); }
 }
 
-/* ------------------------------------------------------------------ abrir, plegar, cajón */
-export function abrirCajon(opener) {
-  if (!isDrawer()) return;
-  drawerOpener = opener || document.activeElement;
-  $('#main').classList.add('apoyo-open'); syncApoyoChrome();
-}
-export function cerrarCajon({ restore = true } = {}) {
-  if (!$('#main').classList.contains('apoyo-open')) return false;
-  $('#main').classList.remove('apoyo-open'); syncApoyoChrome();
-  const o = drawerOpener; drawerOpener = null;
-  if (restore && o && o.isConnected && o.focus) o.focus({ preventScroll: true });
-  return true;
-}
-export const cajonAbierto = () => $('#main').classList.contains('apoyo-open');
-export function alternarCajon(opener) { if (cajonAbierto()) cerrarCajon(); else { abrirCajon(opener); focoApoyo(); } }
+/* ------------------------------------------------------------------ abrir, plegar, bloque */
+const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const bloqueAbierto = () => $('#main').classList.contains('apoyo-open');
+/** Lleva la vista hasta el Apoyo (bloque bajo el Taller) */
+function irAlApoyo() { const ap = $('#apoyo'); if (ap) ap.scrollIntoView({ block: 'start', behavior: reduce() ? 'auto' : 'smooth' }); }
 function focoApoyo() { const h = $('#apoyo-h'); if (h) h.focus({ preventScroll: true }); }
+export function abrirBloque() { if (!narrow()) return; $('#main').classList.add('apoyo-open'); syncApoyoChrome(); }
+export function plegarBloque() { if (!bloqueAbierto()) return false; $('#main').classList.remove('apoyo-open'); syncApoyoChrome(); return true; }
+/** Botón "Apoyo" del encabezado: si está plegado lo despliega y lleva la vista hasta él con foco en el tema; si ya está abierto y no se ve, lleva la vista; si se ve, lo pliega */
+export function alternarBloque() {
+  if (!narrow()) return;
+  if (!bloqueAbierto()) { abrirBloque(); irAlApoyo(); focoApoyo(); return; }
+  const r = $('#apoyo').getBoundingClientRect();
+  if (r.top > window.innerHeight * 0.85 || r.bottom < 0) { irAlApoyo(); focoApoyo(); } else plegarBloque();
+}
 
-/** Abre el tema indicado. `focus` lleva el foco al título del tema (acciones explícitas); sin él, el Apoyo solo se sincroniza. */
-export function abrirTema(id, { focus = true, term = '', opener = null } = {}) {
+/** Abre el tema indicado. `focus` despliega el Apoyo, lleva la vista hasta él y el foco al título del tema (acciones explícitas); sin él, el Apoyo solo se sincroniza. */
+export function abrirTema(id, { focus = true, term = '' } = {}) {
   const meta = activeMeta(); if (!usaApoyo(meta)) return false;
   if (!listarTemas(meta).some(x => x.id === id)) return false;
   state.apoyo.topics[meta.id] = id;
-  if (isDrawer()) abrirCajon(opener); else if (state.apoyo.folded) state.apoyo.folded = false;
+  if (narrow()) { if (focus || term) abrirBloque(); } else if (state.apoyo.folded) state.apoyo.folded = false;
   renderApoyo(false);
+  if (narrow() && (focus || term)) irAlApoyo();
   if (term) glosarioIrA(term); else if (focus) focoApoyo();
   return true;
 }
-/** Cambia el tema que se verá al mirar el Apoyo, sin desplegarlo, sin abrir el cajón y sin mover el foco (lo usa la selección en el Taller) */
+/** Cambia el tema que se verá al mirar el Apoyo, sin desplegarlo, sin mover la vista y sin mover el foco (lo usa la selección en el Taller) */
 export function sincronizarTema(id) {
   const meta = activeMeta(); if (!usaApoyo(meta)) return;
   if (!listarTemas(meta).some(x => x.id === id) || state.apoyo.topics[meta.id] === id) return;
@@ -131,14 +129,11 @@ export function plegarApoyo(v) { state.apoyo.folded = v === undefined ? !state.a
 export function bindApoyo() {
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-apoyo-open]');
-    if (o && !e.target.closest('#help-pop')) { abrirTema(o.dataset.apoyoOpen, { opener: o }); return; }
-    if (e.target.closest('#apoyo-fold')) { if (isDrawer()) cerrarCajon(); else plegarApoyo(); return; }
-    if (e.target.closest('#apoyo-close')) { cerrarCajon(); return; }
-    if (e.target.id === 'apoyo-backdrop') cerrarCajon();
+    if (o && !e.target.closest('#help-pop')) { abrirTema(o.dataset.apoyoOpen); return; }
+    if (e.target.closest('#apoyo-fold')) { if (narrow()) { if (bloqueAbierto()) plegarBloque(); else abrirBloque(); } else plegarApoyo(); }
   });
   $('#apoyo-topic').addEventListener('change', e => abrirTema(e.target.value, { focus: false }));
   document.addEventListener('apoyo:abrir', e => abrirTema(e.detail.topic, { term: e.detail.term || '' }));
   document.addEventListener('apoyo:sincronizar', e => sincronizarTema(e.detail.topic));
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && cajonAbierto()) { e.stopPropagation(); cerrarCajon(); } });
   window.matchMedia('(max-width: 980px)').addEventListener('change', () => { $('#main').classList.remove('apoyo-open'); syncApoyoChrome(); });
 }
