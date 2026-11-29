@@ -451,6 +451,57 @@ test('M0: teclado y lector de pantalla: eslabones como botones con nombre comple
   noErrors(log, 'teclado'); await page.close();
 });
 
+/* ---------------------------------------------------------------- Ajustes A1, A2 y A4 de la revisión */
+test('A1: "Inyectar un fallo" tiene su propio "?" (40 palabras o menos) con enlace al tema "Cómo leer el mapa y el fallo"', async () => {
+  for (const [w, h] of SIZES) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
+    await goStage(page, 1); await settle(page, 250);
+    const sel = '.m0-causes .help[data-help="m0cause"]';
+    assert.equal((await page.$$(sel)).length, 1, `${w}/${lang}: falta el "?" junto a "Inyectar un fallo"`);
+    const near = await page.evaluate(sel2 => { const b = document.querySelector(sel2).getBoundingClientRect(), l = document.querySelector('#m0-causes-l').getBoundingClientRect(); return { dx: b.left - l.right, dy: Math.abs((b.top + b.bottom) / 2 - (l.top + l.bottom) / 2) }; }, sel);
+    assert.ok(near.dx >= 0 && near.dx < 16 && near.dy < 14, `${w}/${lang}: el "?" no está pegado al rótulo ${JSON.stringify(near)}`);
+    await click(page, sel);
+    const r = await page.evaluate(() => { const p = document.querySelector('#help-pop'); return { open: !p.hidden, text: p.querySelector('p').textContent, topic: p.querySelector('[data-apoyo-open]')?.dataset.apoyoOpen }; });
+    assert.ok(r.open && words(r.text) <= 40 && words(r.text) > 8 && !/^help\./.test(r.text), `${w}/${lang}: ayuda de "Inyectar un fallo" (${words(r.text)} palabras)`);
+    assert.equal(r.topic, 'map', 'el enlace debe llevar al tema "Cómo leer el mapa y el fallo"');
+    await click(page, '#help-pop .help-more'); await settle(page, 500);
+    assert.equal(await topic(page), 'map');
+    assert.match(await page.$eval('#apoyo-h', e => e.textContent), lang === 'es' ? /Cómo leer el mapa y el fallo/ : /How to read the map and the fault/);
+    noErrors(log, `A1 ${w} ${lang}`); await page.close();
+  }
+});
+
+test('A2: la franja "simulado y real" tiene un solo acceso al detalle (el enlace), sin un "?" que haga lo mismo', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 1); await settle(page, 250);
+    const r = await page.evaluate(() => { const b = document.querySelector('#m0-sec-real'); return { links: b.querySelectorAll('.m0-band-more').length, helps: b.querySelectorAll('.help').length, opens: [...b.querySelectorAll('[data-apoyo-open],[data-topic]')].map(e => e.dataset.apoyoOpen || e.dataset.topic) }; });
+    assert.deepEqual(r, { links: 1, helps: 0, opens: ['real'] }, `${lang}: accesos duplicados en la franja`);
+    noErrors(log, `A2 ${lang}`); await page.close();
+  }
+});
+
+test('A4: a 768 px las pestañas de módulo que quedan como círculos con el código tienen nombre accesible y title con código y nombre, en ES y EN', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: 768, height: 1024, lang });
+    await goStage(page, 1); await settle(page, 250);
+    const tabs = await page.$$eval('#stage-nav .stage-btn', bs => bs.map(b => ({ code: b.querySelector('.num').textContent, lbl: b.querySelector('.lbl').textContent, lblShown: getComputedStyle(b.querySelector('.lbl')).display !== 'none', aria: b.getAttribute('aria-label'), title: b.getAttribute('title'), w: b.getBoundingClientRect().width, active: b.classList.contains('active') })));
+    assert.ok(tabs.length >= 5);
+    assert.ok(tabs.some(x => !x.lblShown), 'a 768 px debe haber pestañas reducidas al código');
+    for (const x of tabs) {
+      assert.equal(x.aria, `${x.code} ${x.lbl}`, `${lang}/${x.code}: nombre accesible`);
+      assert.equal(x.title, x.aria, `${lang}/${x.code}: el title debe repetir el nombre`);
+      assert.ok(x.lbl.trim().length > 2 && x.w >= 24, `${lang}/${x.code}: pestaña sin nombre o demasiado pequeña (${x.w})`);
+    }
+    assert.equal(new Set(tabs.map(x => x.aria)).size, tabs.length, 'los nombres deben ser distintos');
+    // el árbol de accesibilidad entrega ese nombre
+    const snap = await page.accessibility.snapshot({ root: await page.$('#stage-nav') });
+    const names = (snap.children || []).filter(n => n.role === 'button').map(n => n.name);
+    assert.deepEqual(names, tabs.map(x => x.aria), `${lang}: el árbol de accesibilidad no coincide`);
+    noErrors(log, `A4 ${lang}`); await page.close();
+  }
+});
+
 /* ---------------------------------------------------------------- 9. ES y EN: recorrido de M0 y Apoyo */
 test('M0 y su Apoyo en ES, EN y pseudo: sin errores, sin desbordamiento horizontal y sin texto fijo en el código', async () => {
   for (const [w, h] of SIZES) for (const lang of ['es', 'en', 'pseudo']) {
