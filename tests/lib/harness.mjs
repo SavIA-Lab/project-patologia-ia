@@ -45,3 +45,13 @@ export async function openPage(browser, url, { width = 1440, height = 900, lang 
 export const settle = (page, ms = 250) => page.evaluate(m => new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), m)), ms);
 export const goStage = async (page, n) => { await page.evaluate(k => window.__pdia.setStage(k, true), n); await settle(page, 150); };
 export const setState = (page, path, v) => page.evaluate((p, x) => window.__pdia.setState(p, x), path, v);
+
+/** Clic en un elemento que no queda bajo el simulador fijo ni bajo la barra inferior: lo centra y, si otro elemento recibe el clic, corre la vista hasta que lo reciba el propio elemento. */
+export async function clickLibre(page, sel, ms = 150) {
+  for (let k = 0; k < 8; k++) {
+    const libre = await page.$eval(sel, (el, k) => { el.scrollIntoView({ block: 'center' }); const w = document.getElementById('work2d'); if (w) w.scrollTop += k * 60 * (k % 2 ? 1 : -1); const b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === el || el.contains(t)); }, k);
+    await settle(page, 100);
+    if (libre) break;
+  }
+  await page.click(sel); await settle(page, ms);
+}

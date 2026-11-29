@@ -4,6 +4,7 @@
  *  - layout "top": una tira de controles sobre un simulador ancho (lo usa el diagrama de M0).
  * En pantallas estrechas el simulador va primero y se reduce. El título abre el tema del Apoyo asociado (`topic`) y el "?" lo explica. */
 import { ayuda } from './ayuda.js';
+import { prov } from './provenance.js';
 
 /** Título que abre un tema del Apoyo (también para secciones que no son un banco) */
 export const tituloApoyo = (id, title, topic) => `<h3 id="${id}-h">${topic ? `<button type="button" class="sec-link" data-apoyo-open="${topic}">${title}</button>` : title}</h3>`;
@@ -16,3 +17,6 @@ export function banco({ id, title, topic = '', help = '', layout = 'side', predi
       <div class="banco-simwrap"><div class="banco-sim">${sim}</div>${live ? `<div class="banco-live" aria-live="polite">${live}</div>` : ''}</div>
     </div></section>`;
 }
+
+/** Franja de cifras en vivo (va en la ranura `live` del banco): `items` = [{ id, label, prov? }]; los valores se fijan con `setText(id, texto)`. */
+export const cifras = (items, note = '') => `<div class="kpis">${items.map(x => `<span class="kpi"><span class="kpi-l">${x.label}</span><b class="kpi-v mono" id="${x.id}">-</b>${x.prov ? prov(x.prov) : ''}</span>`).join('')}</div>${note ? `<p class="kpi-note">${note}</p>` : ''}`;

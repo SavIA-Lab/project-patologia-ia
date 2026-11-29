@@ -348,7 +348,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
 test('a 768 px el panel lateral se apila debajo del visor; a 1440 px va a su lado', async () => {
   const pos = async (w, h) => {
     const { page } = await openPage(browser, srv.url, { width: w, height: h, lang: 'es' });
-    await goStage(page, 2);   // M1 conserva el panel lateral de la v2.0b; el Apoyo de M0 se prueba en tests/marco.test.mjs
+    await goStage(page, 4);   // E2 conserva el panel lateral de la v3.0; el Apoyo de M0, M1 y M2 se prueba en tests/marco.test.mjs
     const r = await page.evaluate(() => { const v = document.querySelector('#viewport').getBoundingClientRect(), s = document.querySelector('#editorial-sidebar').getBoundingClientRect(); return { vb: v.bottom, st: s.top, sl: s.left, vr: v.right, vh: v.height, sw: s.width }; });
     await page.close(); return r;
   };

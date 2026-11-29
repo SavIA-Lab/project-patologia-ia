@@ -456,6 +456,19 @@ details.sec-d li{margin:3px 0}
 .banco-ctl{min-width:0;display:flex;flex-direction:column;gap:10px}
 .banco-controls{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
 .banco-controls .seg-sm{flex-wrap:wrap}
+.banco-side .banco-controls{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px}
+.banco-side .banco-controls .w2-row{margin:4px 0}
+.banco-side .banco-controls h4{margin:4px 0 0}
+.banco-side .banco-sim{padding:8px}
+.banco-side .banco-sim .w2-canvas{display:block;margin:0 auto}
+.w2-grid>.banco{margin-bottom:0}
+/* Las figuras del simulador se reparten el ancho de su columna para que el simulador entero quepa en pantalla */
+.banco-sim .w2-figs{flex-wrap:nowrap;gap:8px}
+.banco-sim .w2-figs figure{flex:1 1 0;min-width:0;text-align:center}
+.banco-sim .w2-figs canvas{width:100%;height:auto;max-width:248px}
+.banco-sim .w2-figs figcaption{max-width:none}
+.banco-sim h4{margin:8px 0 4px;font-size:12px}
+.banco-sim #m1-scan{max-height:380px;width:auto}
 .banco-simwrap{min-width:0;display:flex;flex-direction:column;gap:0}
 .banco-sim{min-width:0;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:#fff;overflow:hidden}
 .banco-live{border:1px solid var(--line);border-radius:0 0 10px 10px;background:var(--soft);padding:7px 10px;font-size:12.5px;line-height:1.45;min-height:34px}
@@ -465,7 +478,28 @@ details.sec-d li{margin:3px 0}
 @media (max-width:980px){
   .banco-side .banco-body{grid-template-columns:minmax(0,1fr)}
   .banco-side .banco-simwrap{order:-1;position:sticky;top:0;background:var(--panel);padding-bottom:4px}
+  /* en estrecho el simulador va primero y se reduce, y la predicción pasa tras los controles para que estos queden pegados al simulador */
+  .banco-side .banco-predict{order:2}
+  .banco-side .banco-sim{padding:6px}
+  .banco-sim #m1-scan{max-height:170px}
+  .banco-sim .w2-figs canvas{width:min(100%,120px)}
+  .banco-sim .w2-figs figcaption{font-size:10.5px;line-height:1.3}
+  .banco-sim .w2-figs #m2-strip canvas,.banco-sim #m2-strip canvas{width:min(100%,64px)}
+  .banco-sim h4{margin:4px 0 2px}
+  .banco-side .banco-live{padding:5px 8px}
 }
+
+/* Fichas de familia de escáner (tema del Apoyo) */
+.fam-ficha{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 8px;background:#fff}
+.fam-ficha.hl{border-color:var(--hema);background:#F5F3FF}
+.fam-ficha h4{margin:0;font-size:13px}
+.fam-ficha .w2-kv{margin:2px 0 0}
+/* Cifras en vivo pegadas al simulador */
+.kpis{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.kpi{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+.kpi-l{font-size:11.5px;color:var(--ink2)}
+.kpi-v{font-size:13.5px;color:var(--ink)}
+.kpi-note{margin:3px 0 0;font-size:11.5px;color:var(--ink2);line-height:1.4}
 
 /* ---------- Predicción dentro del banco ---------- */
 .predice{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:8px 10px;background:#FFFBEB}

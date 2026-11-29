@@ -3,7 +3,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startServer, launch, openPage, goStage, settle, setState, OUT, ROOT } from './lib/harness.mjs';
+import { startServer, launch, openPage, goStage, settle, clickLibre, setState, OUT, ROOT } from './lib/harness.mjs';
 import { hiddenViolations } from './lib/checks.mjs';
 
 let srv, browser;
@@ -75,8 +75,7 @@ for (const [n, id, label] of [[1, 'field-map', 'M0'], [2, 'scanner', 'M1'], [3, 
       const count = await page.$$eval('.pred-opt', els => els.length);
       assert.ok(count >= 2, `${label}: no hay opciones de predicción`);
       for (let i = 0; i < count; i++) {
-        await page.evaluate(k => document.querySelectorAll('.pred-opt')[k].scrollIntoView({ block: 'center' }), i); await settle(page, 120);
-        const opts = await page.$$('.pred-opt'); await opts[i].click(); await settle(page, 150);
+        await clickLibre(page, `.pred-opt[data-value="${i}"]`);
         const fb = await page.evaluate(k => {
           const f = document.querySelector('[id$="-pred-fb"]'), r = f.getBoundingClientRect(), o = document.querySelectorAll('.pred-opt')[k];
           return { shown: f.checkVisibility({ visibilityProperty: true }) && getComputedStyle(f).display !== 'none', text: f.textContent.trim(), inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, pressed: o.getAttribute('aria-pressed') };

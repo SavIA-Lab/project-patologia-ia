@@ -7,6 +7,10 @@ export default {
   objectives: ['module.wsi-pyramid.obj.0', 'module.wsi-pyramid.obj.1', 'module.wsi-pyramid.obj.2', 'module.wsi-pyramid.obj.3', 'module.wsi-pyramid.obj.4'],
   prerequisites: ['field-map'],
   minutes: 60,
+  topics: [
+    { id: 'formats', title: 'm2.fmt.title', body: null, section: 'm2-sec-formats' }
+  ],
+  teacher: { steps: 5, disc: 4, err: 4 },
   questions: [
     { id: 'q1', correct: 1, jump: 'wsi-pyramid', anchor: 'm2-sec-pyramid' },
     { id: 'm2q1', correct: 1, jump: 'wsi-pyramid', anchor: 'm2-sec-fail' },

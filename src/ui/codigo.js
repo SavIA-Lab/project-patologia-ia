@@ -16,3 +16,12 @@ export function codigoLive(id, active) {
   const box = document.getElementById(id); if (!box) return;
   box.querySelectorAll('.codigo-frag').forEach(f => { f.hidden = f.dataset.frag !== active; });
 }
+
+/** Actualiza el texto de un fragmento (y su nota o la línea de contexto) sin volver a dibujar la sección: lo usan los módulos cuyo código sigue a los controles */
+export function codigoActualiza(id, frag, { code, note, context } = {}) {
+  const box = document.getElementById(id); if (!box) return;
+  const f = box.querySelector(`.codigo-frag[data-frag="${frag}"]`);
+  if (f && code !== undefined) { const c = f.querySelector('pre code'); if (c && c.textContent !== code) c.textContent = code; }
+  if (f && note !== undefined) { const n = f.querySelector('.cb-h span:nth-child(2)'); if (n && n.textContent !== note) n.textContent = note; }
+  if (context !== undefined) { const x = document.getElementById(`${id}-ctx`); if (x && x.innerHTML !== context) x.innerHTML = context; }
+}

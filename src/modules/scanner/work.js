@@ -9,7 +9,11 @@ import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
 import { tog, FMT } from '../../ui/widgets.js';
-import { card, field, segBtns, errBox, showErr, kv, table, put } from '../../ui/work2d.js';
+import { card, field, segBtns, errBox, showErr, kv, table, put, codeBlock } from '../../ui/work2d.js';
+import { banco, cifras } from '../../ui/banco.js';
+import { predice, prediceLive } from '../../ui/predice.js';
+import { codigoModulo, codigoActualiza } from '../../ui/codigo.js';
+import { setText } from '../../ui/dom.js';
 import * as SIM from './sim.js';
 
 FMT['m1.progress'] = v => fmt.pct(v, 0);
@@ -18,7 +22,7 @@ const nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.roun
 const bytesTxt = b => (b >= 1e12 ? fmt.num(b / 1e12, 2) + ' TB' : b >= 1e9 ? fmt.num(b / 1e9, 2) + ' GB' : b >= 1e6 ? fmt.num(b / 1e6, 1) + ' MB' : fmt.int(b) + ' B');
 export const tiempoTxt = s => (s >= 3600 ? `${fmt.num(s / 3600, 1)} h` : s >= 60 ? `${fmt.int(Math.floor(s / 60))} min ${fmt.int(Math.round(s % 60))} s` : `${fmt.num(s, 1)} s`);
 const areaMm = () => [m1().area.w, m1().area.h];
-const FAMS = ['high-volume', 'benchtop', 'low-cost', 'motorized'];
+const FAMS = ['high-volume', 'benchtop', 'low-cost', 'motorized'], PRED_CORRECT = 0;
 
 /** Entrada del perfil a partir de los controles (misma regla que el controlador), para mostrar el error exacto si un valor no es válido */
 export const entradaDesdeControles = () => { const m = m1(); return { family: m.family, objective: m.objective, scanMode: m.scanMode, zPlanes: m.zPlanes, zStepUm: m.zStepUm, focusPoints: m.focusPoints, compression: { kind: m.compression }, ...(perfil().mppSource === 'user' ? { mpp: perfil().mpp } : {}) }; };
@@ -48,10 +52,8 @@ function sampleHTML() {
 }
 
 function scanHTML() {
-  return card('m1-sec-scan', t('m1.scan.title'), `
-    <p class="w2-sub">${tr('m1.scan.sub')}</p>
-    <ol class="w2-steps">${[0, 1, 2, 3].map(i => `<li>${tr(`m1.scan.step.${i}`)}</li>`).join('')}</ol>
-    <h4>${t('m1.ctl.title')}</h4>
+  const steps = `<p class="w2-sub">${tr('m1.scan.sub')}</p><ol class="w2-steps">${[0, 1, 2, 3].map(i => `<li>${tr(`m1.scan.step.${i}`)}</li>`).join('')}</ol>`;
+  const controls = `<h4>${t('m1.ctl.title')}</h4>
     <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.family')}</span>${segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)]))}</div>
     <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.objective')}</span>${segBtns('m1.objective', [[20, '20×'], [40, '40×']], true)}
       <span class="w2-sub" style="margin:0">${t('m1.ctl.mode')}</span>${segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]])}</div>
@@ -60,10 +62,12 @@ function scanHTML() {
     <div class="w2-row">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001 })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001 })}
       <button type="button" class="btn btn-sm" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button></div>
     <div class="w2-info" id="m1-mpp-note"></div>
-    ${errBox('m1-err-ctl')}
-    <label class="w2-field"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
+    ${errBox('m1-err-ctl')}${steps}`;
+  const sim = `<label class="w2-field banco-prog"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
     <canvas id="m1-scan" class="w2-canvas" width="512" height="256" role="img" aria-label="${t('m1.scan.aria')}"></canvas>
-    <div id="m1-scan-out" class="w2-sub"></div>`, '', 'w2-wide');
+    <div id="m1-scan-out" class="w2-sub"></div>`;
+  const live = cifras([{ id: 'm1-k-mpp', label: t('m1.k.mpp'), prov: 'sim' }, { id: 'm1-k-size', label: t('m1.k.size'), prov: 'exact' }, { id: 'm1-k-time', label: t('m1.k.time'), prov: 'sim' }], t('m1.k.note'));
+  return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim, live });
 }
 
 function outHTML() {
@@ -87,13 +91,11 @@ function artHTML() {
     <div class="w2-sub">${prov('image')} ${t('m1.prov.art')} ${prov('sim')} ${t('m1.prov.artSim')}</div>`, '', 'w2-wide');
 }
 
-function typesHTML() {
-  const rows = FAMS.map(f => { const d = S.FAMILIA_DEFECTOS[f]; return { hl: f === m1().family, cells: [`<b>${t(`m1.fam.${f}`)}</b><br><span class="w2-sub">${t(`m1.fam.${f}.desc`)}</span>`, `${d.frame.w} × ${d.frame.h}`, fmt.pct(d.overlap, 0), nI(d.msField), nI(d.linesPerSecond), `${fmt.num(d.color.sat, 2)} / ${fmt.num(d.color.gamma, 2)}`] }; });
-  return card('m1-sec-types', t('m1.types.title'), `
-    <p class="w2-sub">${tr('m1.types.sub')}</p>
-    ${table([t('m1.types.family'), { t: t('m1.types.frame'), n: true }, { t: t('m1.types.overlap'), n: true }, { t: t('m1.types.msField'), n: true }, { t: t('m1.types.lps'), n: true }, { t: t('m1.types.color'), n: true }], rows, 'fam')}
-    <div class="w2-warn">${t('m1.types.warn')}</div>
-    <div class="w2-sub">${prov('sim')} ${t('m1.prov.types')}</div>`, '', 'w2-wide');
+/** Cuerpo del tema "Familias de escáner" del Apoyo: antes era una tabla en el Taller. Una ficha por familia, con la vigente marcada. */
+export function typesBody() {
+  const fichas = FAMS.map(f => { const d = S.FAMILIA_DEFECTOS[f]; return `<section class="fam-ficha${f === m1().family ? ' hl' : ''}"><h4>${t(`m1.fam.${f}`)}${f === m1().family ? ` <span class="pill">${t('m1.types.current')}</span>` : ''}</h4><p class="w2-sub">${t(`m1.fam.${f}.desc`)}</p>
+    ${kv([[t('m1.types.frame'), `${d.frame.w} × ${d.frame.h}`], [t('m1.types.overlap'), fmt.pct(d.overlap, 0)], [t('m1.types.msField'), nI(d.msField)], [t('m1.types.lps'), nI(d.linesPerSecond)], [t('m1.types.color'), `${fmt.num(d.color.sat, 2)} / ${fmt.num(d.color.gamma, 2)}`]])}</section>`; }).join('');
+  return `<p class="w2-sub">${tr('m1.types.sub')}</p>${fichas}<div class="w2-warn">${t('m1.types.warn')}</div><div class="w2-sub">${prov('sim')} ${t('m1.prov.types')}</div>`;
 }
 
 function failHTML() {
@@ -115,7 +117,19 @@ function profileHTML() {
 }
 
 export const profileBuf = { text: '' };
-export const workHTML = () => `<div class="w2-grid">${sampleHTML()}${scanHTML()}${outHTML()}${artHTML()}${typesHTML()}${failHTML()}${profileHTML()}</div>`;
+const codeSnippet = () => {
+  const p = perfil(), mpp = p.mpp, a = m1().area, z = p.zPlanes;
+  return `# ${t('m1.code.c.area')}
+area_mm = (${a.w}, ${a.h})
+mpp = (${nA(mpp.x)}, ${nA(mpp.y)})        # ${t('m1.code.c.mpp')}
+px_x = ceil(area_mm[0] * 1000 / mpp[0])
+px_y = ceil(area_mm[1] * 1000 / mpp[1])
+z_planes = ${z}
+bytes_raw = px_x * px_y * 3 * z_planes   # ${t('m1.code.c.raw')}
+print(px_x, px_y, bytes_raw / 1e9, "GB")`;
+};
+const codeHTML = () => codigoModulo({ id: 'm1-sec-code', path: 'm1.snippet', context: tr('m1.code.sub'), snippets: [{ id: 'py', tab: 'Python', note: t('m1.code.note'), code: codeSnippet() }], extra: `<div class="w2-sub">${prov('exact')} ${t('m1.code.prov')}</div>` });
+export const workHTML = () => `<div class="w2-grid">${sampleHTML()}${scanHTML()}${outHTML()}${artHTML()}${failHTML()}${profileHTML()}</div>${codeHTML()}`;
 
 /* ---------------------------------------------------------------- actualización de valores */
 function liveSample() {
@@ -246,8 +260,21 @@ function liveFail() {
   put('m1-fail-out', `${table(['', t('m1.fail.colA'), t('m1.fail.colB')], rows, 'fail')}<div class="w2-warn">${t('m1.fail.warn')}</div>`);
 }
 
+/** Cifras en vivo (franja del banco), predicción y fragmento de código */
+const bytesCorto = b => (b >= 1e12 ? `${Math.round(b / 1e10) / 100} TB` : b >= 1e9 ? `${Math.round(b / 1e7) / 100} GB` : `${Math.round(b / 1e4) / 100} MB`);
+function liveCifras() {
+  prediceLive('scanner', state.m1.pred, PRED_CORRECT);
+  let o = null; try { o = S.salidasEscaneo(entradaDesdeControles(), areaMm()); } catch (e) { o = null; }
+  const p = perfil();
+  setText('m1-k-mpp', `${nA(p.mpp.x)}${p.mpp.x === p.mpp.y ? '' : ' × ' + nA(p.mpp.y)} µm/px`);
+  setText('m1-k-size', o ? bytesCorto(o.exacto.bytesSinComprimir) : '-');
+  setText('m1-k-time', o ? tiempoTxt(o.simulado.segundos) : '-');
+  codigoActualiza('m1-sec-code', 'py', { code: codeSnippet() });
+}
+
 export function workLive() {
   liveSample();
+  liveCifras();
   const r = liveOut();
   if (r) { const p = perfil(); liveScan({ ...r.c, perfilW: p.frame.w, perfilH: p.frame.h }, p); }
   liveArt(); liveZ(); liveFail();

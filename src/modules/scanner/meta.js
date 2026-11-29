@@ -6,6 +6,10 @@ export default {
   objectives: ['module.scanner.obj.0', 'module.scanner.obj.1', 'module.scanner.obj.2', 'module.scanner.obj.3'],
   prerequisites: ['field-map'],
   minutes: 45,
+  topics: [
+    { id: 'types', title: 'm1.types.title', body: null, section: 'm1-sec-scan' }
+  ],
+  teacher: { steps: 5, disc: 3, err: 3 },
   questions: [
     { id: 'm1q1', correct: 2, jump: 'scanner', anchor: 'm1-sec-out' },
     { id: 'm1q2', correct: 1, jump: 'scanner', anchor: 'm1-sec-scan' },

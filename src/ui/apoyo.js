@@ -124,6 +124,8 @@ export function sincronizarTema(id) {
   if (!listarTemas(meta).some(x => x.id === id) || state.apoyo.topics[meta.id] === id) return;
   state.apoyo.topics[meta.id] = id; renderApoyo(false);
 }
+/** Vuelve a dibujar el tema abierto si es el indicado (para temas que dependen del estado del módulo) */
+export function refrescarTema(id) { const meta = activeMeta(); if (usaApoyo(meta) && temaActual(meta) === id) renderApoyo(true); }
 export function plegarApoyo(v) { state.apoyo.folded = v === undefined ? !state.apoyo.folded : !!v; syncApoyoChrome(); }
 
 export function bindApoyo() {
