@@ -17,6 +17,7 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 - «Inyectar un fallo» tiene su propia ayuda «?»; las pestañas de módulo a 768 px llevan nombre accesible y `title`.
 - M1 y M2 migrados al marco (Apoyo con temas propios, banco con controles junto al simulador, predicción, franja en vivo y código solo en su sección).
 - Pruebas del marco en `tests/marco-1.test.mjs`, `marco-2` y `marco-3`, cada una con control negativo.
+- D49: bajo 980 px los módulos 2D fluyen en la página (un solo desplazamiento): el Taller sin ventana propia, pestañas fijas arriba, barra Anterior/Siguiente pegada abajo y simulador del banco fijo bajo las pestañas, con la predicción antes del simulador.
 - La suite de navegador se divide en siete archivos que corren en paralelo (`tests/browser-1..3`, `defectos`, `marco-1..3`); `CONCURRENCIA=1` los vuelve secuenciales.
 
 ### Cambiado / Changed

@@ -247,6 +247,7 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
   #viewport.is-2d{height:auto;min-height:0;overflow:visible}
   #viewport.is-2d #work2d{position:static;inset:auto;height:auto;overflow:visible;padding:12px 10px 12px}
   /* la barra Anterior/Siguiente queda pegada al borde inferior de la ventana mientras el Taller está a la vista y cierra el Taller al llegar a su final */
+  #viewport.is-2d #toast{position:fixed;bottom:76px;z-index:60}
   #viewport.is-2d #cam-controls{position:sticky;left:auto;bottom:0;transform:none;width:max-content;margin:0 auto 10px}
   #editorial-sidebar{overflow:visible;border-left:0;border-top:1px solid var(--line)}
   #main.sidebar-collapsed #editorial-sidebar{display:none}

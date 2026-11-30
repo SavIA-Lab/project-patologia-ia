@@ -198,6 +198,11 @@ test('D49: a 768 x 1024 el Taller de M0, M1 y M2 fluye en la página (sin ventan
     if (v.doc > v.vh + 50) assert.ok(v.y > 0, `${tag}: la página no se desplazó hasta el Apoyo`);
     assert.ok(v.top < v.vh - 120 && (v.top < v.vh * 0.6 || v.fin), `${tag}: el Apoyo no queda a la vista (${JSON.stringify(v)})`);
     assert.ok(Math.abs(v.tabsTop) <= 1, `${tag}: las pestañas no quedan fijas arriba (${v.tabsTop})`);
+    // el aviso al cambiar de modalidad aparece dentro de la ventana, no al final de un Taller de miles de píxeles
+    await page.evaluate(() => window.scrollTo(0, 0)); await settle(page, 200);
+    await page.click('#modality-seg [data-value="pap"]'); await settle(page, 300);
+    const toast = await page.evaluate(() => { const e = document.getElementById('toast'), q = e.getBoundingClientRect(); return { show: e.classList.contains('show'), top: q.top, bottom: q.bottom, vh: innerHeight }; });
+    assert.ok(toast.show && toast.top >= 0 && toast.bottom <= toast.vh, `${tag}: el aviso de modalidad queda fuera de la ventana ${JSON.stringify(toast)}`);
     noErrors(log, `D49 ${tag}`); await page.close();
   }
 });
