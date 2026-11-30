@@ -124,6 +124,26 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
         for (const n of TWO_D) {
           await goStage(page, n); await settle(page, 200);
           for (const pos of ['inicio', 'final']) {
+            if (width < 980) {
+              /* D49: bajo 980 px el Taller fluye en la página y la barra es `sticky` abajo de la ventana: siempre a la vista mientras el Taller se recorre y,
+                 al llegar a su final, ocupa su propia franja sin tapar ningún bloque (el Apoyo sigue debajo). */
+              const rn = await page.evaluate(async (atEnd) => {
+                const vp = document.querySelector('#viewport'), w = document.querySelector('#work2d'), bar = document.querySelector('#cam-controls'), bad = [];
+                window.scrollTo(0, atEnd ? vp.getBoundingClientRect().bottom + scrollY - innerHeight : 0);
+                await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+                const b = bar.getBoundingClientRect(), v = vp.getBoundingClientRect();
+                if (b.bottom > innerHeight + 0.5 || b.top < 0 || !b.width) bad.push(`la barra no está a la vista (${Math.round(b.top)}-${Math.round(b.bottom)} de ${innerHeight})`);
+                if (b.left < v.left - 0.5 || b.right > v.right + 0.5) bad.push('la barra se sale del visor');
+                if (atEnd) {
+                  w.querySelectorAll('*').forEach(e => { if (!e.checkVisibility()) return; const q = e.getBoundingClientRect(); if (q.width && q.height && q.left < b.right - 0.5 && q.right > b.left + 0.5 && q.top < b.bottom - 0.5 && q.bottom > b.top + 0.5) bad.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`); });
+                  if (b.top < w.getBoundingClientRect().bottom - 0.5) bad.push('la barra invade el final del Taller');
+                }
+                const c = document.querySelector('#cam-center'); if (getComputedStyle(c).display !== 'none' || c.getBoundingClientRect().width) bad.push('"Centrar cámara" visible sin escena 3D');
+                return bad.slice(0, 5);
+              }, pos === 'final');
+              assert.deepEqual(rn, [], `${width}px ${lang}/${modality}/módulo ${n}/${pos}`);
+              continue;
+            }
             const r = await page.evaluate(async (atEnd) => {
               const w = document.querySelector('#work2d'); w.scrollTop = atEnd ? w.scrollHeight : 0;
               await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));

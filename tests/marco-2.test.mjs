@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { startServer, launch, openPage, goStage, settle, setState, clickLibre, OUT } from './lib/harness.mjs';
 import { hiddenViolations } from './lib/checks.mjs';
+import { proximidad } from './lib/banco.mjs';
 import { icono, ICONOS, PALETA } from '../src/ui/iconos.js';
 
 let srv, browser;
@@ -35,26 +36,6 @@ const geom = page => page.evaluate(() => {
 /* ---------------------------------------------------------------- Migración mínima de M1 y M2 al marco (paso 4) */
 const MIG = [{ stage: 2, id: 'scanner', code: 'M1', pred: 'scanner', banco: 'm1-sec-scan', codeSec: 'm1-sec-code', own: ['types'], ncorrect: 0 }, { stage: 3, id: 'wsi-pyramid', code: 'M2', pred: 'wsi-pyramid', banco: 'm2-sec-nucleus', codeSec: 'm2-sec-code', own: ['formats'], ncorrect: 1 }];
 const mrect = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
-/** Proximidad del banco (diseno-ux.md, sección 10, punto 3): con el banco al inicio de la vista, el simulador cabe entero, el primer control se ve y la distancia
- * entre controles y simulador es menor de 24 px (horizontal en dos columnas, vertical en una); al recorrer el último control, el simulador sigue visible. */
-async function proximidad(page, id, tag) {
-  await page.evaluate(i => { const e = document.getElementById(i), w = document.getElementById('work2d'); w.scrollTop = e.offsetTop - 8; }, id); await settle(page, 300);
-  const g = await page.evaluate(i => {
-    const q = s => { const e = document.querySelector(`#${i} ${s}`); const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-    const a = document.getElementById('work2d').getBoundingClientRect(), first = document.querySelector(`#${i} .banco-controls input, #${i} .banco-controls button`).getBoundingClientRect();
-    return { area: { top: a.top, bottom: a.bottom }, ctl: q('.banco-controls'), sim: q('.banco-simwrap'), first: { top: first.top, bottom: first.bottom } };
-  }, id);
-  assert.ok(g.sim.top >= g.area.top - 0.5 && g.sim.bottom <= g.area.bottom + 0.5, `${tag}: el simulador no cabe entero en el área visible (${Math.round(g.sim.top)}-${Math.round(g.sim.bottom)} de ${Math.round(g.area.top)}-${Math.round(g.area.bottom)})`);
-  assert.ok(g.first.top >= g.area.top && g.first.bottom <= g.area.bottom + 0.5, `${tag}: el primer control no se ve a la vez que el simulador`);
-  const side = g.ctl.left >= g.sim.right - 0.5 || g.sim.left >= g.ctl.right - 0.5;
-  const gap = side ? Math.max(g.ctl.left - g.sim.right, g.sim.left - g.ctl.right) : g.ctl.top - g.sim.bottom;
-  assert.ok(gap >= -0.5 && gap < 24, `${tag}: distancia entre controles y simulador ${Math.round(gap)} px (${side ? 'columnas' : 'apilados'})`);
-  // el simulador sigue fijo mientras se recorren los controles hasta el último
-  await page.evaluate(i => { const c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].pop(); c.scrollIntoView({ block: 'end' }); }, id); await settle(page, 250);
-  const g2 = await page.evaluate(i => { const a = document.getElementById('work2d').getBoundingClientRect(), s = document.querySelector(`#${i} .banco-simwrap`).getBoundingClientRect(); return { a: [a.top, a.bottom], s: [s.top, s.bottom] }; }, id);
-  assert.ok(g2.s[0] >= g2.a[0] - 0.5 && g2.s[1] <= g2.a[1] + 0.5, `${tag}: el simulador no queda fijo al recorrer los controles ${JSON.stringify(g2)}`);
-  return { side, gap };
-}
 
 /* ---------------------------------------------------------------- 6. Apoyo guiado */
 test('Apoyo guiado: el título del banco y su "?" abren el tema; elegir un eslabón abre el suyo; el tema sobrevive al idioma y al cambio de módulo', async () => {

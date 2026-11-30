@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { startServer, launch, openPage, goStage, settle, setState, clickLibre, OUT } from './lib/harness.mjs';
 import { hiddenViolations } from './lib/checks.mjs';
+import { proximidad } from './lib/banco.mjs';
 import { icono, ICONOS, PALETA } from '../src/ui/iconos.js';
 
 let srv, browser;
@@ -35,26 +36,6 @@ const geom = page => page.evaluate(() => {
 /* ---------------------------------------------------------------- Migración mínima de M1 y M2 al marco (paso 4) */
 const MIG = [{ stage: 2, id: 'scanner', code: 'M1', pred: 'scanner', banco: 'm1-sec-scan', codeSec: 'm1-sec-code', own: ['types'], ncorrect: 0 }, { stage: 3, id: 'wsi-pyramid', code: 'M2', pred: 'wsi-pyramid', banco: 'm2-sec-nucleus', codeSec: 'm2-sec-code', own: ['formats'], ncorrect: 1 }];
 const mrect = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
-/** Proximidad del banco (diseno-ux.md, sección 10, punto 3): con el banco al inicio de la vista, el simulador cabe entero, el primer control se ve y la distancia
- * entre controles y simulador es menor de 24 px (horizontal en dos columnas, vertical en una); al recorrer el último control, el simulador sigue visible. */
-async function proximidad(page, id, tag) {
-  await page.evaluate(i => { const e = document.getElementById(i), w = document.getElementById('work2d'); w.scrollTop = e.offsetTop - 8; }, id); await settle(page, 300);
-  const g = await page.evaluate(i => {
-    const q = s => { const e = document.querySelector(`#${i} ${s}`); const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-    const a = document.getElementById('work2d').getBoundingClientRect(), first = document.querySelector(`#${i} .banco-controls input, #${i} .banco-controls button`).getBoundingClientRect();
-    return { area: { top: a.top, bottom: a.bottom }, ctl: q('.banco-controls'), sim: q('.banco-simwrap'), first: { top: first.top, bottom: first.bottom } };
-  }, id);
-  assert.ok(g.sim.top >= g.area.top - 0.5 && g.sim.bottom <= g.area.bottom + 0.5, `${tag}: el simulador no cabe entero en el área visible (${Math.round(g.sim.top)}-${Math.round(g.sim.bottom)} de ${Math.round(g.area.top)}-${Math.round(g.area.bottom)})`);
-  assert.ok(g.first.top >= g.area.top && g.first.bottom <= g.area.bottom + 0.5, `${tag}: el primer control no se ve a la vez que el simulador`);
-  const side = g.ctl.left >= g.sim.right - 0.5 || g.sim.left >= g.ctl.right - 0.5;
-  const gap = side ? Math.max(g.ctl.left - g.sim.right, g.sim.left - g.ctl.right) : g.ctl.top - g.sim.bottom;
-  assert.ok(gap >= -0.5 && gap < 24, `${tag}: distancia entre controles y simulador ${Math.round(gap)} px (${side ? 'columnas' : 'apilados'})`);
-  // el simulador sigue fijo mientras se recorren los controles hasta el último
-  await page.evaluate(i => { const c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].pop(); c.scrollIntoView({ block: 'end' }); }, id); await settle(page, 250);
-  const g2 = await page.evaluate(i => { const a = document.getElementById('work2d').getBoundingClientRect(), s = document.querySelector(`#${i} .banco-simwrap`).getBoundingClientRect(); return { a: [a.top, a.bottom], s: [s.top, s.bottom] }; }, id);
-  assert.ok(g2.s[0] >= g2.a[0] - 0.5 && g2.s[1] <= g2.a[1] + 0.5, `${tag}: el simulador no queda fijo al recorrer los controles ${JSON.stringify(g2)}`);
-  return { side, gap };
-}
 
 test('M1 y M2 migrados: Apoyo con sus temas, sin métricas, código ni predicción en el Apoyo, leyenda de procedencia una vez y código solo en su sección', async () => {
   for (const lang of LANGS) for (const m of MIG) {
@@ -190,3 +171,43 @@ test('M0: los eslabones de la v3.0 (E2 a E5) llevan la marca "provisional" y M1 
   }
 });
 
+
+/* ---------------------------------------------------------------- D49: un solo desplazamiento en pantallas estrechas */
+test('D49: a 768 x 1024 el Taller de M0, M1 y M2 fluye en la página (sin ventana propia con desplazamiento), las pestañas quedan fijas y la página llega al Apoyo, en ES y EN', async () => {
+  for (const lang of LANGS) for (const st of [1, 2, 3]) {
+    const { page, log } = await openPage(browser, srv.url, { width: 768, height: 1024, lang });
+    await goStage(page, st); await settle(page, 500);
+    const r = await page.evaluate(() => {
+      const w = document.getElementById('work2d'), cs = getComputedStyle(w), vp = document.getElementById('viewport');
+      // contenedores con desplazamiento vertical propio y contenido que se desborda dentro del Taller o del Apoyo
+      const propios = [...document.querySelectorAll('#viewport, #viewport *, #apoyo, #apoyo *')].filter(e => { const o = getComputedStyle(e).overflowY; return (o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 1; }).map(e => e.id || e.className);
+      return { pos: cs.position, oy: cs.overflowY, sh: w.scrollHeight, ch: w.clientHeight, vh: vp.getBoundingClientRect().height, doc: document.documentElement.scrollHeight, inner: innerHeight, propios, tabsVar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabs-h')), tabsH: document.getElementById('stage-nav').offsetHeight };
+    });
+    const tag = `${lang}/M${st - 1}`;
+    assert.notEqual(r.pos, 'absolute', `${tag}: #work2d sigue siendo una ventana absoluta`);
+    assert.ok(!['auto', 'scroll'].includes(r.oy) || r.sh <= r.ch + 1, `${tag}: #work2d tiene desplazamiento interno (${r.sh} > ${r.ch})`);
+    assert.ok(r.sh <= r.ch + 1, `${tag}: #work2d desborda su caja (${r.sh} > ${r.ch})`);
+    assert.deepEqual(r.propios, [], `${tag}: hay contenedores con desplazamiento vertical propio`);
+    assert.ok(r.vh >= r.sh - 1, `${tag}: el visor no contiene el Taller entero`);
+    assert.ok(Math.abs(r.tabsVar - r.tabsH) <= 1, `${tag}: --tabs-h (${r.tabsVar}) no coincide con la barra de pestañas (${r.tabsH})`);
+    // la página se desplaza hasta el Apoyo: el botón lo despliega y la página (no el Taller) baja hasta él
+    await page.click('#btn-panel'); await settle(page, 400);
+    for (let k = 0, y0 = -1; k < 40; k++) { const y = await page.evaluate(() => scrollY); if (y === y0) break; y0 = y; await settle(page, 150); }   // el desplazamiento suave termina
+    const v = await page.evaluate(() => { const a = document.getElementById('apoyo').getBoundingClientRect(), w = document.getElementById('work2d'), t = document.getElementById('stage-nav').getBoundingClientRect(); return { top: a.top, vh: innerHeight, y: scrollY, doc: document.documentElement.scrollHeight, fin: scrollY + innerHeight >= document.documentElement.scrollHeight - 2, wst: w.scrollTop, tabsTop: t.top }; });
+    assert.equal(v.wst, 0, `${tag}: el Taller se desplazó por dentro`);
+    if (v.doc > v.vh + 50) assert.ok(v.y > 0, `${tag}: la página no se desplazó hasta el Apoyo`);
+    assert.ok(v.top < v.vh - 120 && (v.top < v.vh * 0.6 || v.fin), `${tag}: el Apoyo no queda a la vista (${JSON.stringify(v)})`);
+    assert.ok(Math.abs(v.tabsTop) <= 1, `${tag}: las pestañas no quedan fijas arriba (${v.tabsTop})`);
+    noErrors(log, `D49 ${tag}`); await page.close();
+  }
+});
+
+test('D49: a 1440 x 900 el Taller conserva su ventana con desplazamiento propio y el Apoyo a su lado (sin cambios)', async () => {
+  for (const st of [1, 2, 3]) {
+    const { page, log } = await openPage(browser, srv.url, { width: 1440, height: 900, lang: 'es' });
+    await goStage(page, st); await settle(page, 400);
+    const r = await page.evaluate(() => { const w = document.getElementById('work2d'), cs = getComputedStyle(w), a = document.getElementById('apoyo').getBoundingClientRect(), t = w.getBoundingClientRect(); return { pos: cs.position, oy: cs.overflowY, docOk: document.documentElement.scrollHeight <= innerHeight + 1, lado: a.left >= t.right - 0.5 }; });
+    assert.deepEqual([r.pos, r.oy, r.docOk, r.lado], ['absolute', 'auto', true, true], `M${st - 1}: el escritorio cambió ${JSON.stringify(r)}`);
+    noErrors(log, `D49 1440 M${st - 1}`); await page.close();
+  }
+});

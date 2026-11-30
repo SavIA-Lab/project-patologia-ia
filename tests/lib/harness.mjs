@@ -49,7 +49,7 @@ export const setState = (page, path, v) => page.evaluate((p, x) => window.__pdia
 /** Clic en un elemento que no queda bajo el simulador fijo ni bajo la barra inferior: lo centra y, si otro elemento recibe el clic, corre la vista hasta que lo reciba el propio elemento. */
 export async function clickLibre(page, sel, ms = 150) {
   for (let k = 0; k < 8; k++) {
-    const libre = await page.$eval(sel, (el, k) => { el.scrollIntoView({ block: 'center' }); const w = document.getElementById('work2d'); if (w) w.scrollTop += k * 60 * (k % 2 ? 1 : -1); const b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === el || el.contains(t)); }, k);
+    const libre = await page.$eval(sel, (el, k) => { el.scrollIntoView({ block: 'center' }); const w = document.getElementById('work2d'), d = k * 60 * (k % 2 ? 1 : -1); if (w && w.scrollHeight > w.clientHeight + 1) w.scrollTop += d; else window.scrollBy(0, d); const b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === el || el.contains(t)); }, k);
     await settle(page, 100);
     if (libre) break;
   }

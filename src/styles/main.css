@@ -238,7 +238,16 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
   body{overflow:auto}
   #app{height:auto;min-height:100dvh}
   #main{display:block}
-  #viewport{height:64vh;min-height:380px}
+  #viewport:not(.is-2d){height:64vh;min-height:380px}
+  /* D49: un solo desplazamiento. Los módulos 2D fluyen en la página: sin ventana interna con altura propia ni desplazamiento propio */
+  :root{--tabs-h:42px}
+  #topbar{display:contents}
+  .top-row{background:var(--panel);flex:none}
+  .stage-row{position:sticky;top:0;z-index:30;flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+  #viewport.is-2d{height:auto;min-height:0;overflow:visible}
+  #viewport.is-2d #work2d{position:static;inset:auto;height:auto;overflow:visible;padding:12px 10px 12px}
+  /* la barra Anterior/Siguiente queda pegada al borde inferior de la ventana mientras el Taller está a la vista y cierra el Taller al llegar a su final */
+  #viewport.is-2d #cam-controls{position:sticky;left:auto;bottom:0;transform:none;width:max-content;margin:0 auto 10px}
   #editorial-sidebar{overflow:visible;border-left:0;border-top:1px solid var(--line)}
   #main.sidebar-collapsed #editorial-sidebar{display:none}
   #btn-panel{display:inline-flex}
@@ -477,16 +486,16 @@ details.sec-d li{margin:3px 0}
 .banco-simwrap{position:sticky;top:0;z-index:2;align-self:start}
 @media (max-width:980px){
   .banco-side .banco-body{grid-template-columns:minmax(0,1fr)}
-  .banco-side .banco-simwrap{order:-1;position:sticky;top:0;background:var(--panel);padding-bottom:4px}
-  /* en estrecho el simulador va primero y se reduce, y la predicción pasa tras los controles para que estos queden pegados al simulador */
-  .banco-side .banco-predict{order:2}
+  /* en estrecho: predicción, simulador (fijo bajo las pestañas) y controles, en ese orden */
+  .banco-side .banco-ctl{display:contents}
+  .banco-side .banco-predict{order:0}
+  .banco-side .banco-simwrap{order:1;position:sticky;top:var(--tabs-h);background:var(--panel);padding-bottom:4px}
+  .banco-side .banco-controls{order:2}
   .banco-side .banco-sim{padding:6px}
-  .banco-sim #m1-scan{max-height:170px}
-  .banco-sim .w2-figs canvas{width:min(100%,120px)}
-  .banco-sim .w2-figs figcaption{font-size:10.5px;line-height:1.3}
-  .banco-sim .w2-figs #m2-strip canvas,.banco-sim #m2-strip canvas{width:min(100%,64px)}
-  .banco-sim h4{margin:4px 0 2px}
-  .banco-side .banco-live{padding:5px 8px}
+  /* el simulador fijo no pasa de unos dos quintos de la altura útil, para que los controles queden a la vista debajo */
+  .banco-sim #m1-scan{max-height:250px}
+  .banco-sim .w2-figs canvas{max-width:165px}
+  .banco-sim .w2-figs #m2-strip canvas,.banco-sim #m2-strip canvas{max-width:110px}
 }
 
 /* Fichas de familia de escáner (tema del Apoyo) */
