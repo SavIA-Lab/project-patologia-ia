@@ -37,6 +37,7 @@ Destino: un curso interactivo, abierto y citable, publicado en GitHub (`SavIA-La
 7. **Revisión de contenido en dos pasos** (citopatología y patología): revisión inicial del director del proyecto y revisión senior por especialistas antes de cada release, con crédito visible si los revisores lo aceptan.
 8. **Dos idiomas completos:** todo texto visible sale del diccionario de idiomas; un módulo no se cierra si falta una de las dos versiones. Cada término técnico tiene una equivalencia fija ES-EN en el glosario. El inglés lo revisa una persona; no se publica traducción automática sin revisar.
 9. **Procedencia de cada cifra:** toda cifra o resultado en pantalla lleva una de cinco etiquetas: *cálculo exacto*, *procesamiento real de imagen* (sobre imágenes sintéticas), *simulación pedagógica*, *especificación verificada de un encoder* (con fuente y fecha) o *resultado experimental real* (con fuente). Nunca se mezclan en un mismo valor.
+10. **Taller y apoyo:** el centro de cada módulo es para hacer (simulador, controles, cifras en vivo, predicción, código) y el lateral para entender (explicaciones por tema, glosario, procedencia, referencias, guía del docente), sin repetir. Los controles van pegados al simulador que afectan, a la vista a la vez; las ayudas son "?" con definición emergente; primero la figura y después el texto.
 
 ## 4. Arquitectura y despliegue
 
@@ -69,8 +70,8 @@ Cada módulo cumple esta ficha antes de darse por terminado:
 
 - Objetivos de aprendizaje (3 a 5, verificables)
 - Prerrequisitos y tiempo estimado
-- Escena 3D o 2D con controles
-- Pregunta de predicción previa
+- Escena 3D o 2D con controles junto al simulador
+- Pregunta de predicción dentro del simulador que la responde
 - Texto editorial breve + fórmula o esquema
 - Caso de fallo
 - Fragmento de código equivalente
@@ -78,6 +79,7 @@ Cada módulo cumple esta ficha antes de darse por terminado:
 - Referencias con DOI
 - Etiqueta "real / simulado" y etiqueta de procedencia de cada cifra (principio 9)
 - Todos los textos del módulo en español e inglés, con los términos del glosario ES-EN
+- Apoyo con temas propios del módulo y los comunes (objetivos, procedencia, glosario, referencias, guía del docente)
 - Guía del docente (ver sección 8)
 
 ## 6. Módulos (orden de aprendizaje)
@@ -85,7 +87,7 @@ Cada módulo cumple esta ficha antes de darse por terminado:
 Versión indica en cuál se entrega. **E** = esfuerzo: B bajo, M medio, A alto.
 
 ### M0 · Mapa del campo y vocabulario · v2.0b · E: B
-Pipeline completo en un vistazo, glosario con ventanas emergentes, ruta por nivel (explorador, practicante, investigador), qué es simulado y qué es real.
+Diagrama de flujo del pipeline completo, con un eslabón seleccionable (qué entra, qué sale, qué falla) y la inyección de un fallo para ver cómo llega intacto a los eslabones siguientes; qué es simulado y qué es real. El glosario es un tema del apoyo de todos los módulos.
 
 ### M1 · Del cristal al archivo: muestra, tinción y escáneres · v2.0b · E: A
 - **Muestra y tinción (breve):** citología convencional frente a base líquida, H&E, Papanicolaou, IHC (DAB); por qué la tinción cambia la imagen.
@@ -98,7 +100,7 @@ Pipeline completo en un vistazo, glosario con ventanas emergentes, ruta por nive
 - **Enlace:** el perfil de escáner elegido alimenta M5 (domain shift).
 
 ### M2 · WSI, pirámide y formatos · v2.0b · E: M
-Amplía la etapa 1 actual: formatos (SVS, NDPI, MRXS, TIFF piramidal, DICOM para WSI [verificar]), compresión, tamaño de archivo, micras por píxel, lectura por regiones, bibliotecas habituales.
+**La escena es una pirámide 3D de la lámina** (mejora de la etapa 1 de la v3.0): calibración, pirámide configurable, región de lectura y parche se ven sobre ella, y lo que cambian los controles se ve en la escena. Amplía la etapa 1 actual: formatos (SVS, NDPI, MRXS, TIFF piramidal, DICOM para WSI [verificar]), compresión, tamaño de archivo, micras por píxel, lectura por regiones, bibliotecas habituales.
 
 **Ruta P (A, B y parte de L):** micras por píxel (MPP) frente a aumento nominal, límite de Nyquist y tamaño de un núcleo en píxeles; pirámide con factores de reducción reales (no solo 2, 4, 8) y la diferencia entre el índice de nivel de la interfaz y el nivel 0 de OpenSlide, que es el de mayor resolución; simulador con campo visual fijo o tamaño digital fijo; scripts para inspeccionar un archivo e inventariar su MPP.
 
@@ -164,7 +166,7 @@ Cada modelo tiene su **anatomía**: flujo de tensores con dimensiones, paso a pa
 | TransMIL | Autoatención entre parches y codificación de posición |
 | DTFD-MIL | Pseudobolsas en dos niveles |
 | Agregadores difusos (Choquet, Sugeno) | Operadores de agregación con interacción entre instancias |
-| BIMIL | Bolsa de fenotipos celulares en lugar de parches |
+| Bolsa de fenotipos celulares (concepto, sin método publicado) | Bolsa de fenotipos celulares en lugar de parches |
 
 - **Arena:** la misma bolsa evaluada por todos los modelos; ranking de atención; coincidencia con la verdad de terreno.
 - **Barrido de dilución:** Ŷ frente al porcentaje de señal positiva por modelo (problema de baja tasa de testigos).
@@ -201,7 +203,7 @@ Lista de verificación guiada con señales de alerta: fuga de datos, ausencia de
 MLP pequeño y MIL con embeddings sintéticos de 16 dimensiones. Entrenable: media, máximo, ABMIL, CLAM. Solo inferencia con pesos fijos: DSMIL, TransMIL, DTFD-MIL. Se ve cómo se forma la atención por época.
 
 ### Ruta P · Laboratorio de diseño de parches y resolución espacial · v2.0b a v3.0 · E: A *(nuevo)*
-Teoría, simulación, cálculo y diseño experimental de la extracción de parches. Va repartida en los módulos anfitriones indicados arriba y tiene su propio itinerario de tres niveles en la navegación: **Fundamentos** (v2.0b y v2.0c), **Diseño práctico** (v2.0c a v2.1c) e **Investigación** (v2.1b a v2.5).
+Teoría, simulación, cálculo y diseño experimental de la extracción de parches. Va repartida en los módulos anfitriones indicados arriba y se organiza en tres niveles de profundidad, que se indican en cada módulo anfitrión y en la guía del docente (no hay filtro en la navegación): **Fundamentos** (v2.0b y v2.0c), **Diseño práctico** (v2.0c a v2.1c) e **Investigación** (v2.1b a v2.5).
 
 | Submódulo | Contenido | Módulo | Fase |
 |---|---|---|---|
@@ -235,7 +237,7 @@ Teoría, simulación, cálculo y diseño experimental de la extracción de parch
 
 - **Calculadora de proyecto** (v2.5): láminas, aumento, planos Z, compresión → terabytes; horas de anotación por tipo de etiqueta; horas de GPU; tiempo de escaneo. Parámetros editables, sin cifras de costo por defecto.
 - **Calculadoras de la ruta P** (1 a 9) con ecuaciones visibles, estado compartido y exportación de la configuración a CSV, JSON o YAML (desde v2.0c; la 7, de almacenamiento y recursos, en v2.5).
-- **Glosario** con ventanas emergentes (desde v2.0).
+- **Glosario** como tema del apoyo, con buscador en ambos idiomas y ventanas emergentes en los términos del texto (desde v2.0).
 - **Banco de preguntas** (en ES y EN) de unas 40 a 60, selección aleatoria de 8, tres niveles, exportación de resultados a CSV (v2.1).
 - **Estado compartible por enlace:** modalidad, módulo, parámetros, parche fijado en la URL.
 - **Aumento de datos:** vista previa de rotación, desenfoque, elástica y *jitter* de color en HED, ligada a M5 y M9.
@@ -267,10 +269,14 @@ Pensado para que otros profesores de la región y de otros países lo adopten, e
 - [ ] Pruebas automáticas e integración continua
 - [ ] Despliegue en GitHub Pages con flujo de Actions, README con aviso de derechos, `CITATION.cff`
 
-### v2.0b · Motor, M0, M1, M2
-- [ ] Motor matemático de la ruta P con pruebas
-- [ ] M0, M1, M2 (con submódulos A, B y parte de L), cada uno en ES y EN
-- [ ] Deuda de la ruta P: niveles de pirámide, MPP fijo de 0.25 µm/px a 40×, perfiles de escáner sin marcas
+### v2.0b · Motor, M0, M1, M2 (repartida en v2.0b1 a v2.0b4)
+- [x] Motor matemático de la ruta P con pruebas
+- [x] M0, M1, M2 (con submódulos A, B y parte de L), cada uno en ES y EN (primera versión, unida a `main`)
+- [x] Deuda de la ruta P: niveles de pirámide, MPP fijo de 0.25 µm/px a 40×, perfiles de escáner sin marcas
+- [ ] **v2.0b1:** correcciones de `[hidden]`, de la predicción de M0 y del filtro de nivel; marco de diseño (apoyo con temas, ayuda "?", banco de prueba, predicción en el simulador, sección de código, glosario); M0 rehecho como diagrama de flujo; migración mínima de M1 y M2
+- [ ] **v2.0b2:** M1 rehecho (ilustración por paso, imagen que crece con el progreso del escaneo, compresión visible, ayudas en los controles, familias y artefactos en el apoyo, caso de fallo visual)
+- [ ] **v2.0b3:** M2 con pirámide 3D como eje (calibración, pirámide configurable y región sobre la escena)
+- [ ] **v2.0b4:** M2, parche simulado, núcleo a distintos MPP, límite óptico y aliasing, caso de fallo, formatos y código
 
 ### v2.0c · M3 y diseño de parches
 - [ ] M3 con submódulos C, I, parte de L y calculadoras 1 a 6
