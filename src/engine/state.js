@@ -10,7 +10,7 @@ export const state = {
   scannerProfile: crearPerfil({ family: 'high-volume', objective: 40 }),
   m0: { pred: -1, sel: null, cause: 'none' },       // eslabón seleccionado y causa del fallo inyectado
   apoyo: { folded: false, topics: {}, q: '' },     // plegado del Apoyo, tema abierto por módulo y búsqueda del glosario
-  m1: { area: { w: 15, h: 15 }, pred: -1, family: 'high-volume', objective: 40, scanMode: 'area', zPlanes: 1, zStepUm: 1, focusPoints: 25, compression: 'none', mppEdited: false, progress: 0.35, seams: false, banding: false, strips: false, cast: false },
+  m1: { area: { w: 15, h: 15 }, pred: -1, family: 'high-volume', objective: 40, scanMode: 'area', zPlanes: 1, zStepUm: 1, focusPoints: 25, compression: 'none', jpegQ: 25, mppEdited: false, progress: 0.6, seams: false, banding: false, strips: false, cast: false },
   m2: {
     mppSource: 'scanner', mpp: { x: 0.25, y: 0.25 }, objective: 40,
     nuc: { diam: 9, cell: 22, mpp: 0.5, zoom: 2, chrom: 0.5, irreg: 0.3, seed: 7, view: 'resampled' },

@@ -9,6 +9,7 @@ import { $, $$ } from '../ui/dom.js';
 import { FMT } from '../ui/widgets.js';
 import { t, fmt, getLang } from '../i18n/index.js';
 import { usaApoyo, renderApoyo, syncApoyoChrome } from '../ui/apoyo.js';
+import { observarSimuladores } from '../ui/banco.js';
 
 /* ---------- Textos fijos del HTML (data-i18n) ---------- */
 export function applyStaticI18n() {
@@ -54,7 +55,7 @@ export function renderSidebar(keepScroll) {
     sb.scrollTop = keepScroll ? top : 0;
   } else { sb.innerHTML = ''; }
   const w = $('#work2d');
-  if (mod.workspace) { const wt = w.scrollTop; w.innerHTML = mod.workspace.html(); w.scrollTop = keepScroll ? wt : 0; if (mod.workspace.afterRender) mod.workspace.afterRender(); } else w.innerHTML = '';
+  if (mod.workspace) { const wt = w.scrollTop; w.innerHTML = mod.workspace.html(); w.scrollTop = keepScroll ? wt : 0; if (mod.workspace.afterRender) mod.workspace.afterRender(); observarSimuladores(); } else w.innerHTML = '';
   if (conApoyo) renderApoyo(keepScroll);
   syncControls();
   dirty.sidebarLive = true;

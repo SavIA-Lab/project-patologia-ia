@@ -3,13 +3,19 @@
 import { t } from '../i18n/index.js';
 import { PatchMathError } from '../engine/patch-math.js';
 import { $ } from './dom.js';
+import { ayuda } from './ayuda.js';
 
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const card = (id, title, body, sub = '', cls = '') => `<section class="w2-card ${cls}" id="${id}" aria-labelledby="${id}-h"><h3 id="${id}-h">${title}</h3>${sub ? `<p class="w2-sub">${sub}</p>` : ''}${body}</section>`;
-export const field = (path, label, unit = '', { step = 'any', min = '', id = '' } = {}) => {
+/** Campo numérico. `cls` fija el tamaño ("xs" 72 px, "s" 84 px) y `help` ({ key, topic }) pone un "?" junto al rótulo (queda fuera de la etiqueta del campo). */
+export const field = (path, label, unit = '', { step = 'any', min = '', id = '', cls = '', help = null } = {}) => {
   const fid = id || `f-${path.replace(/[^\w]/g, '-')}`;
-  return `<label class="w2-field" for="${fid}"><span>${label}</span><input id="${fid}" type="number" inputmode="decimal" step="${step}" ${min !== '' ? `min="${min}"` : ''} data-field="${path}">${unit ? `<em>${unit}</em>` : ''}</label>`;
+  const input = `<input id="${fid}" type="number" inputmode="decimal" step="${step}" ${min !== '' ? `min="${min}"` : ''} data-field="${path}">${unit ? `<em>${unit}</em>` : ''}`;
+  if (help) return `<div class="w2-field ${cls}"><span class="w2-fl"><label for="${fid}">${label}</label>${ayuda(help.key, { topic: help.topic || '', label })}</span>${input}</div>`;
+  return `<label class="w2-field ${cls}" for="${fid}"><span>${label}</span>${input}</label>`;
 };
+/** Rótulo de un grupo de botones segmentados con su "?" (`help` = { key, topic }) */
+export const grupo = (label, help, seg, cls = '') => `<div class="w2-row w2-grp ${cls}"><span class="w2-fl"><span class="w2-gl">${label}</span>${help ? ayuda(help.key, { topic: help.topic || '', label }) : ''}</span>${seg}</div>`;
 export const selectField = (path, label, options) => `<label class="w2-field"><span>${label}</span><select data-field-select="${path}">${options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
 export const segBtns = (path, opts, num) => `<div class="seg-sm" role="group">${opts.map(([v, l]) => `<button type="button" data-set="${path}" data-value="${v}"${num ? ' data-num="1"' : ''}>${l}</button>`).join('')}</div>`;
 export const errBox = id => `<div class="w2-err" id="${id}" role="alert"></div>`;

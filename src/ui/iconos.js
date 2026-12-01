@@ -82,7 +82,38 @@ const heat = () => {
   return g + `<circle cx="43" cy="21" r="13.5" fill="none" stroke="${H}" stroke-width="2" stroke-dasharray="3.5 2.5"/>`;
 };
 
-export const ICONOS = { scanner: scanner(), 'wsi-pyramid': pyramid(), 'qc-tiling': tiling(), 'encoder-shift': encoder(), 'mil-attention': bag(), 'xai-threshold': heat() };
+/* Taller: ventana con una columna de controles (deslizadores) y una figura con tejido */
+const taller = () => [
+  rect(4, 8, 56, 48, '#fff', ` rx="5" stroke="${H}" stroke-width="2"`),
+  rect(8, 13, 17, 38, Ht, ' rx="3"'),
+  `<path d="M11 21h11M11 31h11M11 41h11" stroke="${H}" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>`,
+  dot(15, 21, 3.4, T), dot(19, 31, 3.4, A), dot(13.5, 41, 3.4, E),
+  rect(29, 13, 27, 38, Et, ' rx="3"'),
+  dot(38, 24, 4, E), dot(47, 31, 3, H), dot(40, 38, 2.6, H), dot(49, 42, 3.4, E),
+  `<rect x="33" y="19" width="19" height="25" rx="2" fill="none" stroke="${T}" stroke-width="1.8" stroke-dasharray="3 2.4"/>`
+].join('');
+
+/* Apoyo: la misma ventana con el lateral lleno de líneas de texto, una bombilla y el botón de plegar */
+const apoyo = () => [
+  rect(4, 8, 56, 48, '#fff', ` rx="5" stroke="${H}" stroke-width="2"`),
+  rect(8, 13, 25, 38, Et, ' rx="3"'),
+  dot(16, 25, 3.6, E), dot(25, 36, 3, H),
+  rect(36, 13, 20, 38, Ht, ' rx="3"'),
+  `<path d="M40 19h12M40 24h12M40 29h8" stroke="${H}" stroke-width="2" stroke-linecap="round"/>`,
+  dot(46, 40, 4.6, A), rect(43.6, 44, 4.8, 3, H, ' rx="1"'),
+  `<path d="M33.6 28.5l-2.6 2.6 2.6 2.6" fill="none" stroke="${T}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+].join('');
+
+/* Ayuda: globo con el signo de interrogación y un control pequeño al que explica */
+const ayudaIco = () => [
+  rect(6, 6, 52, 34, At, ` rx="12" stroke="${A}" stroke-width="2"`),
+  `<polygon points="18,38 14,52 30,40" fill="${At}" stroke="${A}" stroke-width="2" stroke-linejoin="round"/>`,
+  `<path d="M26.5 18.5c0-4.6 3.2-6.8 6.6-6.8 3.6 0 6.4 2.2 6.4 5.8 0 4.8-6 5-6 10" fill="none" stroke="${H}" stroke-width="3.2" stroke-linecap="round"/>`,
+  dot(33.4, 33, 2.1, H),
+  rect(40, 48, 18, 8, '#fff', ` rx="4" stroke="${T}" stroke-width="1.8"`), dot(53, 52, 2.4, T)
+].join('');
+
+export const ICONOS = { scanner: scanner(), 'wsi-pyramid': pyramid(), 'qc-tiling': tiling(), 'encoder-shift': encoder(), 'mil-attention': bag(), 'xai-threshold': heat(), taller: taller(), apoyo: apoyo(), ayuda: ayudaIco() };
 
 let n = 0;
 /** SVG de un icono. Sin `titulo` es decorativo (aria-hidden); con `titulo` lleva role="img" y <title>. */
