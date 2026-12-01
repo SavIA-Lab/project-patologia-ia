@@ -8,6 +8,7 @@ export default {
   minutes: 45,
   topics: [
     { id: 'types', title: 'm1.types.title', body: null, section: 'm1-sec-scan' },
+    { id: 'art', title: 'm1.topic.art', body: 'm1.topic.art.body', section: 'm1-sec-art' },
     { id: 'zdepth', title: 'm1.topic.zdepth', body: 'm1.topic.zdepth.body', section: '' },
     { id: 'compression', title: 'm1.topic.compression', body: 'm1.topic.compression.body', section: '' },
     { id: 'stain', title: 'm1.topic.stain', body: 'm1.topic.stain.body', section: 'm1-sec-sample' }

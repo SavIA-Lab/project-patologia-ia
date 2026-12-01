@@ -654,6 +654,7 @@ button.m0c-stop-b:hover{border-color:var(--hema)}
   #viewport.is-2d{background:var(--vp)}
   #viewport.is-2d #work2d{padding-left:24px;padding-right:24px}
   #work2d .w2-scroll,#work2d .w2-table{max-width:720px}
+  #work2d .w2-table{width:auto;min-width:min(100%,380px)}
   #work2d .w2-kv{grid-template-columns:minmax(auto,260px) minmax(0,1fr);max-width:720px}
   .m0-wrap{max-width:none}
 }
@@ -672,3 +673,26 @@ button.m0c-stop-b:hover{border-color:var(--hema)}
 .m1-cp figcaption{font-size:11.5px;line-height:1.45;color:var(--ink2);margin-top:4px}
 .m1-q{padding:4px 0 0}
 @media (max-width:560px){.m1-cps{grid-template-columns:minmax(0,1fr)}}
+
+/* v2.0b2 paso 4: artefactos, caso de fallo y perfil */
+.m1-arts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:8px 0}
+.m1-art-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;min-width:0}
+.m1-art-card canvas{width:100%;height:auto;border-radius:5px;display:block}
+.m1-art-b{min-width:0;font-size:12.5px}
+.m1-art-b h4{margin:0 0 4px;font-size:13px}
+.m1-art-b .w2-sub{margin:3px 0 6px}
+.m1-art-b .toggle-row{padding:0}
+.m1-art-m{font-size:12.5px;line-height:1.45;color:var(--ink)}
+.m1-art-z{grid-column:span 2;flex-direction:row;align-items:flex-start}
+.m1-art-z canvas{width:216px;flex:none}
+.m1-art-z .m1-art-b{flex:1}
+@media (max-width:720px){.m1-art-z{grid-column:auto;flex-direction:column}.m1-art-z canvas{width:100%}}
+.m1-failgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.m1-failgrid .m1-pair{margin:0;grid-template-columns:1fr 1fr}
+.m1-failgrid .m1-pair canvas{width:100%;height:auto;image-rendering:pixelated}
+@media (max-width:900px){.m1-failgrid{grid-template-columns:1fr}}
+#m1-sec-profile .w2-row{margin:6px 0}
+#m1-sec-profile textarea{margin-top:6px}
+.m1-art-z .w2-kv,#work2d .m1-art-z .w2-kv{grid-template-columns:minmax(0,1fr) auto;max-width:none}
+.m1-art-z .w2-kv dd{text-align:right;overflow-wrap:normal}
+.m1-art-z .w2-kv dd .prov{display:inline-block;margin-left:4px}

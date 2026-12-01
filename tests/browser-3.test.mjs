@@ -245,12 +245,18 @@ test('M1: salidas exactas, perfil compartido con M2, modo por línea, valores in
     assert.match(await visibleText(page, '#m1-out'), lang === 'es' ? /franjas/ : /strips/);
     for (const k of ['seams', 'banding', 'strips', 'cast']) await setState(page, `m1.${k}`, true);
     await setState(page, 'm1.zPlanes', 1); await setState(page, 'm1.focusPoints', 0); await settle(page);
-    assert.match(await visibleText(page, '#m1-art-out'), /Laplac/);
+    assert.match(await visibleText(page, '#m1-art-strips-out'), /Laplac/);
     // valor inválido: se explica y no rompe nada
     await setState(page, 'm1.zPlanes', 2.5); await settle(page);
     assert.ok((await visibleText(page, '#m1-err-ctl')).length > 5, 'no se explicó el valor inválido'); await setState(page, 'm1.zPlanes', 1); await settle(page);
     assert.equal((await visibleText(page, '#m1-err-ctl')).length, 0);
-    // perfil JSON: exportar, cambiar la familia en el texto y cargar
+    // perfil JSON: plegado por defecto; se abre con su resumen, se exporta, se cambia la familia en el texto y se carga
+    assert.equal(await page.$eval('#m1-profile-json', el => el.checkVisibility() && el.getBoundingClientRect().height > 0), false, 'el texto crudo del perfil se ve por defecto');
+    await sleepClick(page, '#m1-sec-profile > summary');
+    assert.equal(await page.$eval('#m1-profile-json', el => el.checkVisibility() && el.getBoundingClientRect().height > 0), true, 'al abrir el bloque el texto del perfil no se ve');
+    assert.ok(/\S{4}/.test(await page.$eval('#m1-sec-profile .w2-sub', e => e.textContent)), 'falta la línea que dice para qué sirve el perfil');
+    await sleepClick(page, '[data-action="m1-profile-copy"]', 400);
+    assert.ok((await visibleText(page, '#m1-profile-msg')).length > 5, 'el botón Copiar no avisa de nada (ni de que copió ni de que no pudo)');
     await sleepClick(page, '[data-action="m1-profile-export"]');
     const json = await page.$eval('#m1-profile-json', el => el.value); assert.match(json, /"schema": "generic-scanner-profile"/);
     await page.$eval('#m1-profile-json', (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, json.replace('"family": "high-volume"', '"family": "benchtop"'));

@@ -32,7 +32,7 @@ test('ningún valor está vacío y los marcadores {x} coinciden entre idiomas', 
 });
 
 /* Textos idénticos a propósito: nombres técnicos que no se traducen, fórmulas y la etiqueta del borrador (que va siempre en español) */
-const SAME_ON_PURPOSE = new Set(['app.pipeline', 'draft.labelEs', 'norm.ssl', 'agg.attention', 'agg.attention.short', 'module.encoder-shift.nav', 's3.lbl.encoder',
+const SAME_ON_PURPOSE = new Set(['app.pipeline', 'm1.fail.box', 'draft.labelEs', 'norm.ssl', 'agg.attention', 'agg.attention.short', 'module.encoder-shift.nav', 's3.lbl.encoder',
   'module.mil-attention.title', 's4.lbl.agg.mean', 's4.lbl.agg.attention', 's5.banner.item', 's5.trace.weight']);
 test('el inglés no copia el español salvo la lista explícita de nombres técnicos', () => {
   const allowed = /^[\sA-Z0-9&·×%/.,:+→–—()\-≈µ]*$/;
@@ -55,6 +55,33 @@ test('toda clave usada en el código con t(\'literal\') existe en el diccionario
   const missing = [...used].filter(k => !(k in es));
   assert.deepEqual(missing, [], 'claves usadas que no existen');
   for (const p of prefixes) assert.ok(Object.keys(es).some(k => k.startsWith(p)), `no hay claves con el prefijo ${p}`);
+});
+
+/** Una clave está en uso si su texto aparece como literal en el código (t, meta, tablas de ids) o si encaja con una plantilla `prefijo${...}sufijo`.
+ * No hay lista de excepciones: una clave que nadie nombra se borra del diccionario (v2.0b2, deuda 3.9). */
+test('ninguna clave de idioma queda huérfana: cada una se nombra en el código o encaja con una plantilla', () => {
+  const literales = new Set(), plantillas = [];
+  const files = [...walk(join(ROOT, 'src')).filter(p => p.endsWith('.js')), join(ROOT, 'index.html')];
+  for (const f of files) {
+    const code = readFileSync(f, 'utf8');
+    for (const m of code.matchAll(/['"`]([a-z][\w-]*(?:\.[\w-]+)+)['"`]/g)) literales.add(m[1]);
+    for (const m of code.matchAll(/data-i18n(?:-title|-aria|-html)?="([\w.-]+)"/g)) literales.add(m[1]);
+    // plantillas formadas solo por caracteres de clave y ${...}: `m1.step.${id}.t`, `help.${key}`
+    for (const m of code.matchAll(/`((?:[\w.-]|\$\{[^}`]*\})+)`/g)) {
+      if (!m[1].includes('${')) continue;
+      const trozos = m[1].split(/\$\{[^}]*\}/), fijo = trozos.join('');
+      if (!fijo.includes('.') || fijo.length < 4) continue;
+      plantillas.push(new RegExp(`^${trozos.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\w.-]+')}$`));
+    }
+    for (const m of code.matchAll(/'([a-z][\w-]*(?:\.[\w-]+)*\.)'\s*\+/g)) plantillas.push(new RegExp(`^${m[1].replace(/\./g, '\\.')}[\\w.-]+$`));
+  }
+  // el glosario y las referencias se nombran por [[clave]] dentro de los textos
+  const textos = Object.values(es).join(' ');
+  const huerfanas = Object.keys(es).filter(k => !literales.has(k) && !plantillas.some(re => re.test(k)) && !textos.includes(`[[${k}]]`));
+  assert.deepEqual(huerfanas, [], `claves sin uso (${huerfanas.length})`);
+  // control negativo: el detector reconoce una clave que nadie nombra
+  const inventada = 'm1.clave.que.nadie.usa';
+  assert.ok(!literales.has(inventada) && !plantillas.some(re => re.test(inventada)), 'control negativo: el detector da por usada una clave inventada');
 });
 
 test('pickInitialLang: ?lang= → guardado → navegador (es→ES, otro→EN)', () => {
