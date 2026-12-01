@@ -9,12 +9,16 @@ import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
 import { tog, FMT } from '../../ui/widgets.js';
-import { card, field, segBtns, errBox, showErr, kv, table, put, codeBlock } from '../../ui/work2d.js';
+import { card, field, grupo, segBtns, errBox, showErr, kv, table, put, codeBlock, section } from '../../ui/work2d.js';
+import { ayuda } from '../../ui/ayuda.js';
+import { tituloApoyo } from '../../ui/banco.js';
 import { banco, cifras } from '../../ui/banco.js';
 import { predice, prediceLive } from '../../ui/predice.js';
 import { codigoModulo, codigoActualiza } from '../../ui/codigo.js';
 import { setText } from '../../ui/dom.js';
 import * as SIM from './sim.js';
+import { compresionHTML, compresionLive, CROP } from './compresion.js';
+import { PASOS, UMBRAL, pasoDe, figuraSVG, dibujarGenerada, resetGenerada } from './pasos.js';
 
 FMT['m1.progress'] = v => fmt.pct(v, 0);
 const m1 = () => state.m1, perfil = () => state.scannerProfile;
@@ -29,7 +33,7 @@ export const entradaDesdeControles = () => { const m = m1(); return { family: m.
 
 /* ---------- imágenes sintéticas: recortes de la textura base de la modalidad vigente ---------- */
 let cacheSrc = new Map();
-export const resetCache = () => { cacheSrc = new Map(); };
+export const resetCache = () => { cacheSrc = new Map(); resetGenerada(); };
 function ctx2d(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }
 /** Recorte w×h de la textura base, tomado a 1:1 desde el centro (o escalado si se pide una escala distinta de 1). */
 function recorte(w, h, escala = 1) {
@@ -42,30 +46,37 @@ const pintar = (id, img) => { const cv = document.getElementById(id); if (!cv) r
 
 /* ---------------------------------------------------------------- estructura */
 function sampleHTML() {
-  return card('m1-sec-sample', t('m1.sample.title'), `
-    <p class="w2-sub">${tr(`m1.sample.${state.modality}`)}</p>
-    <div class="w2-row">${field('m1.area.w', t('m1.area.w'), 'mm', { min: 1 })}${field('m1.area.h', t('m1.area.h'), 'mm', { min: 1 })}</div>
-    <div class="w2-warn" id="m1-area-warn" hidden>${t('m1.area.warn')}</div>
-    <canvas id="m1-slide" class="w2-canvas" width="450" height="150" role="img" aria-label="${t('m1.slide.aria')}"></canvas>
-    <p class="w2-sub">${t('m1.slide.note')}</p>
-    <div class="w2-sub">${prov('image')} ${t('m1.prov.sample')}</div>`, '', 'w2-wide');
+  /* Una sola figura: los campos de ancho y alto van junto al dibujo del vidrio, que es lo que cambian */
+  return `<section class="w2-card w2-wide m1-sample" id="m1-sec-sample" aria-labelledby="m1-sec-sample-h" data-apoyo="stain">
+    <header class="banco-h">${tituloApoyo('m1-sec-sample', t('m1.sample.title'), 'stain')}${ayuda('m1sample', { topic: 'stain', label: t('m1.sample.title') })}</header>
+    <div class="m1-sample-b">
+      <p class="w2-sub">${tr(`m1.sample.${state.modality}`)}</p>
+      <div class="m1-fig">
+        <div class="m1-fig-ctl">${field('m1.area.w', t('m1.area.w'), 'mm', { min: 1, cls: 'xs' })}${field('m1.area.h', t('m1.area.h'), 'mm', { min: 1, cls: 'xs' })}</div>
+        <canvas id="m1-slide" class="w2-canvas" width="600" height="226" role="img" aria-label="${t('m1.slide.aria')}"></canvas>
+      </div>
+      <div class="w2-warn" id="m1-area-warn" hidden>${t('m1.area.warn')}</div>
+      <div class="w2-sub">${prov('image')} ${t('m1.slide.note')}</div>
+    </div></section>`;
 }
 
 function scanHTML() {
-  const steps = `<p class="w2-sub">${tr('m1.scan.sub')}</p><ol class="w2-steps">${[0, 1, 2, 3].map(i => `<li>${tr(`m1.scan.step.${i}`)}</li>`).join('')}</ol>`;
   const controls = `<h4>${t('m1.ctl.title')}</h4>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.family')}</span>${segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)]))}</div>
+    ${grupo(t('m1.ctl.family'), { key: 'm1fam', topic: 'types' }, segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)])).replace('class="seg-sm"', 'class="seg-sm seg2"'), 'w2-grp-col')}
     <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.objective')}</span>${segBtns('m1.objective', [[20, '20×'], [40, '40×']], true)}
       <span class="w2-sub" style="margin:0">${t('m1.ctl.mode')}</span>${segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]])}</div>
-    <div class="w2-row">${field('m1.zPlanes', t('m1.ctl.zPlanes'), '', { step: 1, min: 1 })}${field('m1.zStepUm', t('m1.ctl.zStep'), 'µm', { min: 0.01 })}${field('m1.focusPoints', t('m1.ctl.focus'), '', { step: 1, min: 0 })}</div>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.compression')}</span>${segBtns('m1.compression', [['none', t('m1.comp.none')], ['lossless', t('m1.comp.lossless')], ['lossy', t('m1.comp.lossy')]])}</div>
-    <div class="w2-row">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001 })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001 })}
+    <div class="w2-row w2-row-s">${field('m1.zPlanes', t('m1.ctl.zPlanes'), '', { step: 1, min: 1, cls: 'xs', help: { key: 'm1z', topic: 'zdepth' } })}${field('m1.zStepUm', t('m1.ctl.zStep'), 'µm', { min: 0.01, cls: 'xs', help: { key: 'm1zstep', topic: 'zdepth' } })}${field('m1.focusPoints', t('m1.ctl.focus'), '', { step: 1, min: 0, cls: 'xs', help: { key: 'm1focus', topic: 'zdepth' } })}</div>
+    <div class="w2-row w2-row-s">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001, cls: 'xs' })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001, cls: 'xs' })}
       <button type="button" class="btn btn-sm" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button></div>
     <div class="w2-info" id="m1-mpp-note"></div>
-    ${errBox('m1-err-ctl')}${steps}`;
-  const sim = `<label class="w2-field banco-prog"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
-    <canvas id="m1-scan" class="w2-canvas" width="512" height="256" role="img" aria-label="${t('m1.scan.aria')}"></canvas>
-    <div id="m1-scan-out" class="w2-sub"></div>`;
+    ${errBox('m1-err-ctl')}`;
+  const lista = PASOS.map((id, i) => `<li><button type="button" class="m1-step" id="m1-st-${id}" data-set="m1.progress" data-value="${UMBRAL[i]}" data-num="1"><span class="n">${i + 1}</span><span class="l" title="${t(`m1.step.${id}.t`)}">${t(`m1.step.${id}.s`)}</span></button></li>`).join('');
+  const sim = `<label class="w2-field banco-prog"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b> <span class="m1-now" id="m1-step-now"></span></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
+    <ol class="m1-steps" aria-label="${t('m1.scan.title')}">${lista}</ol>
+    <div class="m1-simrow">
+      <figure class="m1-figstep"><div id="m1-fig"></div><figcaption id="m1-fig-cap"></figcaption></figure>
+      <figure class="m1-gen"><canvas id="m1-gen" class="w2-canvas" width="360" height="360" role="img" aria-label="${t('m1.gen.aria')}"></canvas><figcaption id="m1-gen-cap"></figcaption></figure>
+    </div>`;
   const live = cifras([{ id: 'm1-k-mpp', label: t('m1.k.mpp'), prov: 'sim' }, { id: 'm1-k-size', label: t('m1.k.size'), prov: 'exact' }, { id: 'm1-k-time', label: t('m1.k.time'), prov: 'sim' }], t('m1.k.note'));
   return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim, live });
 }
@@ -78,17 +89,18 @@ function outHTML() {
     <div class="w2-sub">${prov('exact')} ${t('m1.prov.exact')} ${prov('sim')} ${t('m1.prov.sim')}</div>`, '', 'w2-wide');
 }
 
+const ARTEFACTOS = ['seams', 'banding', 'strips', 'cast'];
 function artHTML() {
-  return card('m1-sec-art', t('m1.art.title'), `
-    <p class="w2-sub">${tr('m1.art.sub')}</p>
-    <div class="w2-row">${tog('m1.seams', t('m1.art.seams'), t('m1.art.seamsHint'))}${tog('m1.banding', t('m1.art.banding'), t('m1.art.bandingHint'))}${tog('m1.strips', t('m1.art.strips'), t('m1.art.stripsHint'))}${tog('m1.cast', t('m1.art.cast'), t('m1.art.castHint'))}</div>
-    <canvas id="m1-art" class="w2-canvas" width="480" height="288" role="img" aria-label="${t('m1.art.aria')}"></canvas>
-    <div id="m1-art-out"></div>
-    <h4>${t('m1.z.title')}</h4>
-    <p class="w2-sub">${tr('m1.z.sub')}</p>
-    <canvas id="m1-z" class="w2-canvas" width="440" height="120" role="img" aria-label="${t('m1.z.aria')}"></canvas>
-    <div id="m1-z-out"></div>
-    <div class="w2-sub">${prov('image')} ${t('m1.prov.art')} ${prov('sim')} ${t('m1.prov.artSim')}</div>`, '', 'w2-wide');
+  /* Un artefacto, una figura: cada tarjeta lleva su recorte (limpio o con el artefacto), el interruptor que lo activa, una frase y su medida */
+  const tarjeta = k => `<article class="m1-art-card"><canvas id="m1-art-${k}" class="w2-canvas" width="216" height="144" role="img" aria-label="${t(`m1.art.aria.${k}`)}"></canvas>
+    <div class="m1-art-b">${tog(`m1.${k}`, t(`m1.art.${k}`), '')}<p class="w2-sub">${t(`m1.art.${k}.s`)}</p><div class="m1-art-m" id="m1-art-${k}-out"></div></div></article>`;
+  const z = `<article class="m1-art-card m1-art-z"><canvas id="m1-z" class="w2-canvas" width="216" height="144" role="img" aria-label="${t('m1.z.aria')}"></canvas>
+    <div class="m1-art-b"><h4>${t('m1.z.title')} ${ayuda('m1depth', { topic: 'zdepth', label: t('m1.z.title') })}</h4><p class="w2-sub">${tr('m1.z.sub')}</p><div id="m1-z-out"></div></div></article>`;
+  return `<section class="w2-card w2-wide m1-art" id="m1-sec-art" aria-labelledby="m1-sec-art-h" data-apoyo="art">
+    <header class="banco-h">${tituloApoyo('m1-sec-art', t('m1.art.title'), 'art')}${ayuda('m1art', { topic: 'art', label: t('m1.art.title') })}</header>
+    <div class="m1-art-body"><p class="w2-sub">${t('m1.art.sub')}</p>
+      <div class="m1-arts">${ARTEFACTOS.map(tarjeta).join('')}${z}</div>
+      <div class="w2-sub">${prov('image')} ${t('m1.prov.art')} ${prov('sim')} ${t('m1.prov.artSim')}</div></div></section>`;
 }
 
 /** Cuerpo del tema "Familias de escáner" del Apoyo: antes era una tabla en el Taller. Una ficha por familia, con la vigente marcada. */
@@ -101,19 +113,21 @@ export function typesBody() {
 function failHTML() {
   return card('m1-sec-fail', t('m1.fail.title'), `
     <p class="w2-sub">${tr('m1.fail.sub')}</p>
-    <div class="m1-pair"><figure><canvas id="m1-fail-a" class="w2-canvas" width="240" height="160" role="img" aria-label="${t('m1.fail.ariaA')}"></canvas><figcaption id="m1-fail-capA"></figcaption></figure>
-      <figure><canvas id="m1-fail-b" class="w2-canvas" width="240" height="160" role="img" aria-label="${t('m1.fail.ariaB')}"></canvas><figcaption id="m1-fail-capB"></figcaption></figure></div>
-    <div id="m1-fail-out"></div>
-    <div class="w2-sub">${prov('image')} ${t('m1.prov.fail')} ${prov('exact')} ${t('m1.prov.failExact')}</div>`, '', 'w2-wide');
+    <div class="m1-failgrid">
+      <div class="m1-pair"><figure><canvas id="m1-fail-a" class="w2-canvas px" width="448" height="448" role="img" aria-label="${t('m1.fail.ariaA')}"></canvas><figcaption id="m1-fail-capA"></figcaption></figure>
+        <figure><canvas id="m1-fail-b" class="w2-canvas px" width="448" height="448" role="img" aria-label="${t('m1.fail.ariaB')}"></canvas><figcaption id="m1-fail-capB"></figcaption></figure></div>
+      <div id="m1-fail-out"></div>
+    </div>
+    <div class="w2-sub">${prov('image')} ${t('m1.prov.fail')} ${prov('exact')} ${t('m1.prov.failExact')}</div>`, '', 'w2-wide m1-fail');
 }
 
 function profileHTML() {
-  return card('m1-sec-profile', t('m1.profile.title'), `
+  /* Bloque avanzado, plegado: el texto crudo no se ve por defecto */
+  return section('m1-sec-profile', t('m1.profile.title'), `
     <p class="w2-sub">${tr('m1.profile.sub')}</p>
+    <div class="w2-row"><button type="button" class="btn btn-sm" data-action="m1-profile-export">${t('m1.profile.export')}</button><button type="button" class="btn btn-sm" data-action="m1-profile-copy">${t('m1.profile.copy')}</button><button type="button" class="btn btn-sm" data-action="m1-profile-import">${t('m1.profile.import')}</button><span class="w2-sub" id="m1-profile-msg" role="status"></span></div>
     <textarea id="m1-profile-json" class="w2-area" rows="10" spellcheck="false" aria-label="${t('m1.profile.aria')}"></textarea>
-    <div class="w2-row"><button type="button" class="btn btn-sm" data-action="m1-profile-export">${t('m1.profile.export')}</button><button type="button" class="btn btn-sm" data-action="m1-profile-import">${t('m1.profile.import')}</button></div>
-    ${errBox('m1-err-json')}
-    <div class="w2-sub">${t('m1.profile.note')}</div>`, '', 'w2-wide');
+    ${errBox('m1-err-json')}`);
 }
 
 export const profileBuf = { text: '' };
@@ -129,50 +143,35 @@ bytes_raw = px_x * px_y * 3 * z_planes   # ${t('m1.code.c.raw')}
 print(px_x, px_y, bytes_raw / 1e9, "GB")`;
 };
 const codeHTML = () => codigoModulo({ id: 'm1-sec-code', path: 'm1.snippet', context: tr('m1.code.sub'), snippets: [{ id: 'py', tab: 'Python', note: t('m1.code.note'), code: codeSnippet() }], extra: `<div class="w2-sub">${prov('exact')} ${t('m1.code.prov')}</div>` });
-export const workHTML = () => `<div class="w2-grid">${sampleHTML()}${scanHTML()}${outHTML()}${artHTML()}${failHTML()}${profileHTML()}</div>${codeHTML()}`;
+export const workHTML = () => `<div class="w2-grid">${sampleHTML()}${scanHTML()}${compresionHTML()}${outHTML()}${artHTML()}${failHTML()}</div>${profileHTML()}${codeHTML()}`;
 
 /* ---------------------------------------------------------------- actualización de valores */
 function liveSample() {
   const a = m1().area, c = document.getElementById('m1-slide'); if (!c) return;
   const warn = document.getElementById('m1-area-warn'); if (warn) warn.hidden = !(a.w > 48 || a.h > 22);
-  const g = c.getContext('2d'), px = 6, W = c.width, H = c.height; g.clearRect(0, 0, W, H);
-  g.fillStyle = '#EEF2F6'; g.strokeStyle = '#94A3B8'; g.lineWidth = 1; g.fillRect(0.5, 0.5, W - 1, H - 1); g.strokeRect(0.5, 0.5, W - 1, H - 1);
-  g.fillStyle = '#E2E8F0'; g.fillRect(6, 10, 66, H - 20); g.fillStyle = '#475569'; g.font = '11px sans-serif'; g.fillText(t('m1.slide.label'), 10, 28);
-  const tw = Math.min(a.w, 48) * px, th = Math.min(a.h, 22) * px, x0 = 84, y0 = (H - th) / 2;
+  const g = c.getContext('2d'), px = 8, W = c.width, H = c.height, HV = 200; g.clearRect(0, 0, W, H);
+  g.fillStyle = '#EEF2F6'; g.strokeStyle = '#94A3B8'; g.lineWidth = 1; g.fillRect(0.5, 0.5, W - 1, HV - 1); g.strokeRect(0.5, 0.5, W - 1, HV - 1);
+  g.fillStyle = '#E2E8F0'; g.fillRect(8, 12, 88, HV - 24); g.fillStyle = '#475569'; g.font = '13px sans-serif'; g.fillText(t('m1.slide.label'), 14, 34);
+  const tw = Math.min(a.w, 48) * px, th = Math.min(a.h, 22) * px, x0 = 112, y0 = (HV - th) / 2;
   g.drawImage(baseCanvas, 0, 0, baseCanvas.width, baseCanvas.height, x0, y0, tw, th);
   g.strokeStyle = '#4C3A7A'; g.setLineDash([4, 3]); g.strokeRect(x0 - 0.5, y0 - 0.5, tw + 1, th + 1); g.setLineDash([]);
-  g.fillStyle = '#334155'; g.fillText(`${fmt.num(a.w, 1)} × ${fmt.num(a.h, 1)} mm`, x0, Math.max(11, y0 - 4));
+  g.fillStyle = '#334155'; g.font = '13px sans-serif'; g.fillText(`${fmt.num(a.w, 1)} × ${fmt.num(a.h, 1)} mm`, x0, HV + 19); // rótulo en su propia franja, bajo el vidrio: no toca el borde discontinuo
 }
 
-function orden(i, nx) { const r = Math.floor(i / nx), c = i % nx; return { r, c: r % 2 ? nx - 1 - c : c }; }
 function liveScan(c, p) {
-  const cv = document.getElementById('m1-scan'); if (!cv) return;
-  const a = m1().area, W = 512, H = Math.round(Math.min(380, Math.max(120, W * a.h / a.w)));
-  if (cv.height !== H) cv.height = H;
-  const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
-  const ar = a.w / a.h, sw = Math.min(baseCanvas.width, baseCanvas.height * ar), sh = sw / ar;
-  g.drawImage(baseCanvas, (baseCanvas.width - sw) / 2, (baseCanvas.height - sh) / 2, sw, sh, 0, 0, W, H);
-  const prog = m1().progress, cw = W / (c.imagenPx.x / c.strideX), ch = H / (c.imagenPx.y / c.strideY);
-  const wCell = Math.min(W, c.perfilW / c.imagenPx.x * W), hCell = Math.min(H, c.perfilH / c.imagenPx.y * H);
-  g.lineWidth = 1;
-  if (c.modo === 'line') {
-    const n = c.franjas, done = Math.floor(prog * n);
-    for (let i = 0; i < n; i++) {
-      const x = Math.min(W - wCell, i * cw); g.fillStyle = i < done ? 'rgba(15,118,110,.30)' : 'rgba(255,255,255,.06)'; g.fillRect(x, 0, wCell, H);
-      g.strokeStyle = i === done && prog < 1 ? '#BE123C' : 'rgba(15,118,110,.8)'; g.lineWidth = i === done && prog < 1 ? 2 : 1; g.strokeRect(x + 0.5, 0.5, wCell - 1, H - 1);
-    }
-  } else {
-    const total = c.campos, done = Math.floor(prog * total), paso = total > 900 ? Math.ceil(total / 900) : 1;
-    for (let i = 0; i < total; i += paso) {
-      const { r, c: col } = orden(i, c.nx), x = Math.min(W - wCell, col * cw), y = Math.min(H - hCell, r * ch);
-      g.fillStyle = i < done ? 'rgba(15,118,110,.30)' : 'rgba(255,255,255,.04)'; g.fillRect(x, y, wCell, hCell);
-      g.strokeStyle = 'rgba(15,118,110,.55)'; g.strokeRect(x + 0.5, y + 0.5, wCell - 1, hCell - 1);
-    }
-    if (done < total) { const { r, c: col } = orden(done, c.nx), x = Math.min(W - wCell, col * cw), y = Math.min(H - hCell, r * ch); g.strokeStyle = '#BE123C'; g.lineWidth = 2.5; g.strokeRect(x + 1, y + 1, wCell - 2, hCell - 2); }
-  }
-  const out = document.getElementById('m1-scan-out'), done = c.modo === 'line' ? Math.floor(prog * c.franjas) : Math.floor(prog * c.campos);
-  const txt = c.modo === 'line' ? t('m1.scan.progLine', { done: nI(done), n: nI(c.franjas), lines: nI(c.lineasPorFranja) }) : t('m1.scan.progArea', { done: nI(done), n: nI(c.campos), nx: nI(c.nx), ny: nI(c.ny) });
-  if (out && out.textContent !== txt) out.textContent = txt;
+  const fig = document.getElementById('m1-fig'); if (!fig) return;
+  const prog = m1().progress, { i, id, local } = pasoDe(prog);
+  const cfg = { objective: p.objective, modo: c.modo, frame: p.frame, focusPoints: p.focusPoints, overlap: p.overlap, nx: c.nx, ny: c.ny, color: p.color };
+  const svg = figuraSVG(id, local, cfg);
+  if (fig.dataset.k !== svg) { fig.innerHTML = svg; fig.dataset.k = svg; }
+  const cap = `<b>${t('m1.step.of', { n: i + 1, total: PASOS.length })}. ${t(`m1.step.${id}.t`)}.</b> ${tr(`m1.step.${id}.d`)}`;
+  const capEl = document.getElementById('m1-fig-cap'); if (capEl && capEl.dataset.k !== cap) { capEl.innerHTML = cap; capEl.dataset.k = cap; }
+  setText('m1-step-now', `· ${t('m1.step.of', { n: i + 1, total: PASOS.length })}`);
+  PASOS.forEach((pid, k) => { const b = document.getElementById(`m1-st-${pid}`); if (b) { b.classList.toggle('cur', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); } });
+  const a = m1().area, cv = document.getElementById('m1-gen');
+  const r = dibujarGenerada(cv, { progress: prog, nx: c.nx, ny: c.ny, modo: c.modo, overlap: p.overlap, color: p.color, aspecto: a.w / a.h, fuente: baseCanvas, clave: `${state.modality}|${(a.w / a.h).toFixed(3)}` });
+  const txt = prog < UMBRAL[3] ? t('m1.gen.wait') : r.cp < 1 ? t('m1.gen.capt', { done: nI(Math.floor(r.cp * c.campos)), n: nI(c.campos) }) : r.sp < 1 ? t('m1.gen.stitch') : r.cc < 1 ? t('m1.gen.color') : t('m1.gen.done', { x: nI(c.imagenPx.x), y: nI(c.imagenPx.y) });
+  setText('m1-gen-cap', txt);
 }
 
 function liveOut() {
@@ -207,46 +206,59 @@ function liveZ() {
   g.stroke();
   const top = Math.max(0, 1 + SIM.RELIEVE_UM / 4 - (p.zPlanes - 1) * p.zStepUm / 2);
   for (let i = 0; i < Math.min(p.zPlanes, 40); i++) { const d = top + i * p.zStepUm; g.fillStyle = 'rgba(15,118,110,.22)'; g.fillRect(0, y(d - SIM.DOF_UM / 2), W, Math.max(2, y(d + SIM.DOF_UM / 2) - y(d - SIM.DOF_UM / 2))); g.strokeStyle = '#0F766E'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y(d)); g.lineTo(W, y(d)); g.stroke(); }
-  g.fillStyle = '#334155'; g.font = '11px sans-serif'; g.fillText(t('m1.z.axis'), 6, H - 4);
+  g.fillStyle = '#334155'; g.font = '10px sans-serif'; g.fillText(t('m1.z.axis'), 6, H - 4);
   const d = SIM.parametrosDesenfoque(p);
-  put('m1-z-out', kv([[t('m1.z.covered'), pv(`${fmt.num(d.cubiertoUm, 2)} µm`, 'exact')], [t('m1.z.relief'), pv(`${fmt.num(SIM.RELIEVE_UM, 1)} µm`, 'sim')], [t('m1.z.severity'), pv(fmt.pct(d.severidad, 0), 'sim')]]));
+  put('m1-z-out', kv([[t('m1.out.zdepth'), pv(`${fmt.num(S.profundidadZ(p.zPlanes, p.zStepUm), 2)} µm`, 'exact')], [t('m1.z.covered'), pv(`${fmt.num(d.cubiertoUm, 2)} µm`, 'exact')], [t('m1.z.relief'), pv(`${fmt.num(SIM.RELIEVE_UM, 1)} µm`, 'sim')], [t('m1.z.severity'), pv(fmt.pct(d.severidad, 0), 'sim')]]));
 }
 
 function liveArt() {
-  const cv = document.getElementById('m1-art'); if (!cv) return;
-  const p = perfil(), rej = SIM.rejillaVista(p, 480, 4, 3), src = recorte(rej.W, rej.H);
-  const banderas = { seams: m1().seams, banding: m1().banding, strips: m1().strips, cast: m1().cast };
-  const res = SIM.procesarArtefactos(src, p, banderas, rej);
-  pintar('m1-art', res);
-  // marcas sobre los campos desenfocados
-  const g = cv.getContext('2d'); g.lineWidth = 1; g.strokeStyle = 'rgba(15,118,110,.45)';
-  for (const rc of rej.rects) g.strokeRect(rc.x + 0.5, rc.y + 0.5, rc.w - 1, rc.h - 1);
-  g.strokeStyle = '#BE123C'; g.lineWidth = 2; for (const i of res.afectados) { const rc = rej.rects[i]; g.strokeRect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2); }
-  const rows = [];
-  const buena = rej.rects.findIndex((_, i) => !res.afectados.includes(i));
-  if (banderas.strips) {
-    const mala = res.afectados[0];
-    rows.push([t('m1.art.oof'), pv(`${nI(res.afectados.length)} / ${nI(rej.rects.length)}`, 'sim'), t('m1.art.oofNote', { r: res.desenfoque.radio })]);
-    if (mala !== undefined && buena >= 0) {
-      const a = SIM.varianzaLaplaciano(res, rej.rects[buena]), b = SIM.varianzaLaplaciano(res, rej.rects[mala]);
-      rows.push([t('m1.art.lap'), pv(`${nI(a)} → ${nI(b)}`, 'image'), t('m1.art.lapNote')]);
+  if (!document.getElementById('m1-art-seams')) return;
+  const p = perfil(), W = 216, rej = SIM.rejillaVista(p, W, 4, 3), src = recorte(rej.W, rej.H);
+  for (const k of ARTEFACTOS) {
+    const cv = document.getElementById(`m1-art-${k}`); if (!cv) continue;
+    const on = !!m1()[k], banderas = { seams: false, banding: false, strips: false, cast: false, [k]: on };
+    const res = SIM.procesarArtefactos(src, p, banderas, rej);
+    if (cv.width !== res.width || cv.height !== res.height) { cv.width = res.width; cv.height = res.height; }
+    pintar(`m1-art-${k}`, res);
+    const g = cv.getContext('2d'); g.lineWidth = 1; g.strokeStyle = 'rgba(15,118,110,.5)';
+    for (const rc of rej.rects) g.strokeRect(rc.x + 0.5, rc.y + 0.5, rc.w - 1, rc.h - 1);
+    if (k === 'strips') { g.strokeStyle = '#BE123C'; g.lineWidth = 2; for (const i of res.afectados) { const rc = rej.rects[i]; g.strokeRect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2); } }
+    let out = `<span class="w2-sub">${t('m1.art.off')}</span>`;
+    if (on) {
+      if (k === 'strips') {
+        const buena = rej.rects.findIndex((_, i) => !res.afectados.includes(i)), mala = res.afectados[0];
+        out = `${pv(`${nI(res.afectados.length)} / ${nI(rej.rects.length)}`, 'sim')} ${t('m1.art.oof')}`;
+        if (mala !== undefined && buena >= 0) out += `<br>${t('m1.art.lap')}: ${pv(`${nI(SIM.varianzaLaplaciano(res, rej.rects[buena]))} → ${nI(SIM.varianzaLaplaciano(res, rej.rects[mala]))}`, 'image')}`;
+        else out += `<br>${t('m1.art.oofNone')}`;
+      } else if (k === 'cast') { const a = SIM.mediaRGB(src), b = SIM.mediaRGB(res); out = `${t('m1.art.castVal')}: ${pv(`Δ RGB = ${nI(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))}`, 'image')}`; }
+      else if (k === 'seams') out = `${pv(t('m1.art.seamsVal', { n: nI(rej.rects.length) }), 'sim')}`;
+      else out = `${pv(t(rej.linea ? 'm1.art.bandCols' : 'm1.art.bandRows'), 'sim')}`;
     }
+    put(`m1-art-${k}-out`, out);
   }
-  if (banderas.cast) { const a = SIM.mediaRGB(src), b = SIM.mediaRGB(res); rows.push([t('m1.art.cast'), pv(`Δ RGB = ${nI(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))}`, 'image'), t('m1.art.castNote')]); }
-  if (banderas.seams) rows.push([t('m1.art.seams'), pv(t('m1.art.seamsVal', { n: nI(rej.rects.length) }), 'sim'), t('m1.art.seamsNote')]);
-  if (banderas.banding) rows.push([t('m1.art.banding'), pv(t(rej.linea ? 'm1.art.bandCols' : 'm1.art.bandRows'), 'sim'), t('m1.art.bandNote')]);
-  put('m1-art-out', rows.length ? table([t('m1.out.magnitude'), t('m1.out.value'), t('m1.out.detail')], rows, 'art') : `<p class="w2-sub">${t('m1.art.none')}</p>`);
 }
 
+/** Marca común de las dos imágenes del caso de fallo: el recuadro de 224 px (el que recibe un modelo) y la regla de 10 µm, a la misma escala física */
+function marcar(cv, lado, mppUm, mppA) {
+  const g = cv.getContext('2d'), N = cv.width, l = Math.min(lado, N - 3), x = (N - l) / 2, y = (N - l) / 2;
+  g.font = '600 20px sans-serif'; g.lineWidth = 3; g.strokeStyle = '#D97706'; g.strokeRect(x, y, l, l);
+  const txt = t('m1.fail.box', { px: 224, um: fmt.num(224 * mppUm, 0) }), w = g.measureText(txt).width;
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(x + 6, y + 6, w + 12, 28); g.fillStyle = '#7C4A03'; g.fillText(txt, x + 12, y + 27);
+  const reg = 10 / mppA, bx = 14, by = N - 22;   // un píxel del lienzo es un píxel de A: 10 µm miden lo mismo en las dos imágenes
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(bx - 6, by - 26, reg + 56, 40);
+  g.fillStyle = '#0F172A'; g.fillRect(bx, by, reg, 5); g.fillRect(bx, by - 6, 2, 17); g.fillRect(bx + reg - 2, by - 6, 2, 17);
+  g.font = '600 18px sans-serif'; g.fillText(t('m1.fail.ruler'), bx + reg + 8, by + 6);
+}
 function liveFail() {
   const A = S.crearPerfil({ family: 'high-volume', objective: 40 }), B = S.crearPerfil({ family: 'low-cost', objective: 20 });
-  const W = 240, H = 160, escalaB = A.mpp.x / B.mpp.x, src = recorte(W, H);
-  const imgA = { data: new Uint8ClampedArray(src.data), width: W, height: H }; SIM.aplicarColor(imgA.data, A.color);
-  const cs = ctx2d(Math.max(1, Math.round(W * escalaB)), Math.max(1, Math.round(H * escalaB))); const tmp = ctx2d(W, H); tmp.putImageData(src, 0, 0);
-  cs.imageSmoothingEnabled = true; cs.drawImage(tmp.canvas, 0, 0, cs.canvas.width, cs.canvas.height);
-  const up = ctx2d(W, H); up.imageSmoothingEnabled = true; up.drawImage(cs.canvas, 0, 0, W, H);
-  const imgB = up.getImageData(0, 0, W, H); SIM.aplicarColor(imgB.data, B.color);
+  const N = 448, escalaB = A.mpp.x / B.mpp.x, src = recorte(N, N);
+  const imgA = { data: new Uint8ClampedArray(src.data), width: N, height: N }; SIM.aplicarColor(imgA.data, A.color);
+  const tmp = ctx2d(N, N); tmp.putImageData(src, 0, 0);
+  const cs = ctx2d(Math.max(1, Math.round(N * escalaB)), Math.max(1, Math.round(N * escalaB))); cs.imageSmoothingEnabled = true; cs.drawImage(tmp.canvas, 0, 0, cs.canvas.width, cs.canvas.height);
+  const up = ctx2d(N, N); up.imageSmoothingEnabled = false; up.drawImage(cs.canvas, 0, 0, N, N);
+  const imgB = up.getImageData(0, 0, N, N); SIM.aplicarColor(imgB.data, B.color);
   pintar('m1-fail-a', imgA); pintar('m1-fail-b', imgB);
+  marcar(document.getElementById('m1-fail-a'), 224, A.mpp.x, A.mpp.x); marcar(document.getElementById('m1-fail-b'), 224 * B.mpp.x / A.mpp.x, B.mpp.x, A.mpp.x);
   const capA = document.getElementById('m1-fail-capA'), capB = document.getElementById('m1-fail-capB');
   const txtA = t('m1.fail.capA', { mpp: nA(A.mpp.x) }), txtB = t('m1.fail.capB', { mpp: nA(B.mpp.x) });
   if (capA && capA.textContent !== txtA) capA.textContent = txtA; if (capB && capB.textContent !== txtB) capB.textContent = txtB;
@@ -277,6 +289,7 @@ export function workLive() {
   liveCifras();
   const r = liveOut();
   if (r) { const p = perfil(); liveScan({ ...r.c, perfilW: p.frame.w, perfilH: p.frame.h }, p); }
+  compresionLive(recorte(CROP.w, CROP.h), r ? r.o : null);
   liveArt(); liveZ(); liveFail();
 }
 

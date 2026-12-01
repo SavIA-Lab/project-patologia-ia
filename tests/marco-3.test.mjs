@@ -34,7 +34,7 @@ const geom = page => page.evaluate(() => {
   return { ap: r(ap), tl: r(tl), fixed, backdrop: !!document.querySelector('#apoyo-backdrop'), hitInApoyo: !!(hit && hit.closest('#apoyo')), sh: document.documentElement.scrollHeight, apRight: apRect.right, vw: window.innerWidth, pos: getComputedStyle(ap).position };
 });
 /* ---------------------------------------------------------------- Migración mínima de M1 y M2 al marco (paso 4) */
-const MIG = [{ stage: 2, id: 'scanner', code: 'M1', pred: 'scanner', banco: 'm1-sec-scan', codeSec: 'm1-sec-code', own: ['types'], ncorrect: 0 }, { stage: 3, id: 'wsi-pyramid', code: 'M2', pred: 'wsi-pyramid', banco: 'm2-sec-nucleus', codeSec: 'm2-sec-code', own: ['formats'], ncorrect: 1 }];
+const MIG = [{ stage: 2, id: 'scanner', code: 'M1', pred: 'scanner', banco: 'm1-sec-scan', codeSec: 'm1-sec-code', own: ['types', 'art', 'zdepth', 'compression', 'stain'], ncorrect: 0 }, { stage: 3, id: 'wsi-pyramid', code: 'M2', pred: 'wsi-pyramid', banco: 'm2-sec-nucleus', codeSec: 'm2-sec-code', own: ['formats'], ncorrect: 1 }];
 const mrect = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
 
 test('M1 y M2 migrados: Apoyo con sus temas, sin métricas, código ni predicción en el Apoyo, leyenda de procedencia una vez y código solo en su sección', async () => {
@@ -145,7 +145,7 @@ test('M0: no queda ninguna referencia a la ruta P, al filtro de nivel ni al bloq
     const text = await page.evaluate(() => document.querySelector('#work2d').innerText + ' ' + document.querySelector('#stage-nav').innerText);
     assert.doesNotMatch(text, /Ruta P|P route|próximamente|coming soon|Fundamentos|Foundations|v2\.0c/i);
     assert.equal(await page.$$eval('#work2d .m0-chip, #work2d [data-track], #work2d #m0-sec-glossary, #work2d #m0-sec-route', n => n.length), 0);
-    assert.equal(await page.$eval('.stage-btn[data-stage="1"] .lbl', e => e.textContent), lang === 'es' ? 'Mapa' : 'Map');
+    assert.equal(await page.$eval('.stage-btn[data-stage="1"] .lbl', e => e.textContent), lang === 'es' ? 'Inicio' : 'Home');
     noErrors(log, `limpieza ${lang}`); await page.close();
   }
 });

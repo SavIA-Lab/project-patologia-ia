@@ -9,6 +9,7 @@ import { put, segBtns } from '../../ui/work2d.js';
 import { ayuda } from '../../ui/ayuda.js';
 import { MODULES } from '../registry.js';
 import { icono } from '../../ui/iconos.js';
+import { portadaHTML } from './portada.js';
 
 /** Eslabones del pipeline, en el orden del curso. `id` es también el módulo al que lleva cada uno. */
 export const NODES = ['scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'mil-attention', 'xai-threshold'];
@@ -50,7 +51,7 @@ export function workHTML() {
     <div class="m0-band-cols"><p><b>${t('m0.real.realH')}.</b> ${t('m0.band.real')}</p><p><b>${t('m0.real.simH')}.</b> ${t('m0.band.sim')}</p></div>
     <p class="m0-band-foot"><button type="button" class="m0-band-more" data-apoyo-open="real">${t('m0.band.more')}</button></p></section>`;
   const cod = codigoModulo({ id: 'm0-sec-code', path: 'm0.code', context: t('m0.code.context'), snippets: [{ id: 'py', tab: 'Python', note: t('m0.code.note'), code: PIPE_CODE() }] });
-  return `<div class="m0-wrap">${mapa}${band}${cod}</div>`;
+  return `<div class="m0-wrap">${portadaHTML()}${mapa}${band}${cod}</div>`;
 }
 
 /** Actualiza el diagrama, la franja y la predicción sin volver a dibujar (conserva el foco) */

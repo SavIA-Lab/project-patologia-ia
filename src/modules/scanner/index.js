@@ -3,6 +3,7 @@
 import { state } from '../../engine/state.js';
 import * as S from '../../engine/scanner-math.js';
 import { setState } from '../../app/controller.js';
+import { setText } from '../../ui/dom.js';
 import { t } from '../../i18n/index.js';
 import { lgRow } from '../../ui/legend.js';
 import meta from './meta.js';
@@ -17,6 +18,15 @@ const actions = {
     errJson(null);
     try { profileBuf.text = S.exportarPerfil(state.scannerProfile); } catch (e) { errJson(e); return false; }
     const ta = document.getElementById('m1-profile-json'); if (ta) ta.value = profileBuf.text; return false;
+  },
+  'm1-profile-copy'() {
+    errJson(null);
+    try { profileBuf.text = S.exportarPerfil(state.scannerProfile); } catch (e) { errJson(e); return false; }
+    const ta = document.getElementById('m1-profile-json'); if (ta) ta.value = profileBuf.text;
+    // el portapapeles solo se llama desde el clic y puede negarse (marco restringido): se avisa en vez de fingir que se copió
+    const ok = () => setText('m1-profile-msg', t('m1.profile.copied')), no = () => setText('m1-profile-msg', t('m1.profile.copyFail'));
+    try { navigator.clipboard.writeText(profileBuf.text).then(ok, no); } catch (e) { no(); }
+    return false;
   },
   'm1-profile-import'() {
     errJson(null);

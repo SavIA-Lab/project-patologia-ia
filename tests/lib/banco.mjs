@@ -25,7 +25,7 @@ export async function proximidad(page, id, tag) {
   await llevarAlInicio(page, id);
   const ar = await areaVisible(page);
   const g = await page.evaluate(i => {
-    const q = s => { const e = document.querySelector(`#${i} ${s}`); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+    const q = s => { const e = document.querySelector(s.split(',').map(x => `#${i} ${x.trim()}`).join(',')); if (!e) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
     return { ctl: q('.banco-controls'), sim: q('.banco-simwrap'), pred: q('.banco-predict'), first: q('.banco-controls input, .banco-controls button') };
   }, id);
   assert.ok(g.sim.top >= ar.top - 0.5 && g.sim.bottom <= ar.bottom + 0.5, `${tag}: el simulador no cabe entero en el área visible (${Math.round(g.sim.top)}-${Math.round(g.sim.bottom)} de ${Math.round(ar.top)}-${Math.round(ar.bottom)})`);
@@ -34,6 +34,8 @@ export async function proximidad(page, id, tag) {
   const gap = side ? Math.max(g.ctl.left - g.sim.right, g.sim.left - g.ctl.right) : g.ctl.top - g.sim.bottom;
   assert.ok(gap >= -0.5 && gap < 24, `${tag}: distancia entre controles y simulador ${Math.round(gap)} px (${side ? 'columnas' : 'apilados'})`);
   if (ar.narrow && g.pred) assert.ok(g.pred.bottom <= g.sim.top + 0.5, `${tag}: la predicción debe ir antes del simulador en pantallas estrechas`);
+  // si todos los controles ya caben a la vez con el simulador, no hay nada que recorrer
+  if (g.ctl.bottom <= ar.bottom + 0.5) return { side, gap };
   // hasta el último control, con el simulador a la vez
   await page.evaluate((i, narrow, areaBottom) => {
     const c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].pop();

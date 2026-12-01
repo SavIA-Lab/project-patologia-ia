@@ -5,6 +5,7 @@ import { t } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { sincronizarTema } from '../../ui/apoyo.js';
 import { ul } from '../../ui/work2d.js';
+import { openAbout } from '../../ui/about.js';
 import { workHTML, workLive, NODES } from './work.js';
 import { MODULES } from '../registry.js';
 
@@ -26,7 +27,8 @@ export default {
         if (path === 'm0.sel' && state.m0.sel) sincronizarTema(state.m0.sel);
         else if (path === 'm0.cause' && state.m0.cause !== 'none') sincronizarTema('map');
       },
-      actions: {}
+      /* "Acerca de" desde la portada: abre la misma pantalla que el botón del encabezado; no cambia el estado, así que no se vuelve a dibujar nada */
+      actions: { 'm0-about'() { openAbout(); return false; } }
     };
   }
 };

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { startServer, launch, openPage, goStage, settle, setState, clickLibre, OUT } from './lib/harness.mjs';
 import { hiddenViolations } from './lib/checks.mjs';
-import { proximidad } from './lib/banco.mjs';
+import { proximidad, llevarAlInicio } from './lib/banco.mjs';
 import { icono, ICONOS, PALETA } from '../src/ui/iconos.js';
 
 let srv, browser;
@@ -82,6 +82,7 @@ test('proximidad en M0: el selector de fallo y el diagrama se ven a la vez y a m
   for (const [w, h] of SIZES) for (const lang of LANGS) {
     const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
     await goStage(page, 1); await settle(page, 250);
+    await llevarAlInicio(page, 'm0-sec-pipeline'); // la portada va sobre el diagrama: se lleva el banco al inicio de la vista, como en M1 y M2
     const r = await page.evaluate(() => {
       const c = document.querySelector('#m0-sec-pipeline .banco-controls').getBoundingClientRect(), s = document.querySelector('#m0-sec-pipeline .banco-sim').getBoundingClientRect(), live = document.querySelector('#m0-live').getBoundingClientRect();
       const bar = document.querySelector('#cam-controls').getBoundingClientRect(), narrow = innerWidth <= 980, wr = document.querySelector('#work2d').getBoundingClientRect();
@@ -223,8 +224,8 @@ test('iconos: cada eslabón de M0 tiene un icono SVG propio de 56 a 64 px con al
 });
 
 
-test('módulo de iconos reutilizable: seis iconos, con título accesible (role="img" y <title>) o aria-hidden, y error claro si el nombre no existe', () => {
-  assert.deepEqual(Object.keys(ICONOS).sort(), ['encoder-shift', 'mil-attention', 'qc-tiling', 'scanner', 'wsi-pyramid', 'xai-threshold']);
+test('módulo de iconos reutilizable: nueve iconos (seis de módulos y tres de la portada), con título accesible (role="img" y <title>) o aria-hidden, y error claro si el nombre no existe', () => {
+  assert.deepEqual(Object.keys(ICONOS).sort(), ['apoyo', 'ayuda', 'encoder-shift', 'mil-attention', 'qc-tiling', 'scanner', 'taller', 'wsi-pyramid', 'xai-threshold']);
   for (const k of Object.keys(ICONOS)) {
     const dec = icono(k), con = icono(k, { titulo: 'Escáner de láminas', size: 56 });
     assert.match(dec, /aria-hidden="true"/); assert.doesNotMatch(dec, /role="img"/);
