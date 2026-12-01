@@ -21,17 +21,15 @@ const LOADERS = {
   'xai-threshold': () => import('./xai-threshold/index.js')
 };
 
-/** Niveles de ruta (campo `track`): explorer, practitioner, researcher. La ruta P (patch-lab) tiene su propio itinerario en M0. */
-export const TRACK_LEVELS = ['explorer', 'practitioner', 'researcher'];
 /** Código corto de cada módulo y, para las etapas de la v3.0, su número de etapa (E2 a E5, de un total de 5) */
 const EXTRA = {
-  'field-map': { code: 'M0', kind: '2d', track: ['explorer', 'practitioner', 'researcher'] },
-  'scanner': { code: 'M1', kind: '2d', track: ['explorer', 'practitioner'] },
-  'wsi-pyramid': { code: 'M2', kind: '2d', track: ['explorer', 'practitioner'] },
-  'qc-tiling': { code: 'E2', stageNo: 2, track: ['explorer', 'practitioner'] },
-  'encoder-shift': { code: 'E3', stageNo: 3, track: ['practitioner'] },
-  'mil-attention': { code: 'E4', stageNo: 4, track: ['practitioner'] },
-  'xai-threshold': { code: 'E5', stageNo: 5, track: ['practitioner'] }
+  'field-map': { code: 'M0', kind: '2d' },
+  'scanner': { code: 'M1', kind: '2d' },
+  'wsi-pyramid': { code: 'M2', kind: '2d' },
+  'qc-tiling': { code: 'E2', stageNo: 2 },
+  'encoder-shift': { code: 'E3', stageNo: 3 },
+  'mil-attention': { code: 'E4', stageNo: 4 },
+  'xai-threshold': { code: 'E5', stageNo: 5 }
 };
 export const LEGACY_STAGE_TOTAL = 5;
 

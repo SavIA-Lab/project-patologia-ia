@@ -68,6 +68,17 @@
       <div id="fatal"><div><b data-i18n="app.fatalTitle"></b><p id="fatal-msg" style="margin:8px 0 0;font-size:13px"></p></div></div>
     </section>
     <aside id="editorial-sidebar" data-i18n-aria="sidebar.aria"></aside>
+    <aside id="apoyo" hidden>
+      <div class="apoyo-bar">
+        <button type="button" id="apoyo-fold" class="apoyo-fold" aria-controls="apoyo-body" aria-expanded="true"><span class="apoyo-chev" aria-hidden="true"></span><span class="apoyo-rail-lbl" id="apoyo-fold-lbl"></span></button>
+        <div class="apoyo-head">
+          <p class="apoyo-kicker mono" id="apoyo-kicker"></p>
+          <p class="apoyo-name" id="apoyo-name"></p>
+        </div>
+      </div>
+      <div class="apoyo-pick"><select id="apoyo-topic"></select></div>
+      <div id="apoyo-body" class="apoyo-body" tabindex="-1"></div>
+    </aside>
   </main>
 </div>
 

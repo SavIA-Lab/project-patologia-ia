@@ -1,31 +1,31 @@
-/* M0 · Mapa del campo y vocabulario. Módulo 2D (sin escena 3D). Se carga bajo demanda (ver src/modules/registry.js). */
+/* M0 · Mapa del pipeline. Módulo 2D (sin escena 3D). Se carga bajo demanda (ver src/modules/registry.js).
+ * Taller: banco con el diagrama (work.js). Apoyo: temas declarados en meta.js; aquí se dibuja el cuerpo de los que no son un texto fijo. */
 import { state } from '../../engine/state.js';
 import { t } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
-import { lgRow } from '../../ui/legend.js';
-import { section } from '../../ui/work2d.js';
-import { provLegend } from '../../ui/provenance.js';
-import { objectivesHTML, predictionHTML, predictionLive, teacherHTML, referencesHTML } from '../../ui/module-sections.js';
-import meta from './meta.js';
-import { workHTML, workLive } from './work.js';
+import { sincronizarTema } from '../../ui/apoyo.js';
+import { ul } from '../../ui/work2d.js';
+import { workHTML, workLive, NODES } from './work.js';
+import { MODULES } from '../registry.js';
 
-const PRED_CORRECT = 1;
-
-const panelHTML = () => `${objectivesHTML(meta)}
-  ${predictionHTML('field-map', 'm0.pred')}
-  <div class="sec"><h3>${t('m0.sidebar.how')}</h3><p class="w2-sub">${tr('m0.sidebar.howBody')}</p></div>
-  ${section('m0-prov-legend', t('common.provLegend'), provLegend())}
-  ${teacherHTML('field-map', 4, 3, 3)}
-  ${referencesHTML(meta)}`;
-const panelLive = () => predictionLive('field-map', state.m0.pred, PRED_CORRECT);
+const jump = id => `<p><button type="button" class="btn btn-sm" data-jump="${id}">${t('m0.open', { code: MODULES.find(m => m.id === id).code })}</button></p>`;
+const nodeBody = id => () => `<p>${tr(`m0.node.${id}.body`)}</p>
+  <dl class="w2-kv"><dt>${t('m0.in')}</dt><dd>${t(`m0.node.${id}.in`)}</dd><dt>${t('m0.out')}</dt><dd>${t(`m0.node.${id}.out`)}</dd><dt>${t('m0.fail')}</dt><dd>${t(`m0.node.${id}.fail`)}</dd></dl>${jump(id)}`;
+const realBody = () => `<p>${tr('m0.real.sub')}</p>
+  <h3 class="apoyo-h3">${t('m0.real.realH')}</h3>${ul([0, 1, 2, 3].map(i => tr(`m0.real.real.${i}`)))}
+  <h3 class="apoyo-h3">${t('m0.real.simH')}</h3>${ul([0, 1, 2, 3].map(i => tr(`m0.real.sim.${i}`)))}`;
 
 export default {
   create() {
     return {
-      id: meta.id, kind: '2d',
-      panel: { html: panelHTML, live: panelLive },
+      id: 'field-map', kind: '2d',
       workspace: { html: workHTML, live: workLive },
-      legend: () => `${lgRow('#4C3A7A', t('m0.legend.module'), true)}${lgRow('#D97706', t('m0.legend.soon'), true)}`,
+      topicBody: { ...Object.fromEntries(NODES.map(id => [id, nodeBody(id)])), real: realBody },
+      /* Elegir un eslabón abre su tema en el Apoyo (si está a la vista); inyectar un fallo abre el tema que explica "Entra aquí" */
+      onState(path) {
+        if (path === 'm0.sel' && state.m0.sel) sincronizarTema(state.m0.sel);
+        else if (path === 'm0.cause' && state.m0.cause !== 'none') sincronizarTema('map');
+      },
       actions: {}
     };
   }

@@ -28,7 +28,7 @@ button,[role='button']{cursor:pointer}
 :disabled{cursor:default}
 img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}
 img,video{max-width:100%;height:auto}
-[hidden]{display:none}
+[hidden]{display:none !important}
 
 /* ---------- Reglas de la v3.0 ---------- */
 :root{
@@ -238,7 +238,17 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
   body{overflow:auto}
   #app{height:auto;min-height:100dvh}
   #main{display:block}
-  #viewport{height:64vh;min-height:380px}
+  #viewport:not(.is-2d){height:64vh;min-height:380px}
+  /* D49: un solo desplazamiento. Los módulos 2D fluyen en la página: sin ventana interna con altura propia ni desplazamiento propio */
+  :root{--tabs-h:42px}
+  #topbar{display:contents}
+  .top-row{background:var(--panel);flex:none}
+  .stage-row{position:sticky;top:0;z-index:30;flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+  #viewport.is-2d{height:auto;min-height:0;overflow:visible}
+  #viewport.is-2d #work2d{position:static;inset:auto;height:auto;overflow:visible;padding:12px 10px 12px}
+  /* la barra Anterior/Siguiente queda pegada al borde inferior de la ventana mientras el Taller está a la vista y cierra el Taller al llegar a su final */
+  #viewport.is-2d #toast{position:fixed;bottom:76px;z-index:60}
+  #viewport.is-2d #cam-controls{position:sticky;left:auto;bottom:0;transform:none;width:max-content;margin:0 auto 10px}
   #editorial-sidebar{overflow:visible;border-left:0;border-top:1px solid var(--line)}
   #main.sidebar-collapsed #editorial-sidebar{display:none}
   #btn-panel{display:inline-flex}
@@ -260,7 +270,6 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 /* ---------- Añadidos de la v2.0a ---------- */
 .lang-seg button{padding:6px 10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.02em}
 .draft-label{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:center;background:#FEF3C7;border-bottom:1px solid #FDE68A;color:#78350F;font-size:12px;padding:4px 14px;line-height:1.35}
-.draft-label[hidden]{display:none}
 .draft-label b{font-weight:700}
 .draft-label span{color:#92400E}
 .sim-tag{display:inline-block;margin:0 0 10px 2px;padding:1px 8px;border-radius:99px;border:1px solid #FDE68A;background:#FFFBEB;color:#92400E;font-size:11px;font-weight:700;font-family:'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;vertical-align:middle}
@@ -281,14 +290,10 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 
 /* ---------- Añadidos de la v2.0b: espacio de trabajo 2D, etiquetas de procedencia, glosario ---------- */
 #viewport.is-2d #legend,#viewport.is-2d #stage-badge{display:none}
-.stage-btn.off{opacity:.5}
-.stage-btn.off.active{opacity:1}
 #work2d{position:absolute;inset:0;overflow:auto;padding:14px 16px 64px;background:var(--vp);z-index:2}
-#work2d[hidden]{display:none}
 /* En los módulos 2D la barra de navegación ocupa una franja propia bajo el área de trabajo y no tapa contenido */
 #viewport.is-2d #work2d{bottom:62px;padding-bottom:14px}
 #viewport.is-2d #cam-controls{z-index:3}
-#cam-controls .btn[hidden]{display:none}
 .w2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
 .w2-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;min-width:0}
 .w2-grid>.w2-card{margin-bottom:0}
@@ -327,9 +332,6 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 .pv{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
 .gl{border:0;border-bottom:1px dotted var(--hema);background:transparent;color:var(--hema);font:inherit;padding:0;cursor:help}
 .gl:hover{background:#F5F3FF}
-#gloss-pop{position:fixed;z-index:120;max-width:min(320px,calc(100vw - 24px));background:#0F172A;color:#F8FAFC;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.45;box-shadow:0 6px 20px rgba(15,23,42,.3)}
-#gloss-pop[hidden]{display:none}
-#gloss-pop b{display:block;margin-bottom:2px}
 details.sec-d{border:1px solid var(--line);border-radius:9px;margin:10px 0;background:#fff}
 details.sec-d>summary{cursor:pointer;padding:8px 11px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--hema);list-style:none}
 details.sec-d>summary::-webkit-details-marker{display:none}
@@ -390,3 +392,193 @@ details.sec-d li{margin:3px 0}
 .w2-steps{margin:6px 0 10px;padding-left:20px}.w2-steps li{margin:3px 0}
 .w2-steps{list-style:decimal}
 .w2-card ul:not(.m0-list):not(.m0-pipe){list-style:disc;padding-left:20px;margin:6px 0}
+
+/* ======================================================================
+   Marco de diseño de la v2.0b1: Apoyo, ayuda "?", banco de prueba, predicción, glosario, código del módulo
+   ====================================================================== */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- Disposición: Taller (visor) + Apoyo ---------- */
+#main.has-apoyo{grid-template-columns:minmax(640px,1fr) clamp(320px,30vw,440px)}
+#main.has-apoyo.apoyo-folded{grid-template-columns:minmax(640px,1fr) 44px}
+#main.has-apoyo #editorial-sidebar{display:none}
+#apoyo{background:var(--panel);border-left:1px solid var(--line);min-height:0;min-width:0;display:flex;flex-direction:column;position:relative;z-index:6}
+.apoyo-bar{display:flex;align-items:center;gap:8px;padding:8px 10px 6px 8px;border-bottom:1px solid var(--line);flex:none}
+.apoyo-fold{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700;color:var(--ink2);min-height:32px}
+.apoyo-fold:hover{background:var(--soft);color:var(--ink)}
+.apoyo-chev{width:8px;height:8px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);margin-left:-2px;flex:none}
+.apoyo-rail-lbl{display:none}
+.apoyo-head{min-width:0;flex:1}
+.apoyo-kicker{margin:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.apoyo-name{margin:0;font-size:13px;font-weight:700;color:var(--hema);line-height:1.2}
+.apoyo-pick{padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
+.apoyo-pick select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);min-height:36px}
+.apoyo-body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 40px}
+.apoyo-h{margin:0 0 8px;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25;color:var(--ink);outline:none}
+.apoyo-h3{margin:12px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--hema)}
+.apoyo-art p{margin:0 0 8px;font-size:13px;line-height:1.55;color:var(--ink)}
+.apoyo-art ul,.apoyo-art ol{margin:4px 0 10px;padding-left:20px;font-size:13px;line-height:1.5}
+.apoyo-art ul{list-style:disc}.apoyo-art ol{list-style:decimal}
+.apoyo-art li{margin:0 0 4px}
+.apoyo-art .refs{padding-left:18px;list-style:decimal;font-size:12px}
+.apoyo-art .w2-kv dd{font-family:inherit}
+/* plegado: queda un riel de 44 px con el botón y el nombre en vertical */
+#apoyo.folded .apoyo-head,#apoyo.folded .apoyo-pick,#apoyo.folded .apoyo-body{display:none}
+#apoyo.folded .apoyo-bar{flex-direction:column;align-items:center;padding:8px 4px;border-bottom:0;gap:10px}
+#apoyo.folded .apoyo-fold{flex-direction:column;padding:8px 4px;min-width:34px}
+#apoyo.folded .apoyo-chev{transform:rotate(225deg);margin:0}
+#apoyo.folded .apoyo-rail-lbl{display:block;writing-mode:vertical-rl;font-size:12px;letter-spacing:.04em}
+
+/* Por debajo de 980 px el Apoyo es un bloque plegable debajo del Taller, dentro del flujo de la página (D47): sin position fixed ni fondo oscurecido */
+@media (max-width:980px){
+  #main.has-apoyo{display:block}
+  #apoyo{position:static;border-left:0;border-top:1px solid var(--line);display:block;z-index:auto}
+  #apoyo .apoyo-pick,#apoyo .apoyo-body{display:none}
+  #main.apoyo-open #apoyo .apoyo-pick{display:block}
+  #main.apoyo-open #apoyo .apoyo-body{display:block;overflow:visible;padding-bottom:28px}
+  .apoyo-bar{padding:10px 12px}
+  .apoyo-chev{transform:rotate(135deg)}
+  #main.apoyo-open .apoyo-chev{transform:rotate(-45deg)}
+}
+
+/* ---------- Ayuda "?" y ventana emergente (también para los términos del glosario) ---------- */
+.help{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;border-radius:50%;border:1.5px solid var(--ink3);background:#fff;color:var(--ink2);font-size:12px;font-weight:700;line-height:1;padding:0;vertical-align:middle;font-family:'JetBrains Mono',ui-monospace,monospace}
+.help:hover,.help[aria-expanded=true]{border-color:var(--hema);color:var(--hema);background:#F5F3FF}
+#help-pop{position:fixed;z-index:130;margin:0;max-width:min(320px,calc(100vw - 16px));width:max-content;background:#fff;color:var(--ink);border:1px solid var(--ink3);border-radius:10px;padding:10px 32px 10px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(15,23,42,.2);overflow:visible}
+#help-pop:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#help-pop p{margin:0}
+#help-pop .help-more{display:block;margin-top:8px;border:0;background:transparent;padding:2px 0;color:var(--hema);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;min-height:24px}
+#help-pop .help-close{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;background:transparent;color:var(--ink2);font-size:18px;line-height:1;border-radius:6px}
+#help-pop .help-close:hover{background:var(--soft);color:var(--ink)}
+.gl{border:0;border-bottom:1px dotted var(--hema);background:transparent;color:var(--hema);font:inherit;padding:0;cursor:help}
+.gl[aria-expanded=true]{background:#F5F3FF}
+
+/* ---------- Banco de prueba ---------- */
+.banco{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;min-width:0}
+.banco-h{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.banco-h h3{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--hema)}
+.sec-link{border:0;background:transparent;padding:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;font-weight:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;text-align:left}
+.sec-link:hover{text-decoration-style:solid}
+.banco-body{padding:10px 12px 12px;display:grid;gap:10px;min-width:0}
+.banco-side .banco-body{grid-template-columns:minmax(220px,300px) minmax(0,1fr);align-items:start}
+.banco-top .banco-body{grid-template-columns:minmax(0,1fr)}
+.banco-top .banco-ctl{order:0}
+.banco-ctl{min-width:0;display:flex;flex-direction:column;gap:10px}
+.banco-controls{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
+.banco-controls .seg-sm{flex-wrap:wrap}
+.banco-side .banco-controls{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px}
+.banco-side .banco-controls .w2-row{margin:4px 0}
+.banco-side .banco-controls h4{margin:4px 0 0}
+.banco-side .banco-sim{padding:8px}
+.banco-side .banco-sim .w2-canvas{display:block;margin:0 auto}
+.w2-grid>.banco{margin-bottom:0}
+/* Las figuras del simulador se reparten el ancho de su columna para que el simulador entero quepa en pantalla */
+.banco-sim .w2-figs{flex-wrap:nowrap;gap:8px}
+.banco-sim .w2-figs figure{flex:1 1 0;min-width:0;text-align:center}
+.banco-sim .w2-figs canvas{width:100%;height:auto;max-width:248px}
+.banco-sim .w2-figs figcaption{max-width:none}
+.banco-sim h4{margin:8px 0 4px;font-size:12px}
+.banco-sim #m1-scan{max-height:380px;width:auto}
+.banco-simwrap{min-width:0;display:flex;flex-direction:column;gap:0}
+.banco-sim{min-width:0;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:#fff;overflow:hidden}
+.banco-live{border:1px solid var(--line);border-radius:0 0 10px 10px;background:var(--soft);padding:7px 10px;font-size:12.5px;line-height:1.45;min-height:34px}
+.banco-live:empty{display:none}
+/* El simulador queda fijo bajo las pestañas mientras se tocan los controles */
+.banco-simwrap{position:sticky;top:0;z-index:2;align-self:start}
+@media (max-width:980px){
+  .banco-side .banco-body{grid-template-columns:minmax(0,1fr)}
+  /* en estrecho: predicción, simulador (fijo bajo las pestañas) y controles, en ese orden */
+  .banco-side .banco-ctl{display:contents}
+  .banco-side .banco-predict{order:0}
+  .banco-side .banco-simwrap{order:1;position:sticky;top:var(--tabs-h);background:var(--panel);padding-bottom:4px}
+  .banco-side .banco-controls{order:2}
+  .banco-side .banco-sim{padding:6px}
+  /* el simulador fijo no pasa de unos dos quintos de la altura útil, para que los controles queden a la vista debajo */
+  .banco-sim #m1-scan{max-height:250px}
+  .banco-sim .w2-figs canvas{max-width:165px}
+  .banco-sim .w2-figs #m2-strip canvas,.banco-sim #m2-strip canvas{max-width:110px}
+}
+
+/* Fichas de familia de escáner (tema del Apoyo) */
+.fam-ficha{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 8px;background:#fff}
+.fam-ficha.hl{border-color:var(--hema);background:#F5F3FF}
+.fam-ficha h4{margin:0;font-size:13px}
+.fam-ficha .w2-kv{margin:2px 0 0}
+/* Cifras en vivo pegadas al simulador */
+.kpis{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+.kpi{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+.kpi-l{font-size:11.5px;color:var(--ink2)}
+.kpi-v{font-size:13.5px;color:var(--ink)}
+.kpi-note{margin:3px 0 0;font-size:11.5px;color:var(--ink2);line-height:1.4}
+
+/* ---------- Predicción dentro del banco ---------- */
+.predice{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:8px 10px;background:#FFFBEB}
+.predice-q{margin:0 0 6px;font-size:13px;line-height:1.45;color:var(--ink)}
+.predice .pred-opts{margin:0 0 6px}
+.predice .pred-opt{padding:6px 9px;font-size:12.5px;min-height:32px}
+.predice .pred-fb{margin:0;font-size:12.5px;line-height:1.45}
+.predice .pred-check{display:block;margin-top:3px;font-weight:600}
+
+/* ---------- Glosario del Apoyo ---------- */
+.glo-search input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:var(--ink);min-height:38px}
+.glo-count{margin:6px 0 4px}
+.glo-list{margin:0}
+.glo-letter{margin:12px 0 2px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:700;color:var(--hema);border-bottom:1px solid var(--line);padding-bottom:2px}
+.glo-item{padding:6px 0;border-bottom:1px dashed var(--line);outline:none}
+.glo-item.flash{background:#F5F3FF}
+.glo-term{font-size:13px;font-weight:700;color:var(--ink)}
+.glo-eq{margin:0;font-size:12px;color:var(--ink2);display:flex;gap:6px;align-items:baseline}
+.glo-lang{font-size:10px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink2);background:var(--soft)}
+.glo-def{margin:2px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink)}
+.glo-empty{padding:10px 0}
+
+/* ---------- Referencias y código del módulo ---------- */
+.refs,.refs li{font-size:12px}
+.codigo-mod .seg-sm{margin:4px 0 6px}
+
+/* ---------- M0: diagrama de flujo ---------- */
+.m0-wrap{max-width:1180px;margin:0 auto}
+.m0-causes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.m0-causes-l{font-size:12px;font-weight:700;color:var(--ink2)}
+.m0-flow{display:flex;align-items:stretch;gap:0;margin:0;padding:10px 10px 12px;list-style:none;min-width:0}
+.m0-step{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:0}
+.m0-arrow{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink3)}
+.m0-node{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink2);padding:8px 4px 7px;min-height:170px;font:inherit}
+.m0-node:hover{border-color:var(--hema);color:var(--hema)}
+.m0-node[aria-pressed=true]{border-color:var(--hema);box-shadow:0 0 0 2px #DDD6FE;color:var(--hema)}
+.ico{display:block;flex:none}
+.m0-ico{width:64px;height:64px}
+.m0-code{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink2)}
+.m0-short{font-size:12px;font-weight:700;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.m0-prov{font-size:10px;line-height:1.2;min-height:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em}
+.m0-state{font-size:11px;font-weight:700;line-height:1.2;min-height:13px;color:var(--ink2)}
+.m0-node[data-st=entry]{border-color:var(--crimson);background:#FFF1F2}
+.m0-node[data-st=entry] .m0-state{color:var(--crimson)}
+.m0-node[data-st=inherit]{border-color:var(--amber);background:#FFFBEB}
+.m0-node[data-st=inherit] .m0-state{color:#92400E}
+.m0-node[data-st=ok]{opacity:.85}
+@media (prefers-reduced-motion:no-preference){
+  .m0-node{transition:border-color .25s ease,background-color .25s ease,box-shadow .2s ease;transition-delay:calc(var(--i) * 0ms)}
+  .m0-step{--d:calc(var(--i) * 140ms)}
+  .m0-node[data-st=entry],.m0-node[data-st=inherit]{transition-delay:var(--d,0ms)}
+  .m0-node[data-st=entry] .m0-ico{animation:m0-pulse .7s ease-out 1}
+  .m0-node[data-st=inherit] .m0-ico{animation:m0-pulse .5s ease-out 1;animation-delay:var(--d,0ms)}
+  @keyframes m0-pulse{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+}
+.m0-live-cause,.m0-live-node,.m0-live-hint{margin:0;font-size:12.5px;line-height:1.45}
+.m0-live-cause+.m0-live-node{margin-top:4px}
+.m0-link{border:0;background:transparent;color:var(--hema);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;padding:0;white-space:nowrap}
+.m0-band{border:1px solid #FDE68A;background:#FFFBEB;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:12.5px;line-height:1.45;color:#78350F}
+.m0-band p{margin:0}
+.m0-band-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.m0-band .sim-tag{margin:0}
+.m0-band-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 16px;margin:6px 0}
+.m0-band-foot{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.m0-band-more{border:0;background:transparent;color:var(--hema);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;padding:0}
+.codigo-mod{margin:0 0 12px}
+@media (max-width:760px){
+  .m0-flow{flex-wrap:wrap;gap:8px}
+  .m0-step{flex:1 1 30%}
+  .m0-arrow{display:none}
+  .m0-ico{width:56px;height:56px}
+}
