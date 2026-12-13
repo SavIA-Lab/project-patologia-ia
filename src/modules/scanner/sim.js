@@ -33,10 +33,24 @@ export function rejillaVista(perfil, W = 480, nCols = 4, nRows = 3) {
   return { W, H, rects, linea };
 }
 
-/** Desenfoque: severidad según la profundidad que cubren los planos Z frente al relieve del tejido, y fracción de campos afectados según los puntos de enfoque. */
-export function parametrosDesenfoque(perfil) {
+/** Planos Z como franjas de profundidad. El relieve va de 0 (superficie más alta) a `relieve` (más honda); el primer y el último plano distan (n - 1) × separación
+ * y el conjunto se centra en el relieve. Cada franja mide la profundidad de campo (DOF_UM). Devuelve las franjas que caen en la ventana de dibujo
+ * (de -relieve/2 a 1.5 × relieve), su unión y la fracción del relieve que ninguna franja cubre. */
+export function cubrimiento(perfil, relieve = RELIEVE_UM) {
+  const n = perfil.zPlanes, paso = perfil.zStepUm, c = relieve / 2, v0 = -relieve / 2, v1 = 1.5 * relieve;
+  const bandas = [];
+  const desde = paso > 0 ? Math.max(0, Math.floor((v0 - DOF_UM / 2 - c) / paso + (n - 1) / 2)) : 0, hasta = paso > 0 ? Math.min(n - 1, Math.ceil((v1 + DOF_UM / 2 - c) / paso + (n - 1) / 2)) : n - 1;
+  for (let i = desde; i <= hasta; i++) { const d = c + (i - (n - 1) / 2) * paso, lo = d - DOF_UM / 2, hi = d + DOF_UM / 2; if (hi >= v0 && lo <= v1) bandas.push({ i, lo, hi }); }
+  const union = []; for (const b of bandas) { const u = union[union.length - 1]; if (u && b.lo <= u.hi) u.hi = Math.max(u.hi, b.hi); else union.push({ lo: b.lo, hi: b.hi }); }
+  let cubierto = 0; for (const u of union) cubierto += Math.max(0, Math.min(relieve, u.hi) - Math.max(0, u.lo));
+  return { bandas, union, ventana: [v0, v1], cubiertoUm: cubierto, sinCubrir: clamp(1 - cubierto / relieve, 0, 1) };
+}
+
+/** Desenfoque: severidad = fracción del relieve que ningún plano cubre (con huecos entre planos si la separación supera la profundidad de campo);
+ * fracción de campos afectados según los puntos de enfoque. */
+export function parametrosDesenfoque(perfil, relieve = RELIEVE_UM) {
   const cubierto = DOF_UM + profundidadZ(perfil.zPlanes, perfil.zStepUm);
-  const severidad = clamp(1 - cubierto / RELIEVE_UM, 0, 1);
+  const severidad = cubrimiento(perfil, relieve).sinCubrir;
   const fraccion = 0.5 / (1 + perfil.focusPoints / 10);
   return { cubiertoUm: cubierto, severidad, radio: Math.round(BLUR_MAX * severidad), fraccion };
 }
@@ -75,7 +89,7 @@ export function aplicarColor(data, color) {
 }
 
 /** Aplica los artefactos elegidos a una copia de `src`. `banderas`: { seams, banding, strips, cast }. Devuelve los píxeles y qué campos se desenfocaron. */
-export function procesarArtefactos(src, perfil, banderas, rejilla, semilla = SEMILLA) {
+export function procesarArtefactos(src, perfil, banderas, rejilla, semilla = SEMILLA, relieve = RELIEVE_UM) {
   const { width: W, height: H } = src, out = new Uint8ClampedArray(src.data);
   const rng = mulberry32(semilla);
   // costuras (viñeteo + diferencia de iluminación + desplazamiento de pocos píxeles) y bandas (ganancia por línea)
@@ -95,7 +109,7 @@ export function procesarArtefactos(src, perfil, banderas, rejilla, semilla = SEM
     }
   }
   // franjas desenfocadas
-  const desenf = parametrosDesenfoque(perfil); let afectados = [];
+  const desenf = parametrosDesenfoque(perfil, relieve); let afectados = [];
   if (banderas.strips && desenf.radio >= 1) {
     const orden = rejilla.rects.map((_, i) => i).sort(() => rng() - 0.5);
     const n = Math.max(1, Math.round(desenf.fraccion * rejilla.rects.length));

@@ -11,16 +11,18 @@ import { prov, pv } from '../../ui/provenance.js';
 import { tog, FMT } from '../../ui/widgets.js';
 import { card, field, grupo, segBtns, errBox, showErr, kv, table, put, codeBlock, section } from '../../ui/work2d.js';
 import { ayuda } from '../../ui/ayuda.js';
+import { familiaSVG } from '../../ui/familias.js';
 import { tituloApoyo } from '../../ui/banco.js';
 import { banco, cifras } from '../../ui/banco.js';
 import { predice, prediceLive } from '../../ui/predice.js';
 import { codigoModulo, codigoActualiza } from '../../ui/codigo.js';
 import { setText } from '../../ui/dom.js';
 import * as SIM from './sim.js';
-import { compresionHTML, compresionLive, CROP } from './compresion.js';
+import { compresionHTML, compresionLive, CROP, razonMedida, enMedida } from './compresion.js';
 import { PASOS, UMBRAL, pasoDe, figuraSVG, dibujarGenerada, resetGenerada } from './pasos.js';
 
 FMT['m1.progress'] = v => fmt.pct(v, 0);
+FMT['m1.relief'] = v => fmt.num(v, 1);
 const m1 = () => state.m1, perfil = () => state.scannerProfile;
 const nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.round(v));
 const bytesTxt = b => (b >= 1e12 ? fmt.num(b / 1e12, 2) + ' TB' : b >= 1e9 ? fmt.num(b / 1e9, 2) + ' GB' : b >= 1e6 ? fmt.num(b / 1e6, 1) + ' MB' : fmt.int(b) + ' B');
@@ -62,20 +64,20 @@ function sampleHTML() {
 
 function scanHTML() {
   const controls = `<h4>${t('m1.ctl.title')}</h4>
-    ${grupo(t('m1.ctl.family'), { key: 'm1fam', topic: 'types' }, segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)])).replace('class="seg-sm"', 'class="seg-sm seg2"'), 'w2-grp-col')}
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.objective')}</span>${segBtns('m1.objective', [[20, '20×'], [40, '40×']], true)}
-      <span class="w2-sub" style="margin:0">${t('m1.ctl.mode')}</span>${segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]])}</div>
+    ${grupo(t('m1.ctl.family'), { key: 'm1fam', topic: 'types' }, segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)])).replace('class="seg-sm"', 'class="seg-sm seg2"') + '<figure id="m1-famfig" class="fam-fig"></figure>', 'w2-grp-col')}
+    <div class="m1-pair">${grupo(t('m1.ctl.objective'), null, segBtns('m1.objective', [[20, '20×'], [40, '40×']], true), 'w2-grp-col')}${grupo(t('m1.ctl.mode'), null, segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]]), 'w2-grp-col')}</div>
     <div class="w2-row w2-row-s">${field('m1.zPlanes', t('m1.ctl.zPlanes'), '', { step: 1, min: 1, cls: 'xs', help: { key: 'm1z', topic: 'zdepth' } })}${field('m1.zStepUm', t('m1.ctl.zStep'), 'µm', { min: 0.01, cls: 'xs', help: { key: 'm1zstep', topic: 'zdepth' } })}${field('m1.focusPoints', t('m1.ctl.focus'), '', { step: 1, min: 0, cls: 'xs', help: { key: 'm1focus', topic: 'zdepth' } })}</div>
-    <div class="w2-row w2-row-s">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001, cls: 'xs' })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001, cls: 'xs' })}
-      <button type="button" class="btn btn-sm" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button></div>
+    <div class="w2-row w2-row-s m1-mpp">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001, cls: 'xs' })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001, cls: 'xs' })}</div>
+    <button type="button" class="btn btn-sm m1-mpp-reset" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button>
     <div class="w2-info" id="m1-mpp-note"></div>
     ${errBox('m1-err-ctl')}`;
   const lista = PASOS.map((id, i) => `<li><button type="button" class="m1-step" id="m1-st-${id}" data-set="m1.progress" data-value="${UMBRAL[i]}" data-num="1"><span class="n">${i + 1}</span><span class="l" title="${t(`m1.step.${id}.t`)}">${t(`m1.step.${id}.s`)}</span></button></li>`).join('');
   const sim = `<label class="w2-field banco-prog"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b> <span class="m1-now" id="m1-step-now"></span></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
     <ol class="m1-steps" aria-label="${t('m1.scan.title')}">${lista}</ol>
     <div class="m1-simrow">
-      <figure class="m1-figstep"><div id="m1-fig"></div><figcaption id="m1-fig-cap"></figcaption></figure>
-      <figure class="m1-gen"><canvas id="m1-gen" class="w2-canvas" width="360" height="360" role="img" aria-label="${t('m1.gen.aria')}"></canvas><figcaption id="m1-gen-cap"></figcaption></figure>
+      <div class="m1-figstep" id="m1-fig"></div>
+      <figure class="m1-gen"><canvas id="m1-gen" class="w2-canvas" data-fit width="360" height="360" role="img" aria-label="${t('m1.gen.aria')}"></canvas><figcaption id="m1-gen-cap"></figcaption></figure>
+      <p class="m1-figcap" id="m1-fig-cap" aria-live="polite"></p>
     </div>`;
   const live = cifras([{ id: 'm1-k-mpp', label: t('m1.k.mpp'), prov: 'sim' }, { id: 'm1-k-size', label: t('m1.k.size'), prov: 'exact' }, { id: 'm1-k-time', label: t('m1.k.time'), prov: 'sim' }], t('m1.k.note'));
   return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim, live });
@@ -94,8 +96,11 @@ function artHTML() {
   /* Un artefacto, una figura: cada tarjeta lleva su recorte (limpio o con el artefacto), el interruptor que lo activa, una frase y su medida */
   const tarjeta = k => `<article class="m1-art-card"><canvas id="m1-art-${k}" class="w2-canvas" width="216" height="144" role="img" aria-label="${t(`m1.art.aria.${k}`)}"></canvas>
     <div class="m1-art-b">${tog(`m1.${k}`, t(`m1.art.${k}`), '')}<p class="w2-sub">${t(`m1.art.${k}.s`)}</p><div class="m1-art-m" id="m1-art-${k}-out"></div></div></article>`;
-  const z = `<article class="m1-art-card m1-art-z"><canvas id="m1-z" class="w2-canvas" width="216" height="144" role="img" aria-label="${t('m1.z.aria')}"></canvas>
-    <div class="m1-art-b"><h4>${t('m1.z.title')} ${ayuda('m1depth', { topic: 'zdepth', label: t('m1.z.title') })}</h4><p class="w2-sub">${tr('m1.z.sub')}</p><div id="m1-z-out"></div></div></article>`;
+  const z = `<article class="m1-art-card m1-art-z"><canvas id="m1-z" class="w2-canvas" width="480" height="300" role="img" aria-label="${t('m1.z.aria')}"></canvas>
+    <div class="m1-art-b"><h4>${t('m1.z.title')} ${ayuda('m1depth', { topic: 'zdepth', label: t('m1.z.title') })}</h4><p class="w2-sub">${tr('m1.z.sub')}</p>
+      <label class="w2-field banco-prog m1-q"><span class="w2-fl"><span class="w2-gl">${t('m1.z.reliefCtl')} <b data-valfor="m1.relief"></b> µm</span></span><input type="range" min="2" max="12" step="0.5" data-slider="m1.relief" data-scale="1" aria-label="${t('m1.z.reliefCtl')}"></label>
+      <ul class="m1-z-leg"><li class="ok">${t('m1.z.leg.ok')}</li><li class="no">${t('m1.z.leg.no')}</li><li class="pl">${t('m1.z.leg.pl')}</li></ul>
+      <div id="m1-z-out"></div><button type="button" class="btn btn-sm" data-action="m1-goto-ctl">${t('m1.z.goto')}</button></div></article>`;
   return `<section class="w2-card w2-wide m1-art" id="m1-sec-art" aria-labelledby="m1-sec-art-h" data-apoyo="art">
     <header class="banco-h">${tituloApoyo('m1-sec-art', t('m1.art.title'), 'art')}${ayuda('m1art', { topic: 'art', label: t('m1.art.title') })}</header>
     <div class="m1-art-body"><p class="w2-sub">${t('m1.art.sub')}</p>
@@ -103,11 +108,21 @@ function artHTML() {
       <div class="w2-sub">${prov('image')} ${t('m1.prov.art')} ${prov('sim')} ${t('m1.prov.artSim')}</div></div></section>`;
 }
 
+/** Dibujo de una familia con su pie. Los campos salen de los valores por defecto de la familia. */
+function famFig(f, cap = '') {
+  const d = S.FAMILIA_DEFECTOS[f], nom = t(`m1.fam.${f}`);
+  return `${familiaSVG(f, d.frame, d.overlap, { aria: t('m1.famfig.aria', { fam: nom, w: nI(d.frame.w), h: nI(d.frame.h), pct: fmt.pct(d.overlap, 0) }) })}${cap ? `<figcaption>${cap}</figcaption>` : ''}`;
+}
+function liveFam() {
+  const el = document.getElementById('m1-famfig'); if (!el) return;
+  const k = `${m1().family}|${t('m1.famfig.capShort')}`; if (el.dataset.k !== k) { el.innerHTML = famFig(m1().family, t('m1.famfig.capShort')); el.dataset.k = k; }
+}
+
 /** Cuerpo del tema "Familias de escáner" del Apoyo: antes era una tabla en el Taller. Una ficha por familia, con la vigente marcada. */
 export function typesBody() {
   const fichas = FAMS.map(f => { const d = S.FAMILIA_DEFECTOS[f]; return `<section class="fam-ficha${f === m1().family ? ' hl' : ''}"><h4>${t(`m1.fam.${f}`)}${f === m1().family ? ` <span class="pill">${t('m1.types.current')}</span>` : ''}</h4><p class="w2-sub">${t(`m1.fam.${f}.desc`)}</p>
-    ${kv([[t('m1.types.frame'), `${d.frame.w} × ${d.frame.h}`], [t('m1.types.overlap'), fmt.pct(d.overlap, 0)], [t('m1.types.msField'), nI(d.msField)], [t('m1.types.lps'), nI(d.linesPerSecond)], [t('m1.types.color'), `${fmt.num(d.color.sat, 2)} / ${fmt.num(d.color.gamma, 2)}`]])}</section>`; }).join('');
-  return `<p class="w2-sub">${tr('m1.types.sub')}</p>${fichas}<div class="w2-warn">${t('m1.types.warn')}</div><div class="w2-sub">${prov('sim')} ${t('m1.prov.types')}</div>`;
+    <figure class="fam-fig">${famFig(f)}</figure>${kv([[t('m1.types.frame'), `${d.frame.w} × ${d.frame.h}`], [t('m1.types.overlap'), fmt.pct(d.overlap, 0)], [t('m1.types.msField'), nI(d.msField)], [t('m1.types.lps'), nI(d.linesPerSecond)], [t('m1.types.color'), `${fmt.num(d.color.sat, 2)} / ${fmt.num(d.color.gamma, 2)}`]])}</section>`; }).join('');
+  return `<p class="w2-sub">${tr('m1.types.sub')}</p><p class="w2-sub">${t('m1.famfig.cap')}</p>${fichas}<div class="w2-warn">${t('m1.types.warn')}</div><div class="w2-sub">${prov('sim')} ${t('m1.prov.types')}</div>`;
 }
 
 function failHTML() {
@@ -170,7 +185,7 @@ function liveScan(c, p) {
   PASOS.forEach((pid, k) => { const b = document.getElementById(`m1-st-${pid}`); if (b) { b.classList.toggle('cur', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); } });
   const a = m1().area, cv = document.getElementById('m1-gen');
   const r = dibujarGenerada(cv, { progress: prog, nx: c.nx, ny: c.ny, modo: c.modo, overlap: p.overlap, color: p.color, aspecto: a.w / a.h, fuente: baseCanvas, clave: `${state.modality}|${(a.w / a.h).toFixed(3)}` });
-  const txt = prog < UMBRAL[3] ? t('m1.gen.wait') : r.cp < 1 ? t('m1.gen.capt', { done: nI(Math.floor(r.cp * c.campos)), n: nI(c.campos) }) : r.sp < 1 ? t('m1.gen.stitch') : r.cc < 1 ? t('m1.gen.color') : t('m1.gen.done', { x: nI(c.imagenPx.x), y: nI(c.imagenPx.y) });
+  const txt = prog < UMBRAL[3] ? t('m1.gen.wait') : r.cp < 1 ? t('m1.gen.capt', { done: nI(Math.floor(r.cp * c.campos)), n: nI(c.campos) }) : r.sp < 1 ? t('m1.gen.stitch', { pct: fmt.pct(r.sp, 0) }) : r.cc < 1 ? t('m1.gen.color') : t('m1.gen.done', { x: nI(c.imagenPx.x), y: nI(c.imagenPx.y) });
   setText('m1-gen-cap', txt);
 }
 
@@ -181,7 +196,8 @@ function liveOut() {
   const mppNote = document.getElementById('m1-mpp-note');
   if (mppNote) { const n = t(perfil().mppSource === 'user' ? 'm1.ctl.mppUser' : 'm1.ctl.mppDefault', { obj: perfil().objective }); if (mppNote.textContent !== n) mppNote.textContent = n; }
   if (!o) { put('m1-out', `<div class="w2-err" role="status">${t('m1.out.none')}</div>`); return null; }
-  const p = perfil(), ex = o.exacto, si = o.simulado, mppT = `${nA(p.mpp.x)}${p.mpp.x === p.mpp.y ? '' : ' × ' + nA(p.mpp.y)} µm/px`;
+  /* El tamaño comprimido usa la razón medida en el recorte (PNG o JPEG con la calidad vigente); sin medida, la razón ilustrativa del motor */
+  const rm = razonMedida(m1().compression), p = perfil(), ex = o.exacto, si = o.simulado, bComp = rm ? Math.ceil(ex.bytesSinComprimir / rm) : si.bytesComprimidos, mppT = `${nA(p.mpp.x)}${p.mpp.x === p.mpp.y ? '' : ' × ' + nA(p.mpp.y)} µm/px`;
   const rows = [
     [t('m1.out.mpp'), pv(mppT, 'sim'), t(p.mppSource === 'user' ? 'm1.out.mppUser' : 'm1.out.mppDefault')],
     [t('m1.out.imagePx'), pv(`${nI(ex.imagenPx.x)} × ${nI(ex.imagenPx.y)} px`, 'exact'), `${fmt.num(ex.imagenPx.x * ex.imagenPx.y / 1e9, 2)} Gpx`],
@@ -191,33 +207,61 @@ function liveOut() {
     [t('m1.out.zdepth'), pv(`${fmt.num(ex.profundidadZUm, 2)} µm`, 'exact'), t('m1.out.zNote', { n: ex.planosZ })],
     [t('m1.out.raw'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t('m1.out.rawNote')],
     [t('m1.out.time'), pv(tiempoTxt(si.segundos), 'sim'), t('m1.out.timeNote')],
-    [t('m1.out.comp'), pv(bytesTxt(si.bytesComprimidos), 'sim'), t('m1.out.compNote', { r: fmt.num(si.razonCompresion, 0) })]
+    [t('m1.out.comp'), pv(bytesTxt(bComp), 'sim'), rm ? t('m1.out.compMeas', { r: fmt.num(rm, 1) }) : t('m1.out.compNote', { r: fmt.num(si.razonCompresion, 0) })]
   ];
   put('m1-out', table([t('m1.out.magnitude'), t('m1.out.value'), t('m1.out.detail')], rows, 'out'));
   return { o, c };
 }
 
-/** Dibuja el perfil de relieve del tejido y los planos Z (la profundidad que cubren frente al relieve) */
+/** Corte transversal del tejido: la superficie ondulada (relieve), los planos Z como franjas horizontales (su grosor es la profundidad de campo) y, sobre la
+ * superficie, en verde lo que cae dentro de un plano (nítido) y en carmesí lo que cae entre planos (desenfocado). Mismos números que el desenfoque del módulo. */
 function liveZ() {
   const cv = document.getElementById('m1-z'); if (!cv) return;
-  const p = perfil(), g = cv.getContext('2d'), W = cv.width, H = cv.height, D = SIM.RELIEVE_UM + 2, y = d => 10 + (H - 20) * (d / D);
-  g.clearRect(0, 0, W, H); g.strokeStyle = '#4C3A7A'; g.lineWidth = 2; g.beginPath();
-  for (let x = 0; x <= W; x += 4) { const d = 1 + (SIM.RELIEVE_UM / 2) * (0.5 + 0.5 * Math.sin(x / 38) * Math.cos(x / 97)); x ? g.lineTo(x, y(d)) : g.moveTo(x, y(d)); }
-  g.stroke();
-  const top = Math.max(0, 1 + SIM.RELIEVE_UM / 4 - (p.zPlanes - 1) * p.zStepUm / 2);
-  for (let i = 0; i < Math.min(p.zPlanes, 40); i++) { const d = top + i * p.zStepUm; g.fillStyle = 'rgba(15,118,110,.22)'; g.fillRect(0, y(d - SIM.DOF_UM / 2), W, Math.max(2, y(d + SIM.DOF_UM / 2) - y(d - SIM.DOF_UM / 2))); g.strokeStyle = '#0F766E'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y(d)); g.lineTo(W, y(d)); g.stroke(); }
-  g.fillStyle = '#334155'; g.font = '10px sans-serif'; g.fillText(t('m1.z.axis'), 6, H - 4);
-  const d = SIM.parametrosDesenfoque(p);
-  put('m1-z-out', kv([[t('m1.out.zdepth'), pv(`${fmt.num(S.profundidadZ(p.zPlanes, p.zStepUm), 2)} µm`, 'exact')], [t('m1.z.covered'), pv(`${fmt.num(d.cubiertoUm, 2)} µm`, 'exact')], [t('m1.z.relief'), pv(`${fmt.num(SIM.RELIEVE_UM, 1)} µm`, 'sim')], [t('m1.z.severity'), pv(fmt.pct(d.severidad, 0), 'sim')]]));
+  const p = perfil(), R = m1().relief, cb = SIM.cubrimiento(p, R), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const L = 56, Rm = 14, T = 14, B = 34, pw = W - L - Rm, ph = H - T - B, [z0, z1] = cb.ventana, Y = z => T + ph * (z - z0) / (z1 - z0);
+  const sup = x => R * Math.min(1, Math.max(0, 0.5 + 0.5 * (0.6 * Math.sin(x / 34) + 0.4 * Math.sin(x / 12 + 1))));
+  const dentro = z => cb.bandas.some(b => z >= b.lo && z <= b.hi);
+  g.clearRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(L, T, pw, ph); g.strokeStyle = '#CBD5E1'; g.lineWidth = 1; g.strokeRect(L + 0.5, T + 0.5, pw - 1, ph - 1);
+  // tejido: la masa bajo la superficie
+  g.fillStyle = '#FBE7EE'; g.beginPath(); g.moveTo(L, Y(z1)); for (let x = 0; x <= pw; x += 3) g.lineTo(L + x, Y(sup(x))); g.lineTo(L + pw, Y(z1)); g.closePath(); g.fill();
+  // planos Z: franjas con su profundidad de campo
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  if (cb.bandas.length <= 40) {
+    for (const b of cb.bandas) { g.fillStyle = 'rgba(15,118,110,.20)'; g.fillRect(L, Y(b.lo), pw, Math.max(2, Y(b.hi) - Y(b.lo))); g.strokeStyle = '#0F766E'; g.lineWidth = 1; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(L, Y((b.lo + b.hi) / 2)); g.lineTo(L + pw, Y((b.lo + b.hi) / 2)); g.stroke(); g.setLineDash([]); }
+  } else for (const u of cb.union) { g.fillStyle = 'rgba(15,118,110,.20)'; g.fillRect(L, Y(u.lo), pw, Math.max(2, Y(u.hi) - Y(u.lo))); }
+  g.restore();
+  // guías del relieve (0 y R)
+  g.strokeStyle = '#94A3B8'; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); for (const z of [0, R]) { g.moveTo(L, Y(z)); g.lineTo(L + pw, Y(z)); } g.stroke(); g.setLineDash([]);
+  // superficie: verde dentro de un plano, carmesí entre planos
+  g.lineWidth = 3.4; g.lineCap = 'round';
+  for (let x = 0; x < pw; x += 2) { const z = sup(x + 1); g.strokeStyle = dentro(z) ? '#0F766E' : '#BE123C'; g.beginPath(); g.moveTo(L + x, Y(sup(x))); g.lineTo(L + x + 2, Y(sup(x + 2))); g.stroke(); }
+  g.lineCap = 'butt';
+  // rótulos
+  g.font = '11px Inter, system-ui, sans-serif'; g.fillStyle = '#475569'; g.textBaseline = 'middle'; g.textAlign = 'right';
+  g.fillText('0', L - 6, Y(0)); g.fillText(`${fmt.num(R, 1)} µm`, L - 6, Y(R));
+  g.save(); g.translate(12, T + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(t('m1.z.axisY'), 0, 0); g.restore();
+  g.textAlign = 'center'; g.fillText(t('m1.z.axisX'), L + pw / 2, H - 10);
+  const vis = cb.bandas.filter(b => b.hi >= 0 && b.lo <= R);
+  if (cb.bandas.length <= 8) { g.textAlign = 'right'; g.fillStyle = '#0F766E'; for (const b of cb.bandas) g.fillText(`Z${b.i + 1}`, L + pw - 5, Y(b.hi) - 7); }
+  if (vis.length >= 2 && p.zStepUm > 0.3) {   // separación entre los dos primeros planos visibles
+    const a = (vis[0].lo + vis[0].hi) / 2, b = (vis[1].lo + vis[1].hi) / 2, x = L + 46;
+    g.strokeStyle = '#4C3A7A'; g.fillStyle = '#4C3A7A'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, Y(a)); g.lineTo(x, Y(b)); g.moveTo(x - 4, Y(a)); g.lineTo(x + 4, Y(a)); g.moveTo(x - 4, Y(b)); g.lineTo(x + 4, Y(b)); g.stroke();
+    g.textAlign = 'left'; g.fillText(t('m1.z.sep', { s: fmt.num(p.zStepUm, 2) }), x + 7, Y((a + b) / 2));
+  }
+  const d = SIM.parametrosDesenfoque(p, R);
+  put('m1-z-out', kv([[t('m1.z.span'), pv(`${fmt.num(S.profundidadZ(p.zPlanes, p.zStepUm), 2)} µm`, 'exact')], [t('m1.z.dof'), pv(`${fmt.num(SIM.DOF_UM, 1)} µm`, 'sim')], [t('m1.z.uncov'), pv(fmt.pct(d.severidad, 0), 'sim')]])
+    + `<p class="w2-sub m1-z-note">${t(d.severidad > 0 ? 'm1.z.gapNote' : 'm1.z.okNote')}</p>`);
 }
 
 function liveArt() {
   if (!document.getElementById('m1-art-seams')) return;
-  const p = perfil(), W = 216, rej = SIM.rejillaVista(p, W, 4, 3), src = recorte(rej.W, rej.H);
+  const p = perfil(), W = 216, rej = SIM.rejillaVista(p, W, 4, 3), src = recorte(rej.W, rej.H), R = m1().relief;
   for (const k of ARTEFACTOS) {
     const cv = document.getElementById(`m1-art-${k}`); if (!cv) continue;
     const on = !!m1()[k], banderas = { seams: false, banding: false, strips: false, cast: false, [k]: on };
-    const res = SIM.procesarArtefactos(src, p, banderas, rej);
+    /* Si los planos ya cubren todo el relieve, el interruptor no tendría nada que mostrar: se enseña qué pasaría con un solo plano y se dice */
+    const hip = k === 'strips' && on && SIM.parametrosDesenfoque(p, R).radio < 1, pp = hip ? { ...p, zPlanes: 1 } : p;
+    const res = SIM.procesarArtefactos(src, pp, banderas, rej, SIM.SEMILLA, R);
     if (cv.width !== res.width || cv.height !== res.height) { cv.width = res.width; cv.height = res.height; }
     pintar(`m1-art-${k}`, res);
     const g = cv.getContext('2d'); g.lineWidth = 1; g.strokeStyle = 'rgba(15,118,110,.5)';
@@ -227,7 +271,7 @@ function liveArt() {
     if (on) {
       if (k === 'strips') {
         const buena = rej.rects.findIndex((_, i) => !res.afectados.includes(i)), mala = res.afectados[0];
-        out = `${pv(`${nI(res.afectados.length)} / ${nI(rej.rects.length)}`, 'sim')} ${t('m1.art.oof')}`;
+        out = `${hip ? `<span class="w2-sub">${t('m1.art.oofHypo')}</span><br>` : ''}${pv(`${nI(res.afectados.length)} / ${nI(rej.rects.length)}`, 'sim')} ${t('m1.art.oof')}`;
         if (mala !== undefined && buena >= 0) out += `<br>${t('m1.art.lap')}: ${pv(`${nI(SIM.varianzaLaplaciano(res, rej.rects[buena]))} → ${nI(SIM.varianzaLaplaciano(res, rej.rects[mala]))}`, 'image')}`;
         else out += `<br>${t('m1.art.oofNone')}`;
       } else if (k === 'cast') { const a = SIM.mediaRGB(src), b = SIM.mediaRGB(res); out = `${t('m1.art.castVal')}: ${pv(`Δ RGB = ${nI(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))}`, 'image')}`; }
@@ -284,13 +328,15 @@ function liveCifras() {
   codigoActualiza('m1-sec-code', 'py', { code: codeSnippet() });
 }
 
+enMedida(() => { if (document.getElementById('m1-out')) liveOut(); });
+
 export function workLive() {
   liveSample();
   liveCifras();
   const r = liveOut();
   if (r) { const p = perfil(); liveScan({ ...r.c, perfilW: p.frame.w, perfilH: p.frame.h }, p); }
   compresionLive(recorte(CROP.w, CROP.h), r ? r.o : null);
-  liveArt(); liveZ(); liveFail();
+  liveFam(); liveArt(); liveZ(); liveFail();
 }
 
 export function workAfterRender() {
