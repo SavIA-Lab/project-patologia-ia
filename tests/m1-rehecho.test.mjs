@@ -440,6 +440,7 @@ test('16 · Cómo escanea: el simulador queda fijo y entero en el área útil (t
     const wk = document.getElementById('work2d'), b = document.getElementById('m1-sec-scan'), S = b.querySelector('.banco-simwrap'), c = b.querySelector(sel);
     // desde el inicio del banco, desplaza solo lo necesario para ver el control entero (como haría una persona)
     wk.scrollTop = b.offsetTop - 8;
+    { const W0 = wk.getBoundingClientRect(), p0 = parseFloat(getComputedStyle(wk).paddingTop) || 0, d0 = S.getBoundingClientRect().top - (W0.top + p0); if (d0 > 0) wk.scrollTop += d0; }
     const ir = () => { const W = wk.getBoundingClientRect(), r = c.getBoundingClientRect(), pt = parseFloat(getComputedStyle(wk).paddingTop) || 0; if (r.bottom > W.bottom - 8) wk.scrollTop += r.bottom - (W.bottom - 8); else if (r.top < W.top + pt) wk.scrollTop -= W.top + pt - r.top; };
     ir(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { ir(); requestAnimationFrame(() => requestAnimationFrame(() => {
       const W = wk.getBoundingClientRect(), R = S.getBoundingClientRect(), C = c.getBoundingClientRect(), pt = parseFloat(getComputedStyle(wk).paddingTop) || 0;
