@@ -82,17 +82,21 @@ function figCapture(l, cfg) {
     <rect x="120" y="132" width="9" height="8" fill="${A}" fill-opacity=".5"/>${tx(133, 140, t('m1.fig.overlap', { pct: fmt.pct(ov, 0) }))}
     ${tx(X0, 140, linea ? t('m1.fig.strips') : t('m1.fig.fields'))}`;
 }
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mezcla = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; };
 function figStitch(l, cfg) {
-  const ov = cfg.overlap, w = 192 / (2 - ov), x2 = 24 + w * (1 - ov);
-  const seam = clamp(1 - l, 0, 1);
+  /* Arriba, dos campos vecinos con su zona de solapamiento. Abajo, el resultado de unirlos: al inicio la mitad derecha queda desnivelada y de otro brillo
+   * (costura visible); a medida que avanza el paso se alinea, se iguala y la línea roja desaparece. */
+  const ov = cfg.overlap, w = 192 / (2 - ov), x2 = 24 + w * (1 - ov), k = clamp(l, 0, 1), off = (1 - k) * 8;
   return `<rect x="24" y="14" width="${w.toFixed(1)}" height="48" rx="3" fill="${Et}" stroke="${T}" stroke-width="1.6"/>
     <rect x="${x2.toFixed(1)}" y="24" width="${w.toFixed(1)}" height="48" rx="3" fill="${Ht}" fill-opacity=".85" stroke="${H}" stroke-width="1.6"/>
     <rect x="${x2.toFixed(1)}" y="24" width="${(w * ov).toFixed(1)}" height="38" fill="${A}" fill-opacity=".4"/>
-    <path d="M120 78 v14 m-5 -5 l5 5 l5 -5" fill="none" stroke="${Gs}" stroke-width="2"/>
-    <rect x="24" y="98" width="192" height="30" rx="3" fill="${Et}" stroke="${Gs}"/>
-    <rect x="${(24 + 192 / 2).toFixed(1)}" y="98" width="96" height="30" fill="${Ht}" fill-opacity=".7"/>
-    <path d="M${x2.toFixed(1)} 98 V128" stroke="${C}" stroke-width="2" stroke-dasharray="3 2" opacity="${seam.toFixed(2)}"/>
-    ${tx(24, 143, t('m1.fig.stitchSeam'))}${tx(134, 90, t('m1.fig.overlap', { pct: fmt.pct(ov, 0) }))}`;
+    <path d="M40 76 v14 m-5 -5 l5 5 l5 -5" fill="none" stroke="${Gs}" stroke-width="2"/>
+    <rect x="24" y="98" width="96" height="30" fill="${Et}" stroke="${Gs}"/>
+    <rect x="120" y="${(98 + off).toFixed(1)}" width="96" height="30" fill="${mezcla(Ht, Et, k)}" stroke="${Gs}"/>
+    <path d="M120 ${(96 + off * 0).toFixed(1)} V${(130 + off).toFixed(1)}" stroke="${C}" stroke-width="2.4" stroke-dasharray="3 2" opacity="${(1 - k).toFixed(2)}"/>
+    ${tx(134, 80, t('m1.fig.overlap', { pct: fmt.pct(ov, 0) }))}${tx(24, 144, t('m1.fig.stitchSeam'))}
+    <text x="216" y="93" font-size="10" font-weight="700" text-anchor="end" fill="${k >= 1 ? T : C}">${esc(t('m1.fig.stitchPct', { pct: fmt.pct(k, 0) }))}</text>`;
 }
 const REF = [[201, 91, 130], [76, 58, 122], [236, 190, 206], [170, 140, 210], [240, 240, 244], [15, 118, 110]];
 function figColor(l, cfg) {
@@ -140,20 +144,30 @@ export function dibujarGenerada(cv, cfg) {
   const ov = cfg.overlap, tw = W / (1 + (dnx - 1) * (1 - ov)), th = linea ? Hh : Hh / (1 + (dny - 1) * (1 - ov)), sx = tw * (1 - ov), sy = th * (1 - ov);
   const hecho = Math.floor(cp * total);
   if (hecho > 0) {
+    /* Capa con costuras: cada campo con viñeteo, un desnivel de brillo propio y su borde. Capa corregida: los mismos campos unidos sin esos defectos.
+     * Durante la costura (sp de 0 a 1) la capa corregida avanza de izquierda a derecha, así se ve qué se corrige y qué falta. */
     const cap = lienzo('capa|' + W + 'x' + Hh, W, Hh), cg = cap.getContext('2d'); cg.globalCompositeOperation = 'source-over'; cg.clearRect(0, 0, W, Hh);
     if (!vig || vig.width !== Math.round(tw) || vig.height !== Math.round(th)) vig = vigneta(tw, th);
-    const rng = mulberry32(7);
+    const rng = mulberry32(7), pos = [];
     for (let i = 0; i < hecho; i++) {
-      const { r, c } = orden(i, dnx), x = Math.min(W - tw, c * sx), y = Math.min(Hh - th, r * sy), d = (rng() - 0.5) * 0.14;
+      const { r, c } = orden(i, dnx), x = Math.min(W - tw, c * sx), y = Math.min(Hh - th, r * sy), d = (rng() - 0.5) * 0.3;
+      pos.push([x, y]);
       cg.drawImage(crudo, x, y, tw, th, x, y, tw, th);
-      cg.globalAlpha = 1 - sp; cg.drawImage(vig, x, y, tw, th);
-      cg.fillStyle = d > 0 ? `rgba(255,255,255,${d})` : `rgba(15,23,42,${-d})`; cg.fillRect(x, y, tw, th); cg.globalAlpha = 1;
+      cg.drawImage(vig, x, y, tw, th);
+      cg.fillStyle = d > 0 ? `rgba(255,255,255,${d})` : `rgba(15,23,42,${-d})`; cg.fillRect(x, y, tw, th);
+      cg.strokeStyle = 'rgba(190,18,60,.55)'; cg.lineWidth = 1; cg.strokeRect(x + 0.5, y + 0.5, tw - 1, th - 1);
+    }
+    if (sp > 0) {
+      cg.save(); cg.beginPath(); cg.rect(0, 0, W * sp, Hh); cg.clip();
+      for (const [x, y] of pos) cg.drawImage(crudo, x, y, tw, th, x, y, tw, th);
+      cg.restore();
     }
     cg.globalCompositeOperation = 'source-atop'; cg.fillStyle = 'rgba(148,163,184,.26)'; cg.globalAlpha = 1 - cc; cg.fillRect(0, 0, W, Hh); cg.globalAlpha = 1;
     g.drawImage(cap, 0, 0);
     if (cc > 0) { g.globalAlpha = cc; g.drawImage(final, 0, 0); g.globalAlpha = 1; }
+    if (sp > 0 && sp < 1) { const bx = Math.round(W * sp) + 0.5; g.strokeStyle = T; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, 0); g.lineTo(bx, Hh); g.stroke(); }
     // serpentina recorrida
-    g.strokeStyle = T; g.lineWidth = 1.6; g.globalAlpha = 0.85 * (1 - sp * 0.9); g.beginPath();
+    g.strokeStyle = T; g.lineWidth = 1.6; g.globalAlpha = 0.85 * (1 - sp); g.beginPath();
     for (let i = 0; i <= Math.min(hecho, total - 1); i++) { const { r, c } = orden(i, dnx), x = Math.min(W - tw, c * sx) + tw / 2, y = Math.min(Hh - th, r * sy) + th / 2; i ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke(); g.globalAlpha = 1;
   }

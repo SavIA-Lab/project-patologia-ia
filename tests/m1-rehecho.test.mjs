@@ -133,7 +133,8 @@ test('4 · compresión: con pérdida el recorte cambia (píxeles distintos) y el
     assert.ok(diff(a.jpg, b.jpg) > 200, `${lang}: cambiar la calidad no cambia el recorte`);
     assert.ok(diff(a.orig, b.jpg) < diff(a.orig, a.jpg), `${lang}: más calidad debe acercarse al original`);
     assert.notEqual(a.jpgI, b.jpgI, `${lang}: el tamaño no cambia con la calidad`);
-    assert.equal(diff(a.png, b.png), 0, `${lang}: la calidad no debe afectar al PNG`);
+    assert.equal(diff(b.orig, b.png), 0, `${lang}: el PNG debe seguir idéntico al original tras cambiar la calidad`);
+    assert.ok(diff(a.png, b.png) < 40, `${lang}: la calidad no debe afectar al PNG (${diff(a.png, b.png)} píxeles; hasta 40 por redondeo del lienzo)`);
     // el recorte elegido se marca en su panel
     await setState(page, 'm1.compression', 'lossy'); await settle(page, 200);
     assert.equal(await page.$eval('#m1-cp-jpg', e => e.classList.contains('on')), true);
@@ -344,25 +345,173 @@ const anchas = page => page.evaluate(() => {
   return out;
 });
 
-test('11a · portada de M0: qué es, qué harás, cómo se usa, recorrido y aviso, antes del diagrama, con el botón que abre M1', async () => {
-  for (const [w, h] of [[1440, 900], [768, 1024]]) for (const lang of LANGS) {
+/* ---------------------------------------------------------------- 12 a 15. Ajustes de la revisión del 2026-12-12 (v2.0b2.1) */
+const pct = txt => { const m = /(\d+)\s*%/.exec(txt); return m ? +m[1] : null; };
+const sinCubrir = txt => { const m = /(\d+)\s*%\s*(?:simulad[oa]|simulated)/i.exec(txt); return m ? +m[1] : null; };
+
+test('12 · costura: entre el 80 % y el 92 % la barrida cambia la imagen, la figura y el porcentaje; la misma posición da la misma imagen', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 2);
+    const leer = async p => { await setState(page, 'm1.progress', p); await settle(page, 400); return { px: await pix(page, '#m1-gen'), cap: await textOf(page, '#m1-gen-cap'), fig: await page.$eval('#m1-fig', e => e.innerHTML), figTxt: await page.$eval('#m1-fig', e => e.textContent) }; };
+    const a = await leer(0.81), b = await leer(0.86), c = await leer(0.91), z = await leer(0.86);
+    assert.ok(diff(a.px, b.px) > 300 && diff(b.px, c.px) > 300, `${lang}: la imagen no cambia al avanzar la costura (${diff(a.px, b.px)} y ${diff(b.px, c.px)} píxeles)`);
+    assert.ok(pct(a.cap) < pct(b.cap) && pct(b.cap) < pct(c.cap), `${lang}: el porcentaje de costura no sube (${a.cap} / ${b.cap} / ${c.cap})`);
+    assert.ok(a.fig !== b.fig && b.fig !== c.fig, `${lang}: la figura del paso no cambia con la costura`);
+    assert.ok(a.figTxt.includes(`${pct(a.cap)}`) && c.figTxt.includes(`${pct(c.cap)}`), `${lang}: la figura no muestra el mismo porcentaje que el pie`);
+    // control negativo: la misma posición no cambia la imagen (salvo redondeo del lienzo) ni el texto
+    assert.ok(diff(b.px, z.px) < 40, `control negativo: la misma posición dio otra imagen (${diff(b.px, z.px)} píxeles)`); assert.equal(b.cap, z.cap); assert.equal(b.fig, z.fig);
+    noErrors(log, `costura ${lang}`); await page.close();
+  }
+});
+
+test('13 · compresión: la barra de calidad mueve el recorte, la lupa, la curva, las cifras de la lámina y la tabla de Salidas; sin pérdida no las mueve; los lienzos son opacos y no están pixelados', async () => {
+  for (const [w, h] of [[1440, 900], [2560, 1440]]) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
+    await goStage(page, 2); await setState(page, 'm1.compression', 'lossy');
+    const leer = async q => { await setState(page, 'm1.jpegQ', q); await settle(page, 250); await page.waitForFunction(() => document.getElementById('m1-sec-comp').dataset.ready, { timeout: 20000 }); await settle(page, 200);
+      return { jpg: await pix(page, '#m1-cp-jpg-c'), curva: await pix(page, '#m1-cp-curve'), cifJ: await textOf(page, '#m1c-k-jpg'), cifP: await textOf(page, '#m1c-k-png'), out: await textOf(page, '#m1-out') }; };
+    const a = await leer(20), b = await leer(90), z = await leer(20);
+    assert.ok(diff(a.jpg, b.jpg) > 200, `${w}/${lang}: el recorte JPEG no cambia con la calidad`);
+    assert.ok(diff(a.curva, b.curva) > 20, `${w}/${lang}: la curva de tamaño/calidad no mueve su marcador`);
+    assert.notEqual(a.cifJ, b.cifJ, `${w}/${lang}: la cifra de la lámina con pérdida no cambia con la calidad`); assert.equal(a.cifP, b.cifP, `${w}/${lang}: la cifra sin pérdida no debe depender de la calidad`);
+    assert.notEqual(a.out, b.out, `${w}/${lang}: la tabla de Salidas no cambia con la calidad con pérdida`);
+    // control negativo: la misma calidad da la misma lectura; sin compresión o sin pérdida la calidad no mueve las Salidas
+    assert.equal(a.cifJ, z.cifJ); assert.equal(a.out, z.out); assert.ok(diff(a.jpg, z.jpg) < 40);
+    for (const kind of ['none', 'lossless']) { await setState(page, 'm1.compression', kind); const u = await leer(20), v = await leer(90); assert.equal(u.out, v.out, `${w}/${lang}: con "${kind}" la calidad no debe mover las Salidas`); }
+    // lienzos: opacos, nítidos (sin pixelado ni ampliación del lienzo) y con la nota de la lupa
+    const c = await page.evaluate(() => ['orig', 'png', 'jpg'].map(k => { const cv = document.getElementById(`m1-cp-${k}-c`), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let opaco = true; for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) { opaco = false; break; } const r = cv.getBoundingClientRect(); return { k, opaco, ren: getComputedStyle(cv).imageRendering, ampl: r.width / cv.width }; }));
+    for (const x of c) { assert.ok(x.opaco, `${w}/${lang}: el lienzo ${x.k} tiene píxeles translúcidos`); assert.notEqual(x.ren, 'pixelated', `${w}/${lang}: el lienzo ${x.k} está pixelado`); assert.ok(x.ampl <= 1.01, `${w}/${lang}: el lienzo ${x.k} se amplía ${x.ampl.toFixed(2)}×`); }
+    assert.ok(await page.$('#m1-sec-comp .m1-lupa-note'), `${w}/${lang}: falta la nota de la lupa`); assert.equal(await page.$eval('#m1-cp-pngnote', e => e.hidden), true, `${w}/${lang}: la nota del PNG no debe verse si el PNG es idéntico`);
+    // control negativo: un lienzo con un píxel translúcido se señalaría como no opaco
+    assert.equal([0, 0, 0, 254].every((v, i) => i < 3 || v === 255), false);
+    noErrors(log, `compresión ${w} ${lang}`); await page.close();
+  }
+});
+
+test('13b · compresión: si el navegador altera ±1 los píxeles al leer un lienzo, el PNG parece distinto y la pantalla lo explica; en un navegador fiel la nota no aparece', async () => {
+  for (const lang of LANGS) {
+    const leerNota = async ruido => {
+      const { page, log } = await openPage(browser, srv.url, { lang });
+      if (ruido) {
+        await page.evaluateOnNewDocument(() => { const o = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (...a) { const d = o.apply(this, a); for (let i = 0; i < d.data.length; i += 61) d.data[i] = d.data[i] > 127 ? d.data[i] - 1 : d.data[i] + 1; return d; }; });
+        await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__pdia && window.__pdia.ready, { timeout: 30000 });
+      }
+      await goStage(page, 2); await setState(page, 'm1.jpegQ', 40); await settle(page, 250);
+      await page.waitForFunction(() => document.getElementById('m1-sec-comp').dataset.ready, { timeout: 20000 }); await settle(page, 250);
+      const r = { oculta: await page.$eval('#m1-cp-pngnote', e => e.hidden), texto: await page.$eval('#m1-cp-pngnote', e => e.textContent.trim()), png: await textOf(page, '#m1-cp-png-i') };
+      noErrors(log, `ruido ${ruido} ${lang}`); await page.close(); return r;
+    };
+    const fiel = await leerNota(false), ruidoso = await leerNota(true);
+    assert.equal(fiel.oculta, true, `${lang}: en un navegador fiel la nota del PNG no debe verse`);
+    assert.equal(ruidoso.oculta, false, `${lang}: con ruido en el lienzo el PNG debe mostrar píxeles distintos y la nota`);
+    assert.notEqual(ruidoso.texto, fiel.texto, `${lang}: la nota con ruido debe explicar la causa y no repetir la del color`);
+    assert.ok(/±1/.test(ruidoso.texto), `${lang}: la nota no dice de cuánto es la alteración`);
+    assert.notEqual(ruidoso.png, fiel.png, `${lang}: el ruido debe cambiar lo que se mide en el PNG`);
+  }
+});
+
+test('14 · planos Z: el corte transversal cambia con los planos, la separación y el relieve; con planos que cubren todo, "fuera de foco" muestra qué pasaría con un plano', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 2);
+    const z = async (k, v) => { if (k) await setState(page, k, v); await settle(page, 250); return { px: await pix(page, '#m1-z'), out: await textOf(page, '#m1-z-out') }; };
+    await setState(page, 'm1.relief', 4); await setState(page, 'm1.zStepUm', 1);
+    const uno = await z('m1.zPlanes', 1), seis = await z('m1.zPlanes', 6);
+    assert.ok(diff(uno.px, seis.px) > 2000, `${lang}: el corte no cambia al pasar de 1 a 6 planos (${diff(uno.px, seis.px)} píxeles)`);
+    assert.equal(sinCubrir(uno.out), 75, `${lang}: con 1 plano debe quedar 75 % sin cubrir (${uno.out})`); assert.equal(sinCubrir(seis.out), 0, `${lang}: con 6 planos debe quedar 0 % sin cubrir (${seis.out})`);
+    const hondo = await z('m1.relief', 12); assert.ok(diff(seis.px, hondo.px) > 2000 && sinCubrir(hondo.out) > 0, `${lang}: subir el relieve no destapa la parte sin cubrir (${hondo.out})`);
+    // hueco entre planos: 2 planos a 4 µm dejan el 75 % sin cubrir aunque el rango sea de 4 µm
+    await setState(page, 'm1.relief', 4); await setState(page, 'm1.zStepUm', 4); const hueco = await z('m1.zPlanes', 2); assert.equal(sinCubrir(hueco.out), 75, `${lang}: dos planos a 4 µm deben dejar 75 % sin cubrir (${hueco.out})`);
+    // fuera de foco: con los planos cubriendo el relieve se enseña la vista de 1 plano y se avisa; con 1 plano no hay aviso; apagado no muestra nada
+    await setState(page, 'm1.zStepUm', 1); await setState(page, 'm1.zPlanes', 6); await setState(page, 'm1.strips', true); await settle(page, 300);
+    const out = async () => textOf(page, '#m1-art-strips-out');
+    const cubierto = await out(), px6 = await pix(page, '#m1-art-strips');
+    assert.ok(/[1-9]\d*\s*\/\s*\d+/.test(cubierto) && cubierto.length > 80, `${lang}: con planos que cubren el relieve, "fuera de foco" no muestra nada (${cubierto})`);
+    await setState(page, 'm1.zPlanes', 1); await settle(page, 300); const un = await out();
+    assert.ok(un.length < cubierto.length, `${lang}: con 1 plano no debe aparecer el aviso de la vista hipotética`);
+    await setState(page, 'm1.strips', false); await settle(page, 300); const sinTog = await pix(page, '#m1-art-strips');
+    assert.ok(diff(px6, sinTog) > 100, `${lang}: apagar "fuera de foco" no devuelve el recorte original`);
+    // control negativo: ningún control de Z se repite (planos, separación, relieve: uno cada uno)
+    for (const id of ['f-m1-zPlanes', 'f-m1-zStepUm']) assert.equal((await page.$$(`#${id}`)).length, 1, `${lang}: el control ${id} debe aparecer una sola vez`);
+    assert.equal((await page.$$('#work2d [data-slider="m1.relief"]')).length, 1, `${lang}: el control de relieve debe aparecer una sola vez`);
+    // el botón de la tarjeta lleva a los controles del escáner
+    await page.$eval('#m1-z', e => e.scrollIntoView({ block: 'center' })); await settle(page, 150); await clickLibre(page, '[data-action="m1-goto-ctl"]'); await settle(page, 300);
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'f-m1-zPlanes', `${lang}: el botón no lleva al control de planos Z`);
+    noErrors(log, `planos Z ${lang}`); await page.close();
+  }
+});
+
+test('15 · familias: cada familia tiene su dibujo junto al selector y en el Apoyo, con nombre accesible, en ES y EN, sin imágenes externas', async () => {
+  const FAM = ['high-volume', 'benchtop', 'low-cost', 'motorized'];
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 2); const vistos = [], aria = new Set();
+    for (const f of FAM) {
+      await setState(page, 'm1.family', f); await settle(page, 300);
+      const r = await page.evaluate(() => { const e = document.querySelector('#m1-famfig svg'); return e ? { fam: e.dataset.fam, html: e.outerHTML, aria: e.getAttribute('aria-label') } : null; });
+      assert.ok(r && r.fam === f, `${lang}: el dibujo junto al selector no corresponde a ${f}`); vistos.push(r.html); aria.add(r.aria);
+      assert.ok(/\d+\s*×\s*\d+/.test(r.aria) && /\d+\s*%/.test(r.aria), `${lang}: el nombre accesible no dice el tamaño del campo y el solapamiento (${r.aria})`);
+    }
+    assert.equal(new Set(vistos).size, 4, `${lang}: los dibujos no son distintos`); assert.equal(aria.size, 4);
+    // en el Apoyo, tema de familias: una ficha con dibujo por familia
+    await page.evaluate(() => document.querySelector('#work2d .help[data-help="m1fam"]').click()); await settle(page, 200);
+    await page.$eval('#help-pop [data-apoyo-open]', b => b.click()); await settle(page, 400);
+    const ap = await page.evaluate(() => [...document.querySelectorAll('#apoyo-body .fam-ficha svg')].map(e => e.dataset.fam));
+    assert.deepEqual(ap, FAM, `${lang}: el Apoyo no muestra un dibujo por familia, en orden`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#work2d image, #apoyo-body image, #work2d img, #apoyo-body img').length), 0, `${lang}: no debe haber imágenes externas`);
+    // control negativo: el dibujo de la familia vigente cambia al cambiar de familia
+    await setState(page, 'm1.family', 'benchtop'); await settle(page, 300); const antes = await page.$eval('#m1-famfig svg', e => e.dataset.fam); await setState(page, 'm1.family', 'motorized'); await settle(page, 300);
+    assert.notEqual(antes, await page.$eval('#m1-famfig svg', e => e.dataset.fam));
+    noErrors(log, `familias ${lang}`); await page.close();
+  }
+});
+
+test('11a · portada de M0: título y dos líneas, botón grande junto al título, recorrido en una fila con M1 y M2 activos y el resto apagado, aviso fino, uso plegado, todo antes del diagrama y sin desplazar a 1360×600', async () => {
+  for (const [w, h] of [[1440, 900], [1360, 600], [768, 1024]]) for (const lang of LANGS) {
     const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
     await goStage(page, 1); await settle(page, 400);
     const p = await page.evaluate(() => {
-      const q = s => { const e = document.querySelector(s); return e ? { top: e.getBoundingClientRect().top + scrollY, bottom: e.getBoundingClientRect().bottom + scrollY, h: e.getBoundingClientRect().height, text: e.textContent.trim() } : null; };
-      return { cover: q('#m0-sec-cover'), what: q('.m0c-what p'), can: document.querySelectorAll('.m0c-ticks li').length, cards: document.querySelectorAll('.m0c-cards .m0c-card svg').length, stops: document.querySelectorAll('.m0c-stop').length, mins: [...document.querySelectorAll('.m0c-stop')].filter(s => /\d/.test(s.textContent.replace(/M\d/g, ''))).length, note: q('.m0c-note'), pipe: q('#m0-sec-pipeline'), go: !!document.querySelector('.m0c-go[data-jump="scanner"]'), about: !!document.querySelector('.m0c-note [data-action="m0-about"]'), tag: !!document.querySelector('.m0c-note .sim-tag') };
+      const q = s => { const e = document.querySelector(s); return e ? { top: e.getBoundingClientRect().top + scrollY, bottom: e.getBoundingClientRect().bottom + scrollY, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, text: e.textContent.trim() } : null; };
+      const wk = document.getElementById('work2d').getBoundingClientRect(), r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height, width: b.width }; };
+      const stops = [...document.querySelectorAll('.m0c-stop')].map(e => e.getBoundingClientRect().top);
+      const lh = parseFloat(getComputedStyle(document.querySelector('.m0c-what p')).lineHeight);
+      const sum = document.querySelector('.m0c-use > summary');
+      return { cover: q('#m0-sec-cover'), what: q('.m0c-what p'), lines: Math.round(document.querySelector('.m0c-what p').getBoundingClientRect().height / lh), can: document.querySelectorAll('.m0c-ticks li').length, cards: document.querySelectorAll('.m0c-cards .m0c-card svg').length,
+        stops: stops.length, minsOk: [...document.querySelectorAll('.m0c-stop')].every(s => /\d+\s*min/.test(s.textContent)), soon: document.querySelectorAll('.m0c-soon-b').length, prov: /provisional|provisional/i.test(document.querySelector('.m0c-route').textContent), conM0: !!document.querySelector('.m0c-route [data-jump="field-map"], .m0c-route .m0c-here'),
+        fila: Math.max(...stops) - Math.min(...stops), soonTop: r('.m0c-soon').top - Math.min(...stops), note: q('.m0c-note'), pipe: q('#m0-sec-pipeline'), go: r('.m0c-go'), goBtn: !!document.querySelector('.m0c-go[data-jump="scanner"]'), title: r('.m0c-h'),
+        about: !!document.querySelector('.m0c-note [data-action="m0-about"]'), tag: !!document.querySelector('.m0c-note .sim-tag'), routeBottom: r('.m0c-route').bottom, noteBottom: r('.m0c-note').bottom, noteH: r('.m0c-note').height, wkBottom: wk.bottom, wkTop: wk.top,
+        abierto: document.querySelector('.m0c-use').open, sumH: sum.getBoundingClientRect().height, cardsVis: r('.m0c-cards').height };
     });
     assert.ok(p.cover && p.what.text.length > 30, `${w}/${lang}: falta la portada`);
+    assert.ok(p.lines <= 3, `${w}/${lang}: el texto de presentación ocupa ${p.lines} líneas`);
     assert.equal(p.can, 3, `${w}/${lang}: deben ser tres acciones`); assert.equal(p.cards, 3, `${w}/${lang}: deben ser tres tarjetas con icono`);
-    assert.ok(p.stops >= 3 && p.mins >= 2, `${w}/${lang}: el recorrido no muestra los tiempos`);
-    assert.ok(p.go && p.about && p.tag && p.note.text.length > 40, `${w}/${lang}: falta el aviso, el enlace a Acerca de o el botón`);
+    assert.equal(p.stops, 2, `${w}/${lang}: el recorrido activo debe tener M1 y M2`); assert.ok(p.minsOk, `${w}/${lang}: M1 y M2 deben mostrar sus minutos`);
+    assert.ok(p.soon >= 3, `${w}/${lang}: faltan los módulos "en camino"`); assert.ok(!p.prov, `${w}/${lang}: no debe decir "provisional" en el recorrido`); assert.ok(!p.conM0, `${w}/${lang}: el recorrido no debe repetir M0`);
+    assert.ok(p.goBtn && p.about && p.tag && p.note.text.length > 40, `${w}/${lang}: falta el aviso, el enlace a Acerca de o el botón`);
     assert.ok(p.cover.bottom <= p.pipe.top + 1, `${w}/${lang}: la portada debe ir antes del diagrama`);
+    assert.ok(p.go.height >= 44, `${w}/${lang}: el botón principal mide ${Math.round(p.go.height)} px de alto y debe ser grande`);
+    assert.equal(p.abierto, false, `${w}/${lang}: "Cómo usar el curso" debe empezar plegado`); assert.ok(p.sumH <= 34, `${w}/${lang}: el resumen plegado ocupa ${Math.round(p.sumH)} px`);
+    if (w >= 1360) {
+      assert.ok(p.fila <= 2 && Math.abs(p.soonTop) <= 12, `${w}/${lang}: el recorrido no está en una sola fila (dif. ${p.fila} / ${Math.round(p.soonTop)} px)`);
+      assert.ok(p.go.top < p.title.top + p.title.height + 40 && p.go.left > p.title.left + 200, `${w}/${lang}: el botón debe ir junto al título`);
+      // sin desplazar: el botón, el recorrido y el aviso se ven completos en la primera pantalla del Taller
+      assert.ok(p.go.bottom <= p.wkBottom - 50 && p.routeBottom <= p.wkBottom - 50, `${w}/${lang}: el botón o el recorrido quedan bajo el pliegue (taller hasta ${Math.round(p.wkBottom)} px, recorrido ${Math.round(p.routeBottom)} px)`);
+    }
+    if (w >= 1360) assert.ok(p.noteH <= 52, `${w}/${lang}: el aviso de simulado no es una franja fina (${Math.round(p.noteH)} px)`);
     if (w >= 1440) assert.ok(p.cover.h <= 900 - 150, `${w}/${lang}: la portada mide ${Math.round(p.cover.h)} px y debe caber en una pantalla`);
+    // control positivo: al abrir el uso aparecen las tres tarjetas; control negativo: cerrado no ocupa sitio
+    await page.evaluate(() => { document.querySelector('.m0c-use').open = true; }); await settle(page, 100);
+    assert.ok(await page.evaluate(() => document.querySelector('.m0c-cards').getBoundingClientRect().height) > 40, `${w}/${lang}: al abrir "Cómo usar" no aparecen las tarjetas`);
+    await page.evaluate(() => { document.querySelector('.m0c-use').open = false; });
     await clickLibre(page, '.m0c-go');
     assert.equal(await page.evaluate(() => window.__pdia.state.stage), 2, `${w}/${lang}: el botón no abre M1`);
     // control negativo: un módulo sin portada no pasa por tener portada
     await goStage(page, 3); await settle(page, 300);
     assert.equal((await page.$$('#m0-sec-cover')).length, 0, 'control negativo: M2 no debe tener portada');
+    // el recorrido abre M2 desde la portada
+    await goStage(page, 1); await settle(page, 300); await clickLibre(page, '.m0c-stop [data-jump="wsi-pyramid"]');
+    assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, `${w}/${lang}: la parada M2 no abre M2`);
     noErrors(log, `portada ${w} ${lang}`); await page.close();
   }
 });

@@ -13,6 +13,7 @@ import { refrescarTema } from '../../ui/apoyo.js';
 
 const errJson = e => { const el = document.getElementById('m1-err-json'); if (el) el.textContent = e ? (e && e.name === 'PatchMathError' ? t(`err.${e.code}`, { field: e.field || '' }) : String(e)) : ''; };
 const actions = {
+  'm1-goto-ctl'() { const el = document.getElementById('f-m1-zPlanes'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } return false; },
   'm1-reset-mpp'() { setState('m1.mppEdited', false); return false; },
   'm1-profile-export'() {
     errJson(null);
