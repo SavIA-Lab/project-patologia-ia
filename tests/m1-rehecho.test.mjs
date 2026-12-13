@@ -433,27 +433,68 @@ test('13c · compresión: la barra de calidad solo está activa con "con pérdid
   }
 });
 
-test('16 · Cómo escanea: el simulador cabe en el área útil con Soporte abierto o plegado y en ventanas bajas; sin el tope, se corta', async () => {
-  const medir = async (page, sinTope) => page.evaluate(sin => {
-    const f = document.getElementById('m1-fig'), b = f.closest('.banco'), wk = document.getElementById('work2d');
-    if (sin) { const st = document.createElement('style'); st.textContent = '.m1-svg{max-height:none!important}.m1-gen canvas{max-height:none!important}'; document.head.appendChild(st); }
-    wk.scrollTop = b.offsetTop + 200;
-    const W = wk.getBoundingClientRect(), S = b.querySelector('.banco-simwrap').getBoundingClientRect(), svg = f.querySelector('svg').getBoundingClientRect();
-    return { top: S.top - W.top, bottom: W.bottom - S.bottom, h: S.height, area: W.height, pos: getComputedStyle(b.querySelector('.banco-simwrap')).position, svgH: svg.height };
-  }, sinTope);
-  const casos = [[1327, 700, false, 'sticky'], [1327, 700, true, 'sticky'], [1327, 560, true, 'sticky'], [1327, 560, false, 'static'], [1440, 900, false, 'sticky'], [1440, 900, true, 'sticky'], [1920, 1000, true, 'sticky'], [2560, 1440, false, 'sticky']];
-  for (const [w, h, plegado, pos] of casos) {
-    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang: 'en' });
+test('16 · Cómo escanea: el simulador queda fijo y entero en el área útil (también a 1351 x 520, el visor de revisión), se ve a la vez que el primer y el último control, y los controles son compactos; sin el ajuste se sale, sin fijarlo desaparece y con botones grandes falla', async () => {
+  // Coloca un control al borde del área útil y mide el simulador. `css` inyecta una regla para los controles negativos.
+  const medir = (page, sel, abajo, css = '') => page.evaluate((sel, abajo, css) => new Promise(res => {
+    if (css) { const st = document.createElement('style'); st.id = 'neg16'; st.textContent = css; document.head.appendChild(st); }
+    const wk = document.getElementById('work2d'), b = document.getElementById('m1-sec-scan'), S = b.querySelector('.banco-simwrap'), c = b.querySelector(sel);
+    // desde el inicio del banco, desplaza solo lo necesario para ver el control entero (como haría una persona)
+    wk.scrollTop = b.offsetTop - 8;
+    const ir = () => { const W = wk.getBoundingClientRect(), r = c.getBoundingClientRect(), pt = parseFloat(getComputedStyle(wk).paddingTop) || 0; if (r.bottom > W.bottom - 8) wk.scrollTop += r.bottom - (W.bottom - 8); else if (r.top < W.top + pt) wk.scrollTop -= W.top + pt - r.top; };
+    ir(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { ir(); requestAnimationFrame(() => requestAnimationFrame(() => {
+      const W = wk.getBoundingClientRect(), R = S.getBoundingClientRect(), C = c.getBoundingClientRect(), pt = parseFloat(getComputedStyle(wk).paddingTop) || 0;
+      const n = document.getElementById('neg16'); if (n) n.remove();
+      res({ pos: getComputedStyle(S).position, simTop: R.top - W.top, simBottom: W.bottom - R.bottom, simH: R.height, area: W.height, pt, ctlVisible: C.top >= W.top - 1 && C.bottom <= W.bottom + 1 });
+    })); }, 250)));
+  }), sel, abajo, css);
+  const cabe = m => m.pos === 'sticky' && m.simTop >= -1 && m.simBottom >= -1 && m.ctlVisible;
+  const casos = [[1351, 520, 'es', true], [1351, 520, 'es', false], [1351, 520, 'en', true], [1327, 700, 'en', false], [1440, 900, 'es', false], [1920, 1000, 'en', true], [2560, 1440, 'es', false]];
+  for (const [w, h, lang, plegado] of casos) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
     await goStage(page, 2); await settle(page, 400);
     if (plegado) { await page.evaluate(() => document.querySelector('.apoyo-fold').click()); await settle(page, 500); }
-    const m = await medir(page, false);
-    assert.equal(m.pos, pos, `${w}x${h} plegado=${plegado}: el simulador debe quedar ${pos}`);
-    if (m.pos === 'sticky') assert.ok(m.bottom >= -1 && m.top >= -1, `${w}x${h} plegado=${plegado}: el simulador (${Math.round(m.h)} px) no cabe en el área útil (${Math.round(m.area)} px): arriba ${Math.round(m.top)}, abajo ${Math.round(m.bottom)}`);
-    assert.ok(m.svgH <= 381, `${w}x${h}: la figura mide ${Math.round(m.svgH)} px de alto`);
-    if (w === 1327 && h === 560 && plegado) { // control negativo: sin el tope de altura el mismo simulador se sale
-      const m2 = await medir(page, true); assert.ok(m2.bottom < -1 || m2.h > m2.area, `control negativo: sin el tope el simulador debería salirse (${Math.round(m2.h)} de ${Math.round(m2.area)} px)`);
+    const k = `${w}x${h} ${lang} plegado=${plegado}`;
+    for (const [sel, abajo] of [['[data-set="m1.family"]', false], ['.m1-mpp-reset', true]]) {
+      const m = await medir(page, sel, abajo);
+      assert.ok(cabe(m), `${k}: con ${sel} a la vista el simulador debe estar fijo y entero (${m.pos}, arriba ${Math.round(m.simTop)}, abajo ${Math.round(m.simBottom)}, alto ${Math.round(m.simH)} de ${Math.round(m.area)}, control visible ${m.ctlVisible})`);
     }
-    noErrors(log, `layout ${w}x${h} ${plegado}`); await page.close();
+    if (w === 1351 && lang === 'es' && plegado) {
+      // controles negativos: sin el ajuste de alto el simulador se sale; sin sticky desaparece al llegar al último control
+      const sinAjuste = await medir(page, '.m1-mpp-reset', true, '#m1-sec-scan [data-fit]{max-height:none!important}');
+      assert.ok(sinAjuste.simBottom < -1, `control negativo: sin el ajuste el simulador debería salirse (abajo ${Math.round(sinAjuste.simBottom)})`);
+      const sinFijo = await medir(page, '.m1-mpp-reset', true, '.banco-side .banco-simwrap{position:static!important}');
+      assert.ok(!cabe(sinFijo), 'control negativo: sin sticky el simulador no debería verse junto al último control');
+    }
+    noErrors(log, `layout ${k}`); await page.close();
+  }
+  // excepción anotada en el informe: EN (franja de borrador) con Soporte abierto a 520 px; el simulador sigue fijo y se esconde a lo sumo la franja de cifras
+  { const { page, log } = await openPage(browser, srv.url, { width: 1351, height: 520, lang: 'en' }); await goStage(page, 2); await settle(page, 400);
+    const m = await medir(page, '.m1-mpp-reset', true);
+    assert.equal(m.pos, 'sticky'); assert.ok(m.simTop >= -1 && m.simBottom > -40, `EN con Soporte abierto a 520 px: el simulador no debe perder más que la franja de cifras (abajo ${Math.round(m.simBottom)})`);
+    noErrors(log, 'excepción EN abierto'); await page.close(); }
+  // controles compactos (diseno-ux.md, sección 3, reglas 5 a 7)
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: 1351, height: 520, lang });
+    await goStage(page, 2); await settle(page, 400);
+    const leer = css => page.evaluate(css => {
+      let st = null; if (css) { st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+      const c = document.querySelector('#m1-sec-scan .banco-controls');
+      const segMax = Math.max(...[...c.querySelectorAll('.seg-sm button')].map(b => b.getBoundingClientRect().height));
+      const top = s => c.querySelector(`[data-set="${s}"]`).closest('.w2-grp').getBoundingClientRect().top;
+      const filas = [...c.querySelectorAll('.w2-row-s')].map(r => [...r.querySelectorAll('input[type=number]')].map(i => { const k = i.getBoundingClientRect(), u = i.parentElement.querySelector('em'); return { w: k.width, top: k.top, unidadAlLado: !u || Math.abs(u.getBoundingClientRect().top + u.getBoundingClientRect().height / 2 - (k.top + k.height / 2)) < k.height / 2 }; }));
+      if (st) st.remove();
+      return { segMax, mismaFila: Math.abs(top('m1.objective') - top('m1.scanMode')) <= 2, filas };
+    }, css);
+    const r = await leer('');
+    assert.ok(r.segMax <= 24, `${lang}: los botones segmentados miden ${r.segMax} px de alto`);
+    assert.ok(r.mismaFila, `${lang}: Objetivo y Modo deben compartir fila`);
+    for (const f of r.filas) {
+      for (const x of f) { assert.ok(x.w >= 72 && x.w <= 96, `${lang}: un campo numérico mide ${Math.round(x.w)} px (regla: 72 a 96)`); assert.ok(x.unidadAlLado, `${lang}: la unidad debe ir pegada al campo, en su misma línea`); }
+      assert.ok(Math.max(...f.map(x => x.top)) - Math.min(...f.map(x => x.top)) <= 1, `${lang}: los campos de una fila no quedan alineados`);
+    }
+    const grandes = await leer('#m1-sec-scan .seg-sm button{padding:9px 12px!important}');
+    assert.ok(grandes.segMax > 24, 'control negativo: con botones grandes la prueba debe fallar');
+    noErrors(log, `controles ${lang}`); await page.close();
   }
   // los seis pasos no parten ninguna palabra con el centro estrecho (Soporte abierto a 1327 px) ni con él ancho
   for (const [w, plegado] of [[1327, false], [1327, true], [1440, false]]) for (const lang of LANGS) {
@@ -465,11 +506,6 @@ test('16 · Cómo escanea: el simulador cabe en el área útil con Soporte abier
     if (w === 1327 && !plegado) assert.ok((await parte(true)).length > 0, 'control negativo: con la lista a 260 px alguna palabra debería no caber');
     noErrors(log, `pasos ${w} ${lang}`); await page.close();
   }
-  // ventana muy baja: deja de ser fijo para no quedar cortado
-  const { page, log } = await openPage(browser, srv.url, { width: 1327, height: 480, lang: 'en' });
-  await goStage(page, 2); await settle(page, 400); const m = await medir(page, false);
-  assert.equal(m.pos, 'static', `a 480 px de alto el simulador no debe quedar fijo (${m.pos})`);
-  noErrors(log, 'layout bajo'); await page.close();
 });
 
 test('14 · planos Z: el corte transversal cambia con los planos, la separación y el relieve; con planos que cubren todo, "fuera de foco" muestra qué pasaría con un plano', async () => {

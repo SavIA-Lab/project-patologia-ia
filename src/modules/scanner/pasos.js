@@ -110,7 +110,7 @@ function figColor(l, cfg) {
 const FIGURAS = { obj: figObj, cam: figCam, focus: figFocus, capture: figCapture, stitch: figStitch, color: figColor };
 
 /** SVG de la figura del paso `id` con su avance local (0 a 1) y la configuración vigente */
-export const figuraSVG = (id, local, cfg) => `<svg viewBox="0 0 240 150" class="m1-svg" role="img" aria-label="${esc(t(`m1.step.${id}.t`))}" xmlns="http://www.w3.org/2000/svg">${FIGURAS[id](local, cfg)}</svg>`;
+export const figuraSVG = (id, local, cfg) => `<svg viewBox="0 0 240 150" class="m1-svg" data-fit role="img" aria-label="${esc(t(`m1.step.${id}.t`))}" xmlns="http://www.w3.org/2000/svg">${FIGURAS[id](local, cfg)}</svg>`;
 
 /* ------------------------------------------------------------------ imagen que se va generando */
 const lienzos = new Map();

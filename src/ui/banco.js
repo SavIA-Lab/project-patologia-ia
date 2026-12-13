@@ -23,18 +23,38 @@ export const cifras = (items, note = '') => `<div class="kpis">${items.map(x => 
 
 /* Altura del simulador fijo (deuda 3.9): `--sim-h` en #work2d vale la del mayor simulador del Taller. El CSS la suma a `scroll-margin-top`,
  * de modo que un enlace interno o un `scrollIntoView` no deja el elemento oculto bajo el simulador. Se vuelve a medir cuando cambia su tamaño. */
-let observador = null;
+let observador = null, pendiente = 0;
+/* Ajuste al alto disponible (revisión del 2026-12-13): en escritorio, si un simulador fijo no cabe en el área útil del Taller, sus figuras
+ * marcadas con `data-fit` se reducen (hasta FIT_MIN px de alto) y, si sobra sitio, crecen (hasta FIT_MAX). El valor va en `--fit-h` del simulador.
+ * Se aplica en el cuadro siguiente para no encadenar avisos del ResizeObserver. Bajo 980 px no actúa: allí el Taller fluye en la página (D49). */
+export const FIT_MIN = 120, FIT_MAX = 380;
+function ajustarFiguras(w) {
+  const ancho = window.innerWidth > 980, util = w.clientHeight - (parseFloat(getComputedStyle(w).paddingTop) || 0) - 6;
+  for (const s of w.querySelectorAll('.banco-side .banco-simwrap')) {
+    const figs = [...s.querySelectorAll('[data-fit]')].filter(f => f.getBoundingClientRect().height > 0);
+    if (!figs.length) continue;
+    if (!ancho) { if (s.style.getPropertyValue('--fit-h')) s.style.removeProperty('--fit-h'); continue; }
+    const actual = Math.max(...figs.map(f => f.getBoundingClientRect().height));
+    const filas = new Set(figs.map(f => Math.round(f.getBoundingClientRect().top / 8))).size;
+    const top = parseFloat(getComputedStyle(s).top) || 0;
+    const h = Math.round(Math.max(FIT_MIN, Math.min(FIT_MAX, actual + (util - top - s.offsetHeight) / filas)));
+    const prev = parseFloat(s.style.getPropertyValue('--fit-h')) || 0;
+    if (Math.abs(prev - h) > 1) s.style.setProperty('--fit-h', `${h}px`);
+  }
+}
 export function medirSimuladores() {
   const w = document.getElementById('work2d'); if (!w) return;
   const h = Math.max(0, ...[...w.querySelectorAll('.banco-simwrap')].map(e => e.offsetHeight));
   const v = h ? `${h}px` : '0px';
   if (w.style.getPropertyValue('--sim-h') !== v) w.style.setProperty('--sim-h', v);
 }
+const alCambiar = () => { if (pendiente) return; pendiente = requestAnimationFrame(() => { pendiente = 0; const w = document.getElementById('work2d'); if (!w) return; ajustarFiguras(w); medirSimuladores(); }); };
 export function observarSimuladores() {
   const w = document.getElementById('work2d'); if (!w) return;
   if (observador) observador.disconnect();
-  if (typeof ResizeObserver === 'undefined') { medirSimuladores(); return; }
-  observador = new ResizeObserver(medirSimuladores);
+  if (typeof ResizeObserver === 'undefined') { ajustarFiguras(w); medirSimuladores(); return; }
+  observador = new ResizeObserver(alCambiar);
+  observador.observe(w);
   w.querySelectorAll('.banco-simwrap').forEach(e => observador.observe(e));
-  medirSimuladores();
+  ajustarFiguras(w); medirSimuladores();
 }

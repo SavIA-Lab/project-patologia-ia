@@ -65,19 +65,19 @@ function sampleHTML() {
 function scanHTML() {
   const controls = `<h4>${t('m1.ctl.title')}</h4>
     ${grupo(t('m1.ctl.family'), { key: 'm1fam', topic: 'types' }, segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)])).replace('class="seg-sm"', 'class="seg-sm seg2"') + '<figure id="m1-famfig" class="fam-fig"></figure>', 'w2-grp-col')}
-    ${grupo(t('m1.ctl.objective'), null, segBtns('m1.objective', [[20, '20×'], [40, '40×']], true), 'w2-grp-col')}
-    ${grupo(t('m1.ctl.mode'), null, segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]]), 'w2-grp-col')}
+    <div class="m1-pair">${grupo(t('m1.ctl.objective'), null, segBtns('m1.objective', [[20, '20×'], [40, '40×']], true), 'w2-grp-col')}${grupo(t('m1.ctl.mode'), null, segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]]), 'w2-grp-col')}</div>
     <div class="w2-row w2-row-s">${field('m1.zPlanes', t('m1.ctl.zPlanes'), '', { step: 1, min: 1, cls: 'xs', help: { key: 'm1z', topic: 'zdepth' } })}${field('m1.zStepUm', t('m1.ctl.zStep'), 'µm', { min: 0.01, cls: 'xs', help: { key: 'm1zstep', topic: 'zdepth' } })}${field('m1.focusPoints', t('m1.ctl.focus'), '', { step: 1, min: 0, cls: 'xs', help: { key: 'm1focus', topic: 'zdepth' } })}</div>
-    <div class="w2-row w2-row-s">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001, cls: 'xs' })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001, cls: 'xs' })}
-      <button type="button" class="btn btn-sm" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button></div>
+    <div class="w2-row w2-row-s m1-mpp">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001, cls: 'xs' })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001, cls: 'xs' })}</div>
+    <button type="button" class="btn btn-sm m1-mpp-reset" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button>
     <div class="w2-info" id="m1-mpp-note"></div>
     ${errBox('m1-err-ctl')}`;
   const lista = PASOS.map((id, i) => `<li><button type="button" class="m1-step" id="m1-st-${id}" data-set="m1.progress" data-value="${UMBRAL[i]}" data-num="1"><span class="n">${i + 1}</span><span class="l" title="${t(`m1.step.${id}.t`)}">${t(`m1.step.${id}.s`)}</span></button></li>`).join('');
   const sim = `<label class="w2-field banco-prog"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b> <span class="m1-now" id="m1-step-now"></span></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
     <ol class="m1-steps" aria-label="${t('m1.scan.title')}">${lista}</ol>
     <div class="m1-simrow">
-      <figure class="m1-figstep"><div id="m1-fig"></div><figcaption id="m1-fig-cap"></figcaption></figure>
-      <figure class="m1-gen"><canvas id="m1-gen" class="w2-canvas" width="360" height="360" role="img" aria-label="${t('m1.gen.aria')}"></canvas><figcaption id="m1-gen-cap"></figcaption></figure>
+      <div class="m1-figstep" id="m1-fig"></div>
+      <figure class="m1-gen"><canvas id="m1-gen" class="w2-canvas" data-fit width="360" height="360" role="img" aria-label="${t('m1.gen.aria')}"></canvas><figcaption id="m1-gen-cap"></figcaption></figure>
+      <p class="m1-figcap" id="m1-fig-cap" aria-live="polite"></p>
     </div>`;
   const live = cifras([{ id: 'm1-k-mpp', label: t('m1.k.mpp'), prov: 'sim' }, { id: 'm1-k-size', label: t('m1.k.size'), prov: 'exact' }, { id: 'm1-k-time', label: t('m1.k.time'), prov: 'sim' }], t('m1.k.note'));
   return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim, live });
