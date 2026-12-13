@@ -1465,5 +1465,8 @@
   "m1.famfig.aria": "Illustrative drawing of the {fam} family: the instrument and two neighboring fields of {w} × {h} px that overlap by {pct}",
   "m1.famfig.cap": "Illustrative drawing, not a real instrument. The two boxes have the field proportions of the family and the overlap shown by the amber zone.",
   "m1.famfig.capShort": "Illustrative drawing, not a real instrument.",
-  "m1.comp.pngNoise": "This browser changes some values by ±1 when it reads the pixels of a canvas (fingerprinting protection or a privacy extension). That is why a PNG, which loses no information, shows different pixels. Turn that protection off for this site to see 0."
+  "m1.comp.pngNoise": "This browser changes some values by ±1 when it reads the pixels of a canvas (fingerprinting protection or a privacy extension). That is why a PNG, which loses no information, shows different pixels. Turn that protection off for this site to see 0.",
+  "m1.comp.qHint.none": "Quality only matters for lossy compression. Choose \"Lossy\" to use the bar.",
+  "m1.comp.qHint.lossless": "A PNG has no quality setting: it keeps every pixel and only the number of bytes changes. The bar is used with \"Lossy\".",
+  "m1.comp.qHint.lossy": "The bar changes the JPEG panel and the curve. Lower quality weighs less and leaves blocks."
 }

@@ -39,7 +39,8 @@ export function compresionHTML() {
     <figcaption id="m1-cp-${k}-i">${extra}</figcaption></figure>`;
   const controls = `<p class="w2-sub">${t('m1.comp.sub')}</p>
     ${grupo(t('m1.ctl.compression'), { key: 'm1comp', topic: 'compression' }, segBtns('m1.compression', [['none', t('m1.comp.none')], ['lossless', t('m1.comp.lossless')], ['lossy', t('m1.comp.lossy')]]), 'w2-grp-col')}
-    <label class="w2-field banco-prog m1-q"><span class="w2-fl"><span class="w2-gl">${t('m1.comp.q')} <b data-valfor="m1.jpegQ"></b></span></span><input type="range" min="5" max="95" step="5" data-slider="m1.jpegQ" data-scale="1" aria-label="${t('m1.comp.q')}"></label>
+    <label class="w2-field banco-prog m1-q" id="m1-q"><span class="w2-fl"><span class="w2-gl">${t('m1.comp.q')} <b data-valfor="m1.jpegQ"></b></span></span><input type="range" min="5" max="95" step="5" data-slider="m1.jpegQ" data-scale="1" aria-label="${t('m1.comp.q')}" aria-describedby="m1-q-hint"></label>
+    <p class="w2-sub m1-qhint" id="m1-q-hint"></p>
     <figure class="m1-curve"><canvas id="m1-cp-curve" class="w2-canvas" width="288" height="150" role="img" aria-label="${t('m1.comp.curve.aria')}"></canvas></figure>`;
   const sim = `<div class="m1-cps" id="m1-cps">${panel('orig')}${panel('png')}${panel('jpg')}</div>
     <p class="m1-lupa-note w2-sub">${t('m1.comp.lupa')}</p>
@@ -116,7 +117,9 @@ const lienzoFiel = () => fiel || (fiel = (async () => {
 async function recomprimir(src, q, modalidad) {
   const { c: cv, g: cg } = ctxOpaco(src.width, src.height); cg.putImageData(src, 0, 0);
   const leer = async b => { const bmp = await decodificar(b), { g } = ctxOpaco(src.width, src.height); g.drawImage(bmp, 0, 0); if (bmp.close) bmp.close(); return g.getImageData(0, 0, src.width, src.height); };
-  const comparar = img => { let n = 0, err = 0; for (let i = 0; i < src.data.length; i += 4) { let d = 0; for (let k = 0; k < 3; k++) { const e = Math.abs(src.data[i + k] - img.data[i + k]); d += e; err += e; } if (d) n++; } return { distintos: n, errorMedio: err / (src.width * src.height * 3) }; };
+  /* El original se lee por el mismo camino que las copias recomprimidas: si el navegador añade siempre el mismo ruido al leer un lienzo, el ruido se anula en la comparación */
+  const ref = cg.getImageData(0, 0, src.width, src.height);
+  const comparar = img => { let n = 0, err = 0; for (let i = 0; i < ref.data.length; i += 4) { let d = 0; for (let k = 0; k < 3; k++) { const e = Math.abs(ref.data[i + k] - img.data[i + k]); d += e; err += e; } if (d) n++; } return { distintos: n, errorMedio: err / (src.width * src.height * 3) }; };
   const pb = await aBlob(cv, 'image/png'), jb = await aBlob(cv, 'image/jpeg', q / 100);
   if (!pb || !jb) throw new Error('toBlob');
   const pi = await leer(pb), ji = await leer(jb);
@@ -155,6 +158,9 @@ export function compresionLive(recorte, salidas) {
     const f = $(`m1-cp-${k}`); if (f) f.classList.toggle('on', activo);
     setText(`m1-cp-${k}-sel`, activo ? t('m1.comp.chosen') : '');
   }
+  /* La calidad solo existe en la compresión con pérdida: fuera de ella la barra se apaga y dice por qué */
+  const q$ = $('m1-q'); if (q$) { q$.classList.toggle('is-off', kind !== 'lossy'); const inp = q$.querySelector('input'); if (inp) inp.disabled = kind !== 'lossy'; }
+  setText('m1-q-hint', kind === 'lossy' ? t('m1.comp.qHint.lossy') : kind === 'lossless' ? t('m1.comp.qHint.lossless') : t('m1.comp.qHint.none'));
   dibujar('m1-cp-orig-c', src);
   $('m1-cp-orig-i').innerHTML = `${pv(bytesTxt(RAW), 'exact')}<br>${t('m1.comp.origNote')}`;
   const key = `${state.modality}|${q}`;

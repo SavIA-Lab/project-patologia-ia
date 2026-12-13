@@ -389,12 +389,12 @@ test('13 · compresión: la barra de calidad mueve el recorte, la lupa, la curva
   }
 });
 
-test('13b · compresión: si el navegador altera ±1 los píxeles al leer un lienzo, el PNG parece distinto y la pantalla lo explica; en un navegador fiel la nota no aparece', async () => {
+test('13b · compresión: ruido ±1 al leer un lienzo. Si es siempre el mismo se anula y el PNG da 0; si cambia en cada lectura el PNG parece distinto y la pantalla lo explica; en un navegador fiel la nota no aparece', async () => {
   for (const lang of LANGS) {
     const leerNota = async ruido => {
       const { page, log } = await openPage(browser, srv.url, { lang });
       if (ruido) {
-        await page.evaluateOnNewDocument(() => { const o = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (...a) { const d = o.apply(this, a); for (let i = 0; i < d.data.length; i += 61) d.data[i] = d.data[i] > 127 ? d.data[i] - 1 : d.data[i] + 1; return d; }; });
+        await page.evaluateOnNewDocument(modo => { const o = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (...a) { const d = o.apply(this, a); for (let i = 0; i < d.data.length; i += 61) { const j = modo === 'azar' ? i + (Math.random() * 3 | 0) : i; if (j < d.data.length) d.data[j] = d.data[j] > 127 ? d.data[j] - 1 : d.data[j] + 1; } return d; }; }, ruido);
         await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__pdia && window.__pdia.ready, { timeout: 30000 });
       }
       await goStage(page, 2); await setState(page, 'm1.jpegQ', 40); await settle(page, 250);
@@ -402,13 +402,74 @@ test('13b · compresión: si el navegador altera ±1 los píxeles al leer un lie
       const r = { oculta: await page.$eval('#m1-cp-pngnote', e => e.hidden), texto: await page.$eval('#m1-cp-pngnote', e => e.textContent.trim()), png: await textOf(page, '#m1-cp-png-i') };
       noErrors(log, `ruido ${ruido} ${lang}`); await page.close(); return r;
     };
-    const fiel = await leerNota(false), ruidoso = await leerNota(true);
+    const fiel = await leerNota(false), fijo = await leerNota('fijo'), azar = await leerNota('azar');
     assert.equal(fiel.oculta, true, `${lang}: en un navegador fiel la nota del PNG no debe verse`);
-    assert.equal(ruidoso.oculta, false, `${lang}: con ruido en el lienzo el PNG debe mostrar píxeles distintos y la nota`);
-    assert.notEqual(ruidoso.texto, fiel.texto, `${lang}: la nota con ruido debe explicar la causa y no repetir la del color`);
-    assert.ok(/±1/.test(ruidoso.texto), `${lang}: la nota no dice de cuánto es la alteración`);
-    assert.notEqual(ruidoso.png, fiel.png, `${lang}: el ruido debe cambiar lo que se mide en el PNG`);
+    assert.equal(fijo.oculta, true, `${lang}: con ruido siempre igual el PNG debe dar 0 píxeles distintos y la nota no debe verse (${fijo.png})`);
+    assert.ok(/\b0 (de|of) 13,?824|\b0 (de|of) 13\.?824/.test(fijo.png) && /0\.00/.test(fijo.png), `${lang}: con ruido siempre igual el PNG debe medirse en 0 píxeles distintos (${fijo.png})`);
+    assert.equal(azar.oculta, false, `${lang}: con ruido que cambia en cada lectura el PNG debe mostrar píxeles distintos y la nota`);
+    assert.notEqual(azar.texto, fiel.texto, `${lang}: la nota con ruido debe explicar la causa y no repetir la del color`);
+    assert.ok(/±1/.test(azar.texto), `${lang}: la nota no dice de cuánto es la alteración`);
+    assert.notEqual(azar.png, fiel.png, `${lang}: el ruido que cambia en cada lectura debe cambiar lo que se mide en el PNG`);
   }
+});
+
+test('13c · compresión: la barra de calidad solo está activa con "con pérdida" y las otras dos opciones explican por qué', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 2);
+    const estado = async kind => { await setState(page, 'm1.compression', kind); await settle(page, 250); return page.evaluate(() => ({ off: document.querySelector('#m1-q input').disabled, cls: document.getElementById('m1-q').classList.contains('is-off'), hint: document.getElementById('m1-q-hint').textContent.trim() })); };
+    const n = await estado('none'), l = await estado('lossless'), p = await estado('lossy');
+    assert.ok(n.off && n.cls && l.off && l.cls, `${lang}: la barra debe estar apagada sin compresión y sin pérdida`);
+    assert.ok(!p.off && !p.cls, `${lang}: la barra debe estar activa con pérdida`);
+    assert.equal(new Set([n.hint, l.hint, p.hint]).size, 3, `${lang}: las tres explicaciones deben ser distintas (${n.hint} | ${l.hint} | ${p.hint})`);
+    assert.ok(n.hint.length > 30 && l.hint.length > 30 && p.hint.length > 30, `${lang}: explicación vacía`);
+    // una barra apagada no responde al ratón; con pérdida sí (control positivo)
+    const clic = async () => { await page.evaluate(() => document.getElementById('m1-q').scrollIntoView({ block: 'center' })); await settle(page, 250); const b = await (await page.$('#m1-q input')).boundingBox(); await page.mouse.click(b.x + b.width * 0.1, b.y + b.height / 2); await settle(page, 250); return page.evaluate(() => window.__pdia.state.m1.jpegQ); };
+    await setState(page, 'm1.jpegQ', 80); await setState(page, 'm1.compression', 'lossless'); await settle(page, 250);
+    assert.equal(await clic(), 80, `${lang}: con la barra apagada un clic no debe cambiar la calidad`);
+    await setState(page, 'm1.compression', 'lossy'); await settle(page, 250);
+    assert.ok(await clic() < 40, `${lang}: con pérdida un clic en la barra debe cambiar la calidad`);
+    noErrors(log, `barra de calidad ${lang}`); await page.close();
+  }
+});
+
+test('16 · Cómo escanea: el simulador cabe en el área útil con Soporte abierto o plegado y en ventanas bajas; sin el tope, se corta', async () => {
+  const medir = async (page, sinTope) => page.evaluate(sin => {
+    const f = document.getElementById('m1-fig'), b = f.closest('.banco'), wk = document.getElementById('work2d');
+    if (sin) { const st = document.createElement('style'); st.textContent = '.m1-svg{max-height:none!important}.m1-gen canvas{max-height:none!important}'; document.head.appendChild(st); }
+    wk.scrollTop = b.offsetTop + 200;
+    const W = wk.getBoundingClientRect(), S = b.querySelector('.banco-simwrap').getBoundingClientRect(), svg = f.querySelector('svg').getBoundingClientRect();
+    return { top: S.top - W.top, bottom: W.bottom - S.bottom, h: S.height, area: W.height, pos: getComputedStyle(b.querySelector('.banco-simwrap')).position, svgH: svg.height };
+  }, sinTope);
+  const casos = [[1327, 700, false, 'sticky'], [1327, 700, true, 'sticky'], [1327, 560, true, 'sticky'], [1327, 560, false, 'static'], [1440, 900, false, 'sticky'], [1440, 900, true, 'sticky'], [1920, 1000, true, 'sticky'], [2560, 1440, false, 'sticky']];
+  for (const [w, h, plegado, pos] of casos) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang: 'en' });
+    await goStage(page, 2); await settle(page, 400);
+    if (plegado) { await page.evaluate(() => document.querySelector('.apoyo-fold').click()); await settle(page, 500); }
+    const m = await medir(page, false);
+    assert.equal(m.pos, pos, `${w}x${h} plegado=${plegado}: el simulador debe quedar ${pos}`);
+    if (m.pos === 'sticky') assert.ok(m.bottom >= -1 && m.top >= -1, `${w}x${h} plegado=${plegado}: el simulador (${Math.round(m.h)} px) no cabe en el área útil (${Math.round(m.area)} px): arriba ${Math.round(m.top)}, abajo ${Math.round(m.bottom)}`);
+    assert.ok(m.svgH <= 381, `${w}x${h}: la figura mide ${Math.round(m.svgH)} px de alto`);
+    if (w === 1327 && h === 560 && plegado) { // control negativo: sin el tope de altura el mismo simulador se sale
+      const m2 = await medir(page, true); assert.ok(m2.bottom < -1 || m2.h > m2.area, `control negativo: sin el tope el simulador debería salirse (${Math.round(m2.h)} de ${Math.round(m2.area)} px)`);
+    }
+    noErrors(log, `layout ${w}x${h} ${plegado}`); await page.close();
+  }
+  // los seis pasos no parten ninguna palabra con el centro estrecho (Soporte abierto a 1327 px) ni con él ancho
+  for (const [w, plegado] of [[1327, false], [1327, true], [1440, false]]) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: 800, lang });
+    await goStage(page, 2); await settle(page, 400);
+    if (plegado) { await page.evaluate(() => document.querySelector('.apoyo-fold').click()); await settle(page, 500); }
+    const parte = async estrecho => page.evaluate(est => { const st = document.createElement('style'); st.textContent = '.m1-step .l{overflow-wrap:normal!important}'; document.head.appendChild(st); const ul = document.querySelector('.m1-steps'); if (est) ul.style.width = '260px'; const r = [...ul.querySelectorAll('.l')].filter(l => l.scrollWidth > l.clientWidth + 1).map(l => l.textContent.trim()); st.remove(); ul.style.width = ''; return r; }, estrecho);
+    assert.deepEqual(await parte(false), [], `${w}/${lang}/plegado=${plegado}: hay palabras de los pasos que no caben`);
+    if (w === 1327 && !plegado) assert.ok((await parte(true)).length > 0, 'control negativo: con la lista a 260 px alguna palabra debería no caber');
+    noErrors(log, `pasos ${w} ${lang}`); await page.close();
+  }
+  // ventana muy baja: deja de ser fijo para no quedar cortado
+  const { page, log } = await openPage(browser, srv.url, { width: 1327, height: 480, lang: 'en' });
+  await goStage(page, 2); await settle(page, 400); const m = await medir(page, false);
+  assert.equal(m.pos, 'static', `a 480 px de alto el simulador no debe quedar fijo (${m.pos})`);
+  noErrors(log, 'layout bajo'); await page.close();
 });
 
 test('14 · planos Z: el corte transversal cambia con los planos, la separación y el relieve; con planos que cubren todo, "fuera de foco" muestra qué pasaría con un plano', async () => {

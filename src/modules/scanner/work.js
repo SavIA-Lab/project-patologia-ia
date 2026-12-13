@@ -65,8 +65,8 @@ function sampleHTML() {
 function scanHTML() {
   const controls = `<h4>${t('m1.ctl.title')}</h4>
     ${grupo(t('m1.ctl.family'), { key: 'm1fam', topic: 'types' }, segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)])).replace('class="seg-sm"', 'class="seg-sm seg2"') + '<figure id="m1-famfig" class="fam-fig"></figure>', 'w2-grp-col')}
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m1.ctl.objective')}</span>${segBtns('m1.objective', [[20, '20×'], [40, '40×']], true)}
-      <span class="w2-sub" style="margin:0">${t('m1.ctl.mode')}</span>${segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]])}</div>
+    ${grupo(t('m1.ctl.objective'), null, segBtns('m1.objective', [[20, '20×'], [40, '40×']], true), 'w2-grp-col')}
+    ${grupo(t('m1.ctl.mode'), null, segBtns('m1.scanMode', [['area', t('m1.mode.area')], ['line', t('m1.mode.line')]]), 'w2-grp-col')}
     <div class="w2-row w2-row-s">${field('m1.zPlanes', t('m1.ctl.zPlanes'), '', { step: 1, min: 1, cls: 'xs', help: { key: 'm1z', topic: 'zdepth' } })}${field('m1.zStepUm', t('m1.ctl.zStep'), 'µm', { min: 0.01, cls: 'xs', help: { key: 'm1zstep', topic: 'zdepth' } })}${field('m1.focusPoints', t('m1.ctl.focus'), '', { step: 1, min: 0, cls: 'xs', help: { key: 'm1focus', topic: 'zdepth' } })}</div>
     <div class="w2-row w2-row-s">${field('scannerProfile.mpp.x', t('m1.ctl.mppX'), 'µm/px', { min: 0.001, cls: 'xs' })}${field('scannerProfile.mpp.y', t('m1.ctl.mppY'), 'µm/px', { min: 0.001, cls: 'xs' })}
       <button type="button" class="btn btn-sm" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button></div>
