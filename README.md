@@ -73,7 +73,7 @@ Ver [CITATION.cff](CITATION.cff).
 
 ### Autoría y herramientas
 
-Autor y director: Andrés Felipe Cardona-Mendoza, SavIA Lab-INMUBO, Universidad El Bosque. Desarrollado con Claude Sonnet 5.5 (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Autor y director: Andrés Felipe Cardona-Mendoza (SavIA Lab-INMUBO, Universidad El Bosque, Colombia; Grupo BISITE, Universidad de Salamanca, España). Desarrollado con Claude Sonnet 5.5 (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
@@ -126,4 +126,4 @@ See [CITATION.cff](CITATION.cff).
 
 ### Authorship and tools
 
-Author and director: Andrés Felipe Cardona-Mendoza, SavIA Lab-INMUBO, Universidad El Bosque. Developed using Claude Sonnet 5.5 (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Author and director: Andrés Felipe Cardona-Mendoza (SavIA Lab-INMUBO, Universidad El Bosque, Colombia; BISITE Research Group, Universidad de Salamanca, Spain). Developed using Claude Sonnet 5.5 (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
