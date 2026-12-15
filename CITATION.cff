@@ -11,7 +11,7 @@ authors:
   - family-names: "Cardona-Mendoza"
     given-names: "Andrés Felipe"
     affiliation: "SavIA Lab-INMUBO, Universidad El Bosque; Grupo BISITE, Universidad de Salamanca"
-    # orcid: pendiente; el autor debe indicarlo (formato https://orcid.org/0000-0000-0000-0000)
+    orcid: "https://orcid.org/0000-0002-6697-5471"
 keywords:
   - digital pathology
   - cytology
