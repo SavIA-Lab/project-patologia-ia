@@ -405,7 +405,7 @@ test('13b · compresión: ruido ±1 al leer un lienzo. Si es siempre el mismo se
     const fiel = await leerNota(false), fijo = await leerNota('fijo'), azar = await leerNota('azar');
     assert.equal(fiel.oculta, true, `${lang}: en un navegador fiel la nota del PNG no debe verse`);
     assert.equal(fijo.oculta, true, `${lang}: con ruido siempre igual el PNG debe dar 0 píxeles distintos y la nota no debe verse (${fijo.png})`);
-    assert.ok(/\b0 (de|of) 13,?824|\b0 (de|of) 13\.?824/.test(fijo.png) && /0\.00/.test(fijo.png), `${lang}: con ruido siempre igual el PNG debe medirse en 0 píxeles distintos (${fijo.png})`);
+    assert.ok(/\b0 (de|of) 13,?824|\b0 (de|of) 13\.?824/.test(fijo.png) && /0[.,]00/.test(fijo.png), `${lang}: con ruido siempre igual el PNG debe medirse en 0 píxeles distintos (${fijo.png})`);
     assert.equal(azar.oculta, false, `${lang}: con ruido que cambia en cada lectura el PNG debe mostrar píxeles distintos y la nota`);
     assert.notEqual(azar.texto, fiel.texto, `${lang}: la nota con ruido debe explicar la causa y no repetir la del color`);
     assert.ok(/±1/.test(azar.texto), `${lang}: la nota no dice de cuánto es la alteración`);

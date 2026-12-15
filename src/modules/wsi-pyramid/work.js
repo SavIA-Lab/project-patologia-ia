@@ -176,9 +176,9 @@ const SNIPPET_IDS = ['inspect', 'read', 'patch'], PRED_CORRECT = 1;
 function datosCodigo() {
   const sel = m2().sel, ds0 = m2().pyr.ds, lv = Math.min(sel.level, ds0.length - 1), ds = ds0[lv] || 1;
   let mpp = null; try { mpp = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { mpp = null; }
-  const mp = mpp ? nA(mpp.x * ds) : '?', size = sel.mode === 'fov' && mpp ? Math.max(1, Math.round(sel.fovUm / (mpp.x * ds))) : sel.px;
+  const mp = mpp ? fmt.code(mpp.x * ds) : '?', size = sel.mode === 'fov' && mpp ? Math.max(1, Math.round(sel.fovUm / (mpp.x * ds))) : sel.px;
   const out = {};
-  for (const id of SNIPPET_IDS) { const sn = SNIPPETS[id]; out[id] = { code: sn.code({ x: sel.x, y: sel.y, level: lv, w: size, h: size, ds: nA(ds), ext: m2().cfg.ext, enc: m2().cfg.enc, mppx: mp }, (k, p) => t(`m2.code.c.${k}`, p)), note: t(`m2.code.${id}.note`) }; }
+  for (const id of SNIPPET_IDS) { const sn = SNIPPETS[id]; out[id] = { code: sn.code({ x: sel.x, y: sel.y, level: lv, w: size, h: size, ds: fmt.code(ds), ext: m2().cfg.ext, enc: m2().cfg.enc, mppx: mp }, (k, p) => t(`m2.code.c.${k}`, p)), note: t(`m2.code.${id}.note`) }; }
   let equiv = '';
   try {
     const l2 = Math.min(m2().cfg.level, ds0.length - 1), dsc = ds0[l2];
@@ -274,7 +274,7 @@ function liveNucleus() {
   // tira con la misma fuente a otros MPP
   MPP_PRESETS.forEach((v, i) => {
     const cv = document.getElementById(`m2-strip-${i}`), mm = f.muestreada(v); dibujarRecorte(cv, mm.data, mm.n, zoom, { pixelado: true });
-    const px = P.pixelesNucleo(n.diam, v).x; put(`m2-strip-cap-${i}`, `${nA(v)} µm/px · ${mm.n} px<br>${t('m2.nuc.nucPx', { n: fmt.num(px, 1) })}`);
+    const px = P.pixelesNucleo(n.diam, v).x; put(`m2-strip-cap-${i}`, `${nA(v)} µm/px · ${nI(mm.n)} px<br>${t('m2.nuc.nucPx', { n: fmt.num(px, 1) })}`);
   });
   // cifras exactas
   const nuc = P.pixelesNucleo(n.diam, mpp), cel = P.pixelesNucleo(n.cell, mpp), gran = P.pixelesNucleo(0.5, mpp), per = P.periodoMinimoResoluble(mpp);
@@ -406,7 +406,7 @@ function liveFail() {
     [t('m2.fail.oFovA'), pv(`${fmt.num(r.a.x, 1)} µm`, 'exact')], [t('m2.fail.oFovB'), pv(`${fmt.num(r.b.x, 1)} µm`, 'exact')],
     [t('m2.fail.oRatio'), pv(`${fmt.num(r.b.x / r.a.x, 2)}×`, 'exact')],
     [t('m2.fail.oNuc'), pv(`${fmt.num(r.na.x, 1)} px / ${fmt.num(r.nb.x, 1)} px`, 'exact')],
-    [t('m2.fail.oFix'), pv(`${nI(r.fix.redondeado.x)} px → ${f.px} px`, 'exact')]
+    [t('m2.fail.oFix'), pv(`${nI(r.fix.redondeado.x)} px → ${nI(f.px)} px`, 'exact')]
   ]));
 }
 
@@ -419,9 +419,9 @@ function liveCifras() {
     let ex = null; try { ex = P.mppExtraccion(mpp, ds); } catch (e) { ex = null; }
     setText('m2-k-mpp', ex ? `${nA(ex.x)}${ex.x === ex.y ? '' : ' × ' + nA(ex.y)} µm/px` : '-');
     const f = ex ? P.fov(m2().cfg.ext, ex) : null;
-    setText('m2-k-fov', f ? `${Math.round(f.x * 10) / 10} µm` : '-');
+    setText('m2-k-fov', f ? `${fmt.auto(Math.round(f.x * 10) / 10)} µm` : '-');
     let np = null; try { np = P.pixelesNucleo(m2().nuc.diam, mpp); } catch (e) { np = null; }
-    setText('m2-k-nuc', np ? `${Math.round(np.x * 10) / 10} px` : '-');
+    setText('m2-k-nuc', np ? `${fmt.auto(Math.round(np.x * 10) / 10)} px` : '-');
   } else { setText('m2-k-mpp', '-'); setText('m2-k-fov', '-'); setText('m2-k-nuc', '-'); }
   const d = datosCodigo(); for (const id of [...SNIPPET_IDS, 'cfg']) codigoActualiza('m2-sec-code', id, { code: d[id].code, note: d[id].note });
   codigoLive('m2-sec-code', SNIPPET_IDS.includes(m2().snippet) || m2().snippet === 'cfg' ? m2().snippet : 'inspect');

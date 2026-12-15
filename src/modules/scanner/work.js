@@ -121,7 +121,7 @@ function liveFam() {
 /** Cuerpo del tema "Familias de escáner" del Apoyo: antes era una tabla en el Taller. Una ficha por familia, con la vigente marcada. */
 export function typesBody() {
   const fichas = FAMS.map(f => { const d = S.FAMILIA_DEFECTOS[f]; return `<section class="fam-ficha${f === m1().family ? ' hl' : ''}"><h4>${t(`m1.fam.${f}`)}${f === m1().family ? ` <span class="pill">${t('m1.types.current')}</span>` : ''}</h4><p class="w2-sub">${t(`m1.fam.${f}.desc`)}</p>
-    <figure class="fam-fig">${famFig(f)}</figure>${kv([[t('m1.types.frame'), `${d.frame.w} × ${d.frame.h}`], [t('m1.types.overlap'), fmt.pct(d.overlap, 0)], [t('m1.types.msField'), nI(d.msField)], [t('m1.types.lps'), nI(d.linesPerSecond)], [t('m1.types.color'), `${fmt.num(d.color.sat, 2)} / ${fmt.num(d.color.gamma, 2)}`]])}</section>`; }).join('');
+    <figure class="fam-fig">${famFig(f)}</figure>${kv([[t('m1.types.frame'), `${nI(d.frame.w)} × ${nI(d.frame.h)}`], [t('m1.types.overlap'), fmt.pct(d.overlap, 0)], [t('m1.types.msField'), nI(d.msField)], [t('m1.types.lps'), nI(d.linesPerSecond)], [t('m1.types.color'), `${fmt.num(d.color.sat, 2)} / ${fmt.num(d.color.gamma, 2)}`]])}</section>`; }).join('');
   return `<p class="w2-sub">${tr('m1.types.sub')}</p><p class="w2-sub">${t('m1.famfig.cap')}</p>${fichas}<div class="w2-warn">${t('m1.types.warn')}</div><div class="w2-sub">${prov('sim')} ${t('m1.prov.types')}</div>`;
 }
 
@@ -150,7 +150,7 @@ const codeSnippet = () => {
   const p = perfil(), mpp = p.mpp, a = m1().area, z = p.zPlanes;
   return `# ${t('m1.code.c.area')}
 area_mm = (${a.w}, ${a.h})
-mpp = (${nA(mpp.x)}, ${nA(mpp.y)})        # ${t('m1.code.c.mpp')}
+mpp = (${fmt.code(mpp.x)}, ${fmt.code(mpp.y)})        # ${t('m1.code.c.mpp')}
 px_x = ceil(area_mm[0] * 1000 / mpp[0])
 px_y = ceil(area_mm[1] * 1000 / mpp[1])
 z_planes = ${z}
@@ -202,7 +202,7 @@ function liveOut() {
     [t('m1.out.mpp'), pv(mppT, 'sim'), t(p.mppSource === 'user' ? 'm1.out.mppUser' : 'm1.out.mppDefault')],
     [t('m1.out.imagePx'), pv(`${nI(ex.imagenPx.x)} × ${nI(ex.imagenPx.y)} px`, 'exact'), `${fmt.num(ex.imagenPx.x * ex.imagenPx.y / 1e9, 2)} Gpx`],
     [t('m1.out.fields'), pv(nI(ex.campos), 'exact'), ex.modo === 'line' ? t('m1.out.fieldsLine', { n: nI(ex.franjas), lines: nI(ex.imagenPx.y) }) : t('m1.out.fieldsArea', { nx: nI(ex.nx), ny: nI(ex.ny) })],
-    [t('m1.out.fov'), pv(`${fmt.num(ex.campoUm.x, 0)} × ${fmt.num(ex.campoUm.y, 0)} µm`, 'exact'), t('m1.out.fovNote', { w: p.frame.w, h: p.frame.h })],
+    [t('m1.out.fov'), pv(`${fmt.num(ex.campoUm.x, 0)} × ${fmt.num(ex.campoUm.y, 0)} µm`, 'exact'), t('m1.out.fovNote', { w: nI(p.frame.w), h: nI(p.frame.h) })],
     [t('m1.out.mosaic'), pv(`${nI(ex.mosaicoPx.x)} × ${nI(ex.mosaicoPx.y)} px`, 'exact'), t('m1.out.mosaicNote')],
     [t('m1.out.zdepth'), pv(`${fmt.num(ex.profundidadZUm, 2)} µm`, 'exact'), t('m1.out.zNote', { n: ex.planosZ })],
     [t('m1.out.raw'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t('m1.out.rawNote')],
@@ -317,7 +317,7 @@ function liveFail() {
 }
 
 /** Cifras en vivo (franja del banco), predicción y fragmento de código */
-const bytesCorto = b => (b >= 1e12 ? `${Math.round(b / 1e10) / 100} TB` : b >= 1e9 ? `${Math.round(b / 1e7) / 100} GB` : `${Math.round(b / 1e4) / 100} MB`);
+const bytesCorto = b => (b >= 1e12 ? `${fmt.auto(Math.round(b / 1e10) / 100)} TB` : b >= 1e9 ? `${fmt.auto(Math.round(b / 1e7) / 100)} GB` : `${fmt.auto(Math.round(b / 1e4) / 100)} MB`);
 function liveCifras() {
   prediceLive('scanner', state.m1.pred, PRED_CORRECT);
   let o = null; try { o = S.salidasEscaneo(entradaDesdeControles(), areaMm()); } catch (e) { o = null; }
