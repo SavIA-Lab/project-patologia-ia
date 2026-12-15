@@ -68,3 +68,35 @@ test('1 · formato: en español coma decimal y punto de miles, en inglés lo con
   assert.deepEqual(cifrasMal('10,8 GB · 1,452 fields', 'en'), ['10,8']);
   assert.deepEqual(cifrasMal('10,8 GB · 1.452 campos · 120.000 × 80.000 px', 'es'), []);
 });
+
+/* ---------------------------------------------------------------- 5. Sin compresión */
+/** Fila de tamaño de las Salidas de M1: la de "Tamaño comprimido" o, sin compresión, la que la reemplaza */
+const filaTamano = page => page.evaluate(() => {
+  const tr = [...document.querySelectorAll('#m1-out tr')].find(r => /comprimid|compressed|compresión|compression/i.test(r.cells[0] ? r.cells[0].textContent : '') && !/sin comprimir|uncompressed/i.test(r.cells[0].textContent));
+  return tr ? tr.textContent.replace(/\s+/g, ' ').trim() : '';
+});
+const conRazon = s => /1:1|raz[oó]n|ratio/i.test(s);
+
+test('5 · sin compresión: la fila de tamaño no muestra razón ni 1:1; con sin pérdida y con pérdida sí muestra la razón medida', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang });
+    await goStage(page, 2); await settle(page, 300);
+    await setState(page, 'm1.compression', 'none'); await settle(page, 300);
+    const none = await filaTamano(page);
+    assert.ok(none, `${lang}: falta la fila de tamaño con "Sin compresión"`);
+    assert.equal(conRazon(none), false, `${lang}: con "Sin compresión" la fila muestra una razón: ${none}`);
+    assert.match(none, lang === 'es' ? /sin compresión/i : /no compression/i);
+    const raw = await page.evaluate(() => [...document.querySelectorAll('#m1-out tr')].map(r => r.cells[1] ? r.cells[1].textContent.trim() : ''));
+    assert.ok(raw.filter(v => none.includes(v.split(' ')[0])).length >= 2, `${lang}: el tamaño debe ser el mismo que el sin comprimir`);
+    for (const k of ['lossless', 'lossy']) {
+      await setState(page, 'm1.compression', k); await settle(page, 400);
+      const fila = await filaTamano(page);
+      assert.ok(conRazon(fila), `${lang} ${k}: la fila debe mostrar la razón medida: ${fila}`);
+      assert.match(fila, /\d:1/);
+    }
+    // control negativo: el texto de la versión anterior se señala
+    assert.equal(conRazon('Tamaño comprimido 10.80 GB razón ilustrativa 1:1'), true);
+    assert.equal(conRazon('Compressed size 10.80 GB illustrative ratio 1:1'), true);
+    noErrors(log, `sin compresión ${lang}`); await page.close();
+  }
+});

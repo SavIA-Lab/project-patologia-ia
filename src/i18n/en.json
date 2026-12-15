@@ -1106,6 +1106,8 @@
   "m1.out.timeNote": "illustrative parameters",
   "m1.out.comp": "Compressed size",
   "m1.out.compNote": "illustrative ratio {r}:1; it depends on the codec and the content",
+  "m1.out.compNone": "No compression",
+  "m1.out.compNoneNote": "stored as is: the file takes the same space as the uncompressed size",
   "m1.prov.exact": "Formula on the data above.",
   "m1.prov.sim": "Illustrative parameter or teaching simulation.",
   "m1.art.title": "Scan artifacts",

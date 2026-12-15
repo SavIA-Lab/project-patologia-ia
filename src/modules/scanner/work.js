@@ -207,7 +207,10 @@ function liveOut() {
     [t('m1.out.zdepth'), pv(`${fmt.num(ex.profundidadZUm, 2)} µm`, 'exact'), t('m1.out.zNote', { n: ex.planosZ })],
     [t('m1.out.raw'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t('m1.out.rawNote')],
     [t('m1.out.time'), pv(tiempoTxt(si.segundos), 'sim'), t('m1.out.timeNote')],
-    [t('m1.out.comp'), pv(bytesTxt(bComp), 'sim'), rm ? t('m1.out.compMeas', { r: fmt.num(rm, 1) }) : t('m1.out.compNote', { r: fmt.num(si.razonCompresion, 0) })]
+    /* Sin compresión no hay razón que mostrar: el archivo ocupa lo mismo que la imagen sin comprimir (v2.0b2.2) */
+    m1().compression === 'none'
+      ? [t('m1.out.compNone'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t('m1.out.compNoneNote')]
+      : [t('m1.out.comp'), pv(bytesTxt(bComp), 'sim'), rm ? t('m1.out.compMeas', { r: fmt.num(rm, 1) }) : t('m1.out.compNote', { r: fmt.num(si.razonCompresion, 0) })]
   ];
   put('m1-out', table([t('m1.out.magnitude'), t('m1.out.value'), t('m1.out.detail')], rows, 'out'));
   return { o, c };

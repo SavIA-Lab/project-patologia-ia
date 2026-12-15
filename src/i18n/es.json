@@ -1106,6 +1106,8 @@
   "m1.out.timeNote": "parámetros ilustrativos",
   "m1.out.comp": "Tamaño comprimido",
   "m1.out.compNote": "razón ilustrativa {r}:1; depende del códec y del contenido",
+  "m1.out.compNone": "Sin compresión",
+  "m1.out.compNoneNote": "se guarda tal cual: el archivo ocupa lo mismo que el tamaño sin comprimir",
   "m1.prov.exact": "Fórmula sobre los datos de arriba.",
   "m1.prov.sim": "Parámetro ilustrativo o simulación pedagógica.",
   "m1.art.title": "Artefactos del escaneo",
