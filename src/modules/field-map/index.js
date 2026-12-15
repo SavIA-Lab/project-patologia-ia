@@ -8,8 +8,12 @@ import { ul } from '../../ui/work2d.js';
 import { openAbout } from '../../ui/about.js';
 import { workHTML, workLive, NODES } from './work.js';
 import { MODULES } from '../registry.js';
+import { activo } from './portada.js';
 
-const jump = id => `<p><button type="button" class="btn btn-sm" data-jump="${id}">${t('m0.open', { code: MODULES.find(m => m.id === id).code })}</button></p>`;
+/** Eslabón con taller propio: botón para abrirlo, con su tiempo del registro. Sin taller todavía: la etiqueta "En camino" y ningún botón. */
+const jump = id => { const m = MODULES.find(x => x.id === id); return activo(m)
+  ? `<p class="m0-open"><button type="button" class="btn btn-sm m0-open-b" data-jump="${id}">${t('m0.open', { code: m.code })} <span class="mono m0-open-min">· ${t('m0.cover.min', { min: m.minutes })}</span></button></p>`
+  : `<p class="m0-open"><span class="pill m0-soon-pill">${t('m0.cover.soon')}</span></p>`; };
 const nodeBody = id => () => `<p>${tr(`m0.node.${id}.body`)}</p>
   <dl class="w2-kv"><dt>${t('m0.in')}</dt><dd>${t(`m0.node.${id}.in`)}</dd><dt>${t('m0.out')}</dt><dd>${t(`m0.node.${id}.out`)}</dd><dt>${t('m0.fail')}</dt><dd>${t(`m0.node.${id}.fail`)}</dd></dl>${jump(id)}`;
 const realBody = () => `<p>${tr('m0.real.sub')}</p>

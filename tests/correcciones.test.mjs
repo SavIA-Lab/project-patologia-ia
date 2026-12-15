@@ -100,3 +100,133 @@ test('5 · sin compresión: la fila de tamaño no muestra razón ni 1:1; con sin
     noErrors(log, `sin compresión ${lang}`); await page.close();
   }
 });
+
+/* ---------------------------------------------------------------- 2. M0: un solo recorrido, un solo aviso, sin "provisional" */
+/** Listas del Taller (las más internas) que repiten la cadena M1, M2, E2 a E5 */
+const recorridos = page => page.evaluate(() => [...document.querySelectorAll('#work2d ol, #work2d ul')]
+  .filter(l => /M1[\s\S]*M2[\s\S]*E2[\s\S]*E3[\s\S]*E4[\s\S]*E5/.test(l.textContent))
+  .filter((l, _, all) => !all.some(o => o !== l && l.contains(o))).length);
+const avisos = page => page.evaluate(() => document.querySelectorAll('#work2d .sim-tag').length);
+const provisionales = page => page.evaluate(() => {
+  const w = document.getElementById('work2d'), out = [];
+  const tw = document.createTreeWalker(w, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) { const p = n.parentElement; if (p && p.getClientRects().length && /provisional/i.test(n.textContent)) out.push(n.textContent.trim()); }
+  w.querySelectorAll('[aria-label],[title]').forEach(e => { const v = (e.getAttribute('aria-label') || '') + (e.getAttribute('title') || ''); if (/provisional/i.test(v)) out.push(v); });
+  return out;
+});
+
+test('2 · M0: un solo recorrido (el mapa), un solo aviso de simulado y ninguna palabra "provisional"', async () => {
+  for (const lang of LANGS) for (const [w, h] of [[1440, 900], [768, 1024]]) {
+    const { page, log } = await openPage(browser, srv.url, { lang, width: w, height: h });
+    await goStage(page, 1); await settle(page, 300);
+    assert.equal(await recorridos(page), 1, `${lang}/${w}: debe haber un solo recorrido M1, M2, E2 a E5`);
+    assert.equal(await page.evaluate(() => !!document.querySelector('.m0-flow') && /M1[\s\S]*E5/.test(document.querySelector('.m0-flow').textContent)), true, `${lang}/${w}: el recorrido debe ser el mapa`);
+    assert.equal(await avisos(page), 1, `${lang}/${w}: debe haber un solo aviso de simulado`);
+    assert.equal(await page.evaluate(() => !!document.querySelector('.m0c-note .sim-tag') && !!document.querySelector('.m0c-note [data-action="m0-about"]')), true, `${lang}/${w}: el aviso que queda es la franja con el enlace a "Acerca de"`);
+    for (const c of ['none', 'scanner', 'blur']) { await setState(page, 'm0.cause', c); await settle(page, 150); assert.deepEqual(await provisionales(page), [], `${lang}/${w}/${c}: texto "provisional" visible`); }
+    // controles negativos: la fila repetida, un segundo aviso y la palabra "provisional" se detectan
+    await page.evaluate(() => { const c = document.querySelector('.m0-flow').cloneNode(true); c.id = 'neg-ruta'; document.getElementById('m0-sec-cover').appendChild(c); });
+    assert.equal(await recorridos(page), 2, 'control negativo: la fila repetida no se detectó');
+    await page.evaluate(() => { document.getElementById('neg-ruta').remove(); const p = document.createElement('p'); p.id = 'neg-aviso'; p.innerHTML = '<span class="sim-tag">simulado</span> Todo es sintético'; document.getElementById('m0-sec-real').prepend(p); });
+    assert.equal(await avisos(page), 2, 'control negativo: el segundo aviso no se detectó');
+    await page.evaluate(() => { document.getElementById('neg-aviso').remove(); const s = document.createElement('span'); s.id = 'neg-prov'; s.textContent = 'provisional'; document.querySelector('.m0-node[data-value="qc-tiling"]').appendChild(s); });
+    assert.equal((await provisionales(page)).length, 1, 'control negativo: "provisional" no se detectó');
+    await page.evaluate(() => document.getElementById('neg-prov').remove());
+    noErrors(log, `recorrido ${lang} ${w}`); await page.close();
+  }
+});
+
+/* ---------------------------------------------------------------- 3. Abrir el módulo desde el mapa */
+/** Qué ofrece el panel del eslabón elegido (tema del Apoyo): botón de abrir con su texto, o la etiqueta "En camino" */
+const panelEslabon = page => page.evaluate(() => {
+  const b = document.getElementById('apoyo-body') || document.querySelector('aside');
+  const kv = b.querySelector('.w2-kv'), btn = b.querySelector('[data-jump]'), soon = b.querySelector('.m0-soon-pill');
+  return { kv: kv ? kv.querySelectorAll('dt').length : 0, btn: btn ? { jump: btn.dataset.jump, text: btn.textContent.replace(/\s+/g, ' ').trim() } : null, soon: soon ? soon.textContent.trim() : null };
+});
+
+test('3 · abrir módulo desde el mapa: M1 muestra "Abrir M1" con el tiempo del registro y lo abre; E2 muestra "En camino" sin botón; elegir un eslabón no cambia el fallo', async () => {
+  for (const lang of LANGS) for (const [w, h] of [[1440, 900], [1351, 520]]) {
+    const { page, log } = await openPage(browser, srv.url, { lang, width: w, height: h });
+    await goStage(page, 1); await settle(page, 300);
+    const reg = await page.evaluate(() => Object.fromEntries(window.__pdia.MODULES.map(m => [m.id, { code: m.code, min: m.minutes }])));
+    await setState(page, 'm0.cause', 'blur'); await settle(page, 200);
+    const estados = () => page.$$eval('.m0-node', ns => ns.map(n => n.dataset.st).join(','));
+    const antes = await estados();
+    await page.click('.m0-node[data-value="scanner"]'); await settle(page, 300);
+    let p = await panelEslabon(page);
+    assert.equal(p.kv, 3, `${lang}/${w}: el panel debe decir qué entra, qué sale y qué falla`);
+    assert.ok(p.btn && p.btn.jump === 'scanner', `${lang}/${w}: falta el botón para abrir M1`);
+    assert.match(p.btn.text, new RegExp(`^${lang === 'es' ? 'Abrir' : 'Open'} M1 · ${reg.scanner.min} min$`), `${lang}/${w}: texto del botón: ${p.btn.text}`);
+    assert.equal(p.soon, null);
+    // elegir un eslabón no abre el módulo ni cambia el fallo inyectado
+    assert.equal(await page.evaluate(() => window.__pdia.state.stage), 1, `${lang}/${w}: elegir el eslabón no debe abrir el módulo`);
+    assert.equal(await page.evaluate(() => window.__pdia.state.m0.cause), 'blur'); assert.equal(await estados(), antes, `${lang}/${w}: elegir un eslabón cambió el fallo`);
+    assert.ok(antes.includes('entry'), `${lang}/${w}: el fallo inyectado debe marcar su entrada`);
+    // M2 también tiene módulo
+    await page.click('.m0-node[data-value="wsi-pyramid"]'); await settle(page, 300);
+    p = await panelEslabon(page); assert.ok(p.btn && p.btn.jump === 'wsi-pyramid' && p.btn.text.includes(`${reg['wsi-pyramid'].min} min`), `${lang}/${w}: M2 sin botón o sin tiempo`);
+    // E2: "En camino" y ningún botón de abrir
+    await page.click('.m0-node[data-value="qc-tiling"]'); await settle(page, 300);
+    p = await panelEslabon(page);
+    assert.equal(p.btn, null, `${lang}/${w}: E2 no debe ofrecer abrir el módulo`); assert.equal(p.soon, lang === 'es' ? 'En camino' : 'Coming next');
+    assert.equal(p.kv, 3);
+    // control negativo: un botón de abrir en el panel de E2 se detecta
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'neg-jump'; b.dataset.jump = 'qc-tiling'; b.textContent = 'Abrir E2'; (document.getElementById('apoyo-body') || document.querySelector('aside')).appendChild(b); });
+    assert.notEqual((await panelEslabon(page)).btn, null, 'control negativo: el botón de E2 no se detectó');
+    await page.evaluate(() => document.getElementById('neg-jump').remove());
+    // el clic en "Abrir M1" abre M1
+    await page.click('.m0-node[data-value="scanner"]'); await settle(page, 300);
+    await page.evaluate(() => (document.getElementById('apoyo-body') || document.querySelector('aside')).querySelector('[data-jump="scanner"]').scrollIntoView({ block: 'center' }));
+    await page.click('#apoyo-body [data-jump="scanner"], aside [data-jump="scanner"]'); await settle(page, 400);
+    assert.equal(await page.evaluate(() => window.__pdia.state.stage), 2, `${lang}/${w}: "Abrir M1" no abre M1`);
+    noErrors(log, `abrir ${lang} ${w}`); await page.close();
+  }
+});
+
+/* ---------------------------------------------------------------- 4. Cajas del mapa */
+/** Alto de cada caja y texto recortado (scrollHeight o scrollWidth mayor que el área visible, en la caja o en sus textos) */
+const cajas = page => page.$$eval('.m0-node', ns => ns.map(n => ({
+  h: Math.round(n.getBoundingClientRect().height),
+  recorte: [n, ...n.querySelectorAll('span')].some(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)
+})));
+
+test('4 · cajas del mapa: 130 px o menos a 1440 x 900 sin recortar texto; M0 baja al menos 80 px; a 1351 x 520 el botón y el primer eslabón se ven sin desplazar', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { lang, width: 1440, height: 900 });
+    await goStage(page, 1); await settle(page, 300);
+    for (const c of ['none', 'blur']) {
+      await setState(page, 'm0.cause', c); await settle(page, 200);
+      const cs = await cajas(page);
+      assert.equal(cs.length, 6);
+      assert.ok(cs.every(x => x.h <= 130), `${lang}/${c}: cajas de ${cs.map(x => x.h)} px`);
+      assert.ok(cs.every(x => !x.recorte), `${lang}/${c}: texto recortado en una caja`);
+    }
+    await setState(page, 'm0.cause', 'none'); await settle(page, 200);
+    const alto = await page.evaluate(() => document.getElementById('work2d').scrollHeight);
+    assert.ok(alto <= 1077 - 80, `${lang}: M0 mide ${alto} px a 1440 x 900 (antes 1 077)`);
+    // controles negativos: cajas de 170 px y una caja que recorta su texto se señalan
+    await page.evaluate(() => document.querySelectorAll('.m0-node').forEach(n => { n.style.minHeight = '170px'; }));
+    assert.ok((await cajas(page)).some(x => x.h > 130), 'control negativo: las cajas de 170 px no se señalaron');
+    await page.evaluate(() => document.querySelectorAll('.m0-node').forEach(n => { n.style.minHeight = ''; }));
+    await page.evaluate(() => { const s = document.querySelector('.m0-node .m0-short'); s.style.display = 'block'; s.style.height = '6px'; s.style.overflow = 'hidden'; });
+    assert.ok((await cajas(page)).some(x => x.recorte), 'control negativo: el texto recortado no se señaló');
+    noErrors(log, `cajas ${lang}`); await page.close();
+  }
+  for (const lang of LANGS) {
+    for (const [w, h] of [[768, 1024], [1920, 1080], [2560, 1440]]) {
+      const { page, log } = await openPage(browser, srv.url, { lang, width: w, height: h });
+      await goStage(page, 1); await settle(page, 300);
+      assert.ok((await cajas(page)).every(x => !x.recorte), `${lang}/${w}: texto recortado en una caja`);
+      noErrors(log, `cajas ${lang} ${w}`); await page.close();
+    }
+    const { page, log } = await openPage(browser, srv.url, { lang, width: 1351, height: 520 });
+    await goStage(page, 1); await settle(page, 300);
+    const v = await page.evaluate(() => {
+      const wk = document.getElementById('work2d').getBoundingClientRect(), dentro = s => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= wk.top - 1 && b.bottom <= wk.bottom + 1 && b.height > 0; };
+      return { scroll: document.getElementById('work2d').scrollTop, go: dentro('.m0c-go'), nodo: dentro('.m0-node[data-value="scanner"]') };
+    });
+    assert.equal(v.scroll, 0);
+    assert.ok(v.go && v.nodo, `${lang}: a 1351 x 520 el botón (${v.go}) y el primer eslabón (${v.nodo}) deben verse sin desplazar`);
+    noErrors(log, `1351 ${lang}`); await page.close();
+  }
+});

@@ -88,7 +88,9 @@ test('proximidad en M0: el selector de fallo y el diagrama se ven a la vez y a m
       const bar = document.querySelector('#cam-controls').getBoundingClientRect(), narrow = innerWidth <= 980, wr = document.querySelector('#work2d').getBoundingClientRect();
       const area = narrow ? { top: document.querySelector('#stage-nav').getBoundingClientRect().bottom, bottom: innerHeight } : wr, barTop = bar.top;
       const inView = q => q.top >= area.top - 0.5 && q.bottom <= Math.min(area.bottom, barTop) + 0.5;
-      return { gap: s.top - c.bottom, controls: inView(c), sim: inView(s), live: inView(live), overlap: s.top < c.bottom - 0.5 };
+      /* desde la v2.0b2.2 el diagrama va arriba y el selector de fallo debajo: la distancia se mide en el orden en que estén */
+      const gap = s.top >= c.bottom - 0.5 ? s.top - c.bottom : c.top - live.bottom;
+      return { gap, controls: inView(c), sim: inView(s), live: inView(live), overlap: s.top < c.bottom - 0.5 && c.top < live.bottom - 0.5 };
     });
     assert.ok(r.controls && r.sim, `${w}/${lang}: controles o simulador fuera del área visible sin hacer scroll`);
     assert.ok(r.live, `${w}/${lang}: la franja en vivo no se ve junto al simulador`);
