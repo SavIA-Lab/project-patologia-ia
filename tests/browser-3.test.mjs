@@ -199,10 +199,12 @@ test('M0: los eslabones llevan a su módulo y los términos subrayados abren su 
   for (const lang of ['es', 'en']) {
     const { page, log } = await openPage(browser, srv.url, { lang });
     await goStage(page, 1);
-    // cada eslabón abre su tema en el Apoyo, con el botón que lleva al módulo
+    // cada eslabón abre su tema en el Apoyo; los que tienen taller propio (M1 y M2) llevan el botón al módulo y los demás, "En camino" (v2.0b2.2)
     for (const id of ['scanner', 'wsi-pyramid', 'qc-tiling', 'encoder-shift', 'mil-attention', 'xai-threshold']) {
       await sleepClick(page, `.m0-node[data-value="${id}"]`);
-      assert.ok(await page.$(`#apoyo-body [data-jump="${id}"]`), `${lang}: falta el enlace al módulo ${id}`);
+      const conModulo = id === 'scanner' || id === 'wsi-pyramid';
+      assert.equal(!!(await page.$(`#apoyo-body [data-jump="${id}"]`)), conModulo, `${lang}: enlace al módulo ${id}`);
+      if (!conModulo) assert.ok(await page.$('#apoyo-body .m0-soon-pill'), `${lang}: falta "En camino" en ${id}`);
     }
     await sleepClick(page, '.m0-node[data-value="wsi-pyramid"]');
     await sleepClick(page, '#apoyo-body [data-jump="wsi-pyramid"]');

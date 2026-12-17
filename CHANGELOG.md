@@ -2,6 +2,53 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b2.2 - Formato numérico, M0 y correcciones / Number format, M0 and fixes (2026-12-15)
+
+### Cambiado / Changed
+- El texto en español usa coma decimal y punto de miles (`es-CO`): «0,25 µm/px», «1.452 campos». El inglés sigue con `en-US`. Los bloques de código, el perfil JSON exportable y los nombres de archivo conservan el punto (nuevo `fmt.code`). Las cifras escritas a mano en `es.json` siguen la misma regla.
+- M0: el mapa del pipeline es el recorrido del curso y va justo debajo del título y del botón «Empezar por el escáner», con el diagrama primero, luego el selector de fallo y la predicción; desaparece la fila «Recorrido sugerido». Al elegir un eslabón, su tema del Apoyo ofrece «Abrir M1» o «Abrir M2» con el tiempo del registro, o la etiqueta «En camino» para E2 a E5.
+- M0: un solo aviso de «simulado», la franja fina con el enlace a «Acerca de». Las cajas del mapa dicen «En camino» en lugar de «provisional» y son más bajas (122 px a 1440 x 900, antes 170); M0 baja de 1077 a 921 px de alto a 1440 x 900 en español (902 en inglés).
+- `CITATION.cff` con la versión y la fecha de esta entrega.
+
+### Corregido / Fixed
+- M1: con «Sin compresión», la fila de Salidas ya no dice «Tamaño comprimido ... razón ilustrativa 1:1»; dice que no hay compresión y muestra el tamaño sin comprimir.
+- Algunas cifras no pasaban por el formateador (tamaño de la franja de M1, campo y núcleo de M2, tamaño del sensor de las familias de escáner).
+
+### Pruebas / Tests
+- `tests/unit/formato.test.mjs` y `tests/correcciones.test.mjs` (formato, recorrido único, abrir el módulo desde el mapa, cajas del mapa y «Sin compresión»), cada una con control negativo.
+
+## v2.0b2.1 - Ajustes de M1 tras la revisión del sitio / M1 adjustments after the site review (2026-12-13)
+
+### Añadido / Added
+- Dibujos SVG propios de las cuatro familias genéricas de escáner (alto volumen, sobremesa, bajo costo, microscopio motorizado), con la proporción del campo y el solapamiento de cada familia, junto al selector y en el Apoyo (`src/ui/familias.js`). Sin marcas ni fotos.
+- Planos Z como corte transversal del tejido, con deslizador de relieve ilustrativo y cobertura calculada por la unión de franjas.
+- Compresión: recorte más grande, lupa sin suavizar, curva de tamaño frente a calidad y nota cuando el navegador altera la lectura del lienzo.
+
+### Cambiado / Changed
+- Portada de M0 rehecha: título, botón «Empezar por el escáner», recorrido en una fila, aviso fino y «Cómo usar el curso» plegado.
+- Costura: una barrida corrige las costuras entre el 80 % y el 92 % del progreso.
+- El tamaño comprimido de la lámina usa la razón medida en el recorte; la barra de calidad se apaga con «Sin compresión» y «Sin pérdida» y explica por qué.
+- Fuera de foco: si los planos cubren el relieve, la tarjeta muestra qué pasaría con un plano.
+- Simulador de «Cómo escanea» fijo en escritorio, con figuras que se ajustan al alto útil; controles de M1 más compactos.
+- Apoyo más estrecho (24 % del ancho) y con letra de 12,5 px.
+- Afiliaciones del autor en «Acerca de», README y `CITATION.cff`: SavIA Lab-INMUBO, Universidad El Bosque (Colombia); Grupo BISITE, Universidad de Salamanca (España).
+
+### Corregido / Fixed
+- La parte sin cubrir de los planos Z suponía franjas contiguas aunque la separación fuera mayor que la profundidad de campo.
+- Campos de MPP cortados y palabras partidas en la lista de pasos con el Apoyo abierto.
+
+## v2.0b2 - M1 rehecho, portada de M0 y pantallas anchas / Redone M1, M0 cover and wide screens (2026-12-01)
+
+### Añadido / Added
+- Portada de M0 (pestaña «Inicio»): qué es el curso, qué podrás hacer, cómo se usa, recorrido con los tiempos del registro, aviso de simulado y botón para empezar.
+- M1 rehecho: muestra y tinción en una figura; «Cómo escanea» en seis pasos con una figura por paso, control de progreso e imagen que crece; compresión visible con PNG y JPEG del navegador; artefactos ilustrados; caso de fallo con una marca común; perfil JSON plegado con «Copiar».
+- Apoyo de M1: fichas de familias de escáner, causas de los artefactos, planos Z y profundidad de campo, compresión y formatos, tinción por modalidad.
+- Pruebas de M1 y de la portada en `tests/m1-rehecho.test.mjs`, con control negativo.
+
+### Cambiado / Changed
+- Pantallas anchas: ancho máximo de lectura del Taller, Taller y Apoyo centrados juntos, tablas sin estirar.
+- Los enlaces internos no quedan bajo el simulador fijo (`scroll-margin-top` ligado a su altura).
+
 ## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (pasos 1 a 4 / steps 1 to 4)
 
 ### Corregido / Fixed

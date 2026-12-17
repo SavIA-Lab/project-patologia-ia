@@ -405,7 +405,7 @@ test('13b · compresión: ruido ±1 al leer un lienzo. Si es siempre el mismo se
     const fiel = await leerNota(false), fijo = await leerNota('fijo'), azar = await leerNota('azar');
     assert.equal(fiel.oculta, true, `${lang}: en un navegador fiel la nota del PNG no debe verse`);
     assert.equal(fijo.oculta, true, `${lang}: con ruido siempre igual el PNG debe dar 0 píxeles distintos y la nota no debe verse (${fijo.png})`);
-    assert.ok(/\b0 (de|of) 13,?824|\b0 (de|of) 13\.?824/.test(fijo.png) && /0\.00/.test(fijo.png), `${lang}: con ruido siempre igual el PNG debe medirse en 0 píxeles distintos (${fijo.png})`);
+    assert.ok(/\b0 (de|of) 13,?824|\b0 (de|of) 13\.?824/.test(fijo.png) && /0[.,]00/.test(fijo.png), `${lang}: con ruido siempre igual el PNG debe medirse en 0 píxeles distintos (${fijo.png})`);
     assert.equal(azar.oculta, false, `${lang}: con ruido que cambia en cada lectura el PNG debe mostrar píxeles distintos y la nota`);
     assert.notEqual(azar.texto, fiel.texto, `${lang}: la nota con ruido debe explicar la causa y no repetir la del color`);
     assert.ok(/±1/.test(azar.texto), `${lang}: la nota no dice de cuánto es la alteración`);
@@ -565,39 +565,30 @@ test('15 · familias: cada familia tiene su dibujo junto al selector y en el Apo
   }
 });
 
-test('11a · portada de M0: título y dos líneas, botón grande junto al título, recorrido en una fila con M1 y M2 activos y el resto apagado, aviso fino, uso plegado, todo antes del diagrama y sin desplazar a 1360×600', async () => {
+test('11a · portada de M0: título y dos líneas, botón grande junto al título, el mapa justo debajo (sin fila de recorrido aparte), aviso fino, uso plegado (v2.0b2.2)', async () => {
   for (const [w, h] of [[1440, 900], [1360, 600], [768, 1024]]) for (const lang of LANGS) {
     const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang });
     await goStage(page, 1); await settle(page, 400);
     const p = await page.evaluate(() => {
       const q = s => { const e = document.querySelector(s); return e ? { top: e.getBoundingClientRect().top + scrollY, bottom: e.getBoundingClientRect().bottom + scrollY, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, text: e.textContent.trim() } : null; };
-      const wk = document.getElementById('work2d').getBoundingClientRect(), r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height, width: b.width }; };
-      const stops = [...document.querySelectorAll('.m0c-stop')].map(e => e.getBoundingClientRect().top);
+      const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height, width: b.width }; };
       const lh = parseFloat(getComputedStyle(document.querySelector('.m0c-what p')).lineHeight);
       const sum = document.querySelector('.m0c-use > summary');
       return { cover: q('#m0-sec-cover'), what: q('.m0c-what p'), lines: Math.round(document.querySelector('.m0c-what p').getBoundingClientRect().height / lh), can: document.querySelectorAll('.m0c-ticks li').length, cards: document.querySelectorAll('.m0c-cards .m0c-card svg').length,
-        stops: stops.length, minsOk: [...document.querySelectorAll('.m0c-stop')].every(s => /\d+\s*min/.test(s.textContent)), soon: document.querySelectorAll('.m0c-soon-b').length, prov: /provisional|provisional/i.test(document.querySelector('.m0c-route').textContent), conM0: !!document.querySelector('.m0c-route [data-jump="field-map"], .m0c-route .m0c-here'),
-        fila: Math.max(...stops) - Math.min(...stops), soonTop: r('.m0c-soon').top - Math.min(...stops), note: q('.m0c-note'), pipe: q('#m0-sec-pipeline'), go: r('.m0c-go'), goBtn: !!document.querySelector('.m0c-go[data-jump="scanner"]'), title: r('.m0c-h'),
-        about: !!document.querySelector('.m0c-note [data-action="m0-about"]'), tag: !!document.querySelector('.m0c-note .sim-tag'), routeBottom: r('.m0c-route').bottom, noteBottom: r('.m0c-note').bottom, noteH: r('.m0c-note').height, wkBottom: wk.bottom, wkTop: wk.top,
-        abierto: document.querySelector('.m0c-use').open, sumH: sum.getBoundingClientRect().height, cardsVis: r('.m0c-cards').height };
+        ruta: document.querySelectorAll('.m0c-route, .m0c-stop, .m0c-soon-b').length, note: q('.m0c-note'), pipe: q('#m0-sec-pipeline'), go: r('.m0c-go'), goBtn: !!document.querySelector('.m0c-go[data-jump="scanner"]'), title: r('.m0c-h'),
+        about: !!document.querySelector('.m0c-note [data-action="m0-about"]'), tag: !!document.querySelector('.m0c-note .sim-tag'), noteH: r('.m0c-note').height,
+        abierto: document.querySelector('.m0c-use').open, sumH: sum.getBoundingClientRect().height };
     });
     assert.ok(p.cover && p.what.text.length > 30, `${w}/${lang}: falta la portada`);
     assert.ok(p.lines <= 3, `${w}/${lang}: el texto de presentación ocupa ${p.lines} líneas`);
     assert.equal(p.can, 3, `${w}/${lang}: deben ser tres acciones`); assert.equal(p.cards, 3, `${w}/${lang}: deben ser tres tarjetas con icono`);
-    assert.equal(p.stops, 2, `${w}/${lang}: el recorrido activo debe tener M1 y M2`); assert.ok(p.minsOk, `${w}/${lang}: M1 y M2 deben mostrar sus minutos`);
-    assert.ok(p.soon >= 3, `${w}/${lang}: faltan los módulos "en camino"`); assert.ok(!p.prov, `${w}/${lang}: no debe decir "provisional" en el recorrido`); assert.ok(!p.conM0, `${w}/${lang}: el recorrido no debe repetir M0`);
+    assert.equal(p.ruta, 0, `${w}/${lang}: la fila "Recorrido sugerido" ya no existe: el mapa es el recorrido`);
     assert.ok(p.goBtn && p.about && p.tag && p.note.text.length > 40, `${w}/${lang}: falta el aviso, el enlace a Acerca de o el botón`);
-    assert.ok(p.cover.bottom <= p.pipe.top + 1, `${w}/${lang}: la portada debe ir antes del diagrama`);
+    assert.ok(p.cover.bottom <= p.pipe.top + 1 && p.pipe.top - p.cover.bottom <= 24, `${w}/${lang}: el mapa debe ir justo debajo de la portada`);
     assert.ok(p.go.height >= 44, `${w}/${lang}: el botón principal mide ${Math.round(p.go.height)} px de alto y debe ser grande`);
     assert.equal(p.abierto, false, `${w}/${lang}: "Cómo usar el curso" debe empezar plegado`); assert.ok(p.sumH <= 34, `${w}/${lang}: el resumen plegado ocupa ${Math.round(p.sumH)} px`);
-    if (w >= 1360) {
-      assert.ok(p.fila <= 2 && Math.abs(p.soonTop) <= 12, `${w}/${lang}: el recorrido no está en una sola fila (dif. ${p.fila} / ${Math.round(p.soonTop)} px)`);
-      assert.ok(p.go.top < p.title.top + p.title.height + 40 && p.go.left > p.title.left + 200, `${w}/${lang}: el botón debe ir junto al título`);
-      // sin desplazar: el botón, el recorrido y el aviso se ven completos en la primera pantalla del Taller
-      assert.ok(p.go.bottom <= p.wkBottom - 50 && p.routeBottom <= p.wkBottom - 50, `${w}/${lang}: el botón o el recorrido quedan bajo el pliegue (taller hasta ${Math.round(p.wkBottom)} px, recorrido ${Math.round(p.routeBottom)} px)`);
-    }
+    if (w >= 1360) assert.ok(p.go.top < p.title.top + p.title.height + 40 && p.go.left > p.title.left + 200, `${w}/${lang}: el botón debe ir junto al título`);
     if (w >= 1360) assert.ok(p.noteH <= 52, `${w}/${lang}: el aviso de simulado no es una franja fina (${Math.round(p.noteH)} px)`);
-    if (w >= 1440) assert.ok(p.cover.h <= 900 - 150, `${w}/${lang}: la portada mide ${Math.round(p.cover.h)} px y debe caber en una pantalla`);
     // control positivo: al abrir el uso aparecen las tres tarjetas; control negativo: cerrado no ocupa sitio
     await page.evaluate(() => { document.querySelector('.m0c-use').open = true; }); await settle(page, 100);
     assert.ok(await page.evaluate(() => document.querySelector('.m0c-cards').getBoundingClientRect().height) > 40, `${w}/${lang}: al abrir "Cómo usar" no aparecen las tarjetas`);
@@ -607,9 +598,6 @@ test('11a · portada de M0: título y dos líneas, botón grande junto al títul
     // control negativo: un módulo sin portada no pasa por tener portada
     await goStage(page, 3); await settle(page, 300);
     assert.equal((await page.$$('#m0-sec-cover')).length, 0, 'control negativo: M2 no debe tener portada');
-    // el recorrido abre M2 desde la portada
-    await goStage(page, 1); await settle(page, 300); await clickLibre(page, '.m0c-stop [data-jump="wsi-pyramid"]');
-    assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, `${w}/${lang}: la parada M2 no abre M2`);
     noErrors(log, `portada ${w} ${lang}`); await page.close();
   }
 });

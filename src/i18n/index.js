@@ -9,8 +9,9 @@ import en from './en.json' with { type: 'json' };
 
 export const SUPPORTED = ['es', 'en'];
 export const STORAGE_KEY = 'pdia.lang';
-// Variantes de Intl: español neutro latinoamericano (decimal con punto, como en la v3.0) e inglés de EE. UU.
-const INTL_LOCALE = { es: 'es-419', en: 'en-US', pseudo: 'en-US' };
+// Variantes de Intl (D56): el español usa es-CO (coma decimal y punto de miles, como los campos numéricos del navegador);
+// el inglés, en-US. Los bloques de código, el perfil JSON exportable y los nombres de archivo no pasan por aquí y conservan el punto.
+export const INTL_LOCALE = { es: 'es-CO', en: 'en-US', pseudo: 'en-US' };
 
 /** Aplana un objeto anidado a { 'a.b.c': valor }. Los arreglos usan el índice como segmento. */
 export function flatten(obj, prefix = '', out = {}) {
@@ -52,6 +53,7 @@ function nf(digits, grouping) {
   return nfCache.get(k);
 }
 const autoCache = {};
+const CODE_NF = {};
 function autoNf() { if (!autoCache[lang]) autoCache[lang] = new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 6, useGrouping: false }); return autoCache[lang]; }
 export const fmt = {
   /** Número con `digits` decimales fijos; sin separador de miles salvo que se pida. */
@@ -59,8 +61,10 @@ export const fmt = {
   /** Fracción 0-1 como porcentaje, sin espacio antes del signo (como en la v3.0). */
   pct: (v, digits = 0) => nf(digits, false).format(v * 100) + '%',
   int: v => nf(0, true).format(v),
-  /** Número tal como viene (sin decimales de relleno): 2 → "2", 0.5 → "0.5" */
-  auto: v => autoNf().format(v)
+  /** Número tal como viene (sin decimales de relleno): 2 → "2", 0.5 → "0,5" en español y "0.5" en inglés */
+  auto: v => autoNf().format(v),
+  /** Número para bloques de código y JSON: siempre con punto y sin separador de miles, en cualquier idioma (D56) */
+  code: (v, maxDigits = 4) => CODE_NF[maxDigits] ? CODE_NF[maxDigits].format(v) : (CODE_NF[maxDigits] = new Intl.NumberFormat('en-US', { maximumFractionDigits: maxDigits, useGrouping: false })).format(v)
 };
 
 /* ---------- Idioma inicial y cambio en caliente ---------- */
