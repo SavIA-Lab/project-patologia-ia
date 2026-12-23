@@ -14,8 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # La suite corre en tres fragmentos paralelos (tests/lib/fragmentos.mjs). Las pruebas unitarias van en el primero.
   test:
+    name: test (fragmento ${{ matrix.fragmento }} de 3)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fragmento: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,18 +30,19 @@ jobs:
           cache: npm
       - run: npm ci
       # Chrome ya viene instalado en el ejecutor de GitHub; las pruebas lo buscan solas
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.fragmento }}/3
       - run: npm run report:size
+        if: matrix.fragmento == 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas-de-pruebas
+          name: capturas-de-pruebas-${{ matrix.fragmento }}
           path: tests/.output/*.png
           if-no-files-found: ignore
           retention-days: 14
 
   build:
-    needs: test
+    needs: test   # espera a los tres fragmentos y no corre si alguno falla
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
