@@ -124,13 +124,17 @@ test('8 · controles compactos en M0 y M2: campos de 72 a 96 px con la unidad al
     assert.deepEqual(await defectosControles(page), [], `M0/${w}/${lang}`);
     await goStage(page, 3); await settle(page, 300); let n = 0;
     for (const [src, modo] of [['scanner', 'fov'], ['manual', 'px']]) {
-      await setState(page, 'm2.mppSource', src); await setState(page, 'm2.sel.mode', modo); await settle(page, 200);
-      assert.deepEqual(await defectosControles(page), [], `M2/${w}/${lang}/${src}/${modo}`);
-      n = await page.$$eval('#work2d input[type=number]', e => e.filter(i => i.getBoundingClientRect().width > 0).length);
+      await setState(page, 'm2.mppSource', src); await setState(page, 'm2.sel.mode', modo); n = 0;
+      // el banco de la pirámide enseña un grupo de controles a la vez
+      for (const g of ['calib', 'pyr', 'reg']) {
+        await setState(page, 'm2.grupo', g); await settle(page, 200);
+        assert.deepEqual(await defectosControles(page), [], `M2/${w}/${lang}/${src}/${modo}/${g}`);
+        n += await page.$$eval(g === 'calib' ? '#work2d input[type=number]' : '#m2-sec-pyramid input[type=number]', e => e.filter(i => i.getBoundingClientRect().width > 0).length);
+      }
     }
     assert.ok(n >= 15, `M2: solo se midieron ${n} campos`);
     if (w === 1440 && lang === 'es') {
-      // controles negativos: un campo de 160 px, un rótulo a la izquierda y botones altos se señalan
+      // controles negativos (con el grupo de la región a la vista): un campo de 160 px, un rótulo a la izquierda y botones altos se señalan
       const neg = css => conCSS(page, css, () => defectosControles(page));
       assert.ok((await neg('#work2d input[data-field="m2.sel.x"]{width:160px!important;flex:none!important;max-width:none!important}')).some(x => /m2\.sel\.x: campo de 160/.test(x)), 'control negativo: el campo de 160 px no se señaló');
       assert.ok((await neg('#work2d .w2-grp-col{flex-direction:row!important}')).some(x => /rótulo del grupo/.test(x)), 'control negativo: el rótulo a la izquierda no se señaló');

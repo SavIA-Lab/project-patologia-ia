@@ -40,16 +40,17 @@ export async function proximidad(page, id, tag) {
   if (g.ctl.bottom <= ar.bottom + 0.5) return { side, gap };
   // hasta el último control, con el simulador a la vez
   await page.evaluate((i, narrow, areaBottom) => {
-    const c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].pop();
+    const c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].filter(e => e.offsetParent).pop();
     if (narrow) window.scrollBy(0, c.getBoundingClientRect().bottom - areaBottom + 4); else c.scrollIntoView({ block: 'end' });
   }, id, ar.narrow, ar.bottom); await settle(page, 250);
-  const g2 = await page.evaluate(i => { const s = document.querySelector(`#${i} .banco-simwrap`).getBoundingClientRect(), c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].pop().getBoundingClientRect(); return { s: [s.top, s.bottom], c: [c.top, c.bottom] }; }, id);
+  const g2 = await page.evaluate(i => { const s = document.querySelector(`#${i} .banco-simwrap`).getBoundingClientRect(), c = [...document.querySelectorAll(`#${i} .banco-controls input, #${i} .banco-controls button`)].filter(e => e.offsetParent).pop().getBoundingClientRect(); return { s: [s.top, s.bottom], c: [c.top, c.bottom] }; }, id);
   const ar2 = await areaVisible(page);
   assert.ok(g2.s[0] >= ar2.top - 0.5 && g2.s[1] <= ar2.bottom + 0.5, `${tag}: el simulador no queda a la vista al recorrer los controles ${JSON.stringify(g2)}`);
   if (ar.narrow) {
     assert.ok(g2.c[0] >= g2.s[1] && g2.c[1] <= ar2.bottom + 0.5, `${tag}: el último control no se ve junto al simulador ${JSON.stringify(g2)}`);
     // el simulador queda fijo bajo las pestañas: se baja la página 60 px más allá de donde estaría sin fijarse y debe seguir arriba, entero
-    await page.evaluate(d => window.scrollBy(0, d), g2.s[0] - ar2.top + 60); await settle(page, 250);
+    // (se mide contra su `top` fijo: las pestañas aún pueden no haber llegado arriba si la cabecera sigue a la vista)
+    await page.evaluate((i, d) => window.scrollBy(0, d - (parseFloat(getComputedStyle(document.querySelector(`#${i} .banco-simwrap`)).top) || 0)), id, g2.s[0] + 60); await settle(page, 250);
     const g3 = await page.evaluate(i => { const s = document.querySelector(`#${i} .banco-simwrap`).getBoundingClientRect(), b = document.querySelector(`#${i} .banco-body`).getBoundingClientRect(); return { top: s.top, bottom: s.bottom, bodyBottom: b.bottom }; }, id);
     const ar3 = await areaVisible(page);
     if (g3.bodyBottom > g3.bottom + 1) assert.ok(Math.abs(g3.top - ar3.top) <= 1.5 && g3.bottom <= ar3.bottom + 0.5, `${tag}: el simulador no queda fijo bajo las pestañas (${Math.round(g3.top)} frente a ${Math.round(ar3.top)})`);

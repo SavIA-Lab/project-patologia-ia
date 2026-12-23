@@ -288,21 +288,20 @@ test('M2: una sola imagen fuente para todos los MPP y la misma semilla da los mi
 });
 
 
-test('M2: pirámide con factores 1, 4, 16, 32 y uno no entero muestra índice visual y nivel OpenSlide a la vez; la tabla es una aproximación', async () => {
+test('M2: pirámide con factores 1, 4, 16, 32 y uno no entero numera los niveles como OpenSlide; la tabla de MPP y aumento (Apoyo) es una aproximación', async () => {
   for (const lang of ['es', 'en']) {
     const { page, log } = await openPage(browser, srv.url, { lang });
     await goStage(page, 3);
     const cells = async k => page.$$eval(`[id^="m2-pr-${k}-"]`, els => els.map(e => e.textContent.trim()));
     await sleepClick(page, '[data-action="m2-preset"][data-v="course"]');
-    let v = await cells('v'), l = await cells('l');
-    assert.equal(v.length, 4); assert.deepEqual(l, ['0', '1', '2', '3'], 'nivel OpenSlide por fila');
-    assert.deepEqual(v.map(x => +x.match(/\d+/)[0]), [4, 3, 2, 1], 'posición visual con el orden de menor a mayor');
-    await setState(page, 'm2.pyr.order', 'high-first'); await settle(page);
-    assert.deepEqual((await cells('v')).map(x => +x.match(/\d+/)[0]), [1, 2, 3, 4], 'posición visual con el orden de mayor a menor');
+    const l = await cells('l');
+    assert.deepEqual(l.map(x => parseInt(x, 10)), [0, 1, 2, 3], 'nivel OpenSlide por fila'); assert.match(l[0], lang === 'es' ? /mayor resolución/ : /highest resolution/);
     await sleepClick(page, '[data-action="m2-preset"][data-v="frac"]');
     const mx = await cells('mx'); assert.ok(Math.abs(num(mx[3]) - 8.093) < 0.0011, `MPP del nivel de factor 32.37: ${mx[3]}`); assert.ok(Math.abs(num(mx[1]) - 1.0) < 0.01);
     assert.equal((await visibleText(page, '#m2-err-pyr')).length, 0);
-    const text = await visibleText(page, '#work2d');
+    await page.evaluate(() => window.__pdia.ui.abrirTema('mag')); await settle(page, 200);
+    const text = `${await visibleText(page, '#work2d')} ${await visibleText(page, '#apoyo')}`;
+    assert.equal(await page.$eval('#apoyo .w2-table.ill th', e => getComputedStyle(e).textTransform), 'none', '"µm" en mayúsculas se lee "MM"');
     assert.match(text, lang === 'es' ? /Aproximación ilustrativa/ : /Illustrative approximation/);
     assert.match(text, lang === 'es' ? /no equivale a 40× en todos los equipos/ : /does not equal 40× on every device/);
     assert.ok(!/0[.,]25 ?µm\/px (es|equivale a|=|is|equals) (un )?(el )?40×/i.test(text), 'texto que presenta 0.25 µm/px como un 40× universal');

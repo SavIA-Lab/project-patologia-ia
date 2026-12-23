@@ -14,12 +14,12 @@ export const state = {
   m2: {
     mppSource: 'scanner', mpp: { x: 0.25, y: 0.25 }, objective: 40,
     nuc: { diam: 9, cell: 22, mpp: 0.5, zoom: 2, chrom: 0.5, irreg: 0.3, seed: 7, view: 'resampled' },
-    pyr: { ds: [1, 4, 16, 32], w0: 120000, h0: 80000, order: 'low-first' },
+    pyr: { ds: [1, 4, 16, 32], w0: 120000, h0: 80000 },
     sel: { x: 60000, y: 40000, mode: 'fov', fovUm: 224, px: 256, level: 1 },
     fail: { mppA: 0.25, mppB: 0.5, px: 224 },
     optics: { lambdaNm: 550, na: 0.75 }, alias: { periodUm: 0.8 },
     cfg: { level: 0, ext: 640, tile: null, enc: 224, stride: 640, border: 'descartar' },
-    pred: -1, format: 'svs', snippet: 'inspect'
+    grupo: 'pyr', pred: -1, predPir: -1, format: 'svs', snippet: 'inspect'
   },
   patchSize: 224, discardBg: true, explode: 0,
   artifacts: { blur: false, folds: false, ink: false, bubbles: false },

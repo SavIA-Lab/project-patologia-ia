@@ -1,13 +1,13 @@
-/* M2 · espacio de trabajo 2D: calibración y MPP (A), núcleo a distintos MPP (A), pirámide configurable (B),
- * selector de región (B), configuración del parche (patchConfig), formatos y caso de fallo de dos escáneres.
+/* M2 · espacio de trabajo: primero el banco de la pirámide (escena 3D, escena.js) con tres grupos de controles: calibración (A), niveles (B) y región de lectura (B).
+ * Después, límite óptico y aliasing (A), núcleo a distintos MPP (A), configuración del parche (patchConfig), caso de fallo de dos escáneres y formatos.
  * Todas las cifras salen de src/engine/patch-math.js. La estructura se dibuja una vez (html) y los valores se actualizan (live). */
-import { state } from '../../engine/state.js';
+import { state, pipeline } from '../../engine/state.js';
 import * as P from '../../engine/patch-math.js';
-import { baseCanvas } from '../../engine/textures.js';
 import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
-import { card, field, grupo, segBtns, errBox, showErr, kv, table, put, eq } from '../../ui/work2d.js';
+import { card, field, grupo, segBtns, errBox, showErr, kv, table, put, eq, section } from '../../ui/work2d.js';
+import { ayuda } from '../../ui/ayuda.js';
 import { banco, cifras, tituloApoyo } from '../../ui/banco.js';
 import { predice, prediceLive } from '../../ui/predice.js';
 import { codigoModulo, codigoActualiza, codigoLive } from '../../ui/codigo.js';
@@ -16,6 +16,7 @@ import { SNIPPETS, VERIFIED_ON } from './snippets.js';
 import { FuenteNucleo, FIELD_UM, SRC_MPP, MPP_MIN, dibujarRecorte, dibujarBarra, escenaCelulas, dibujarEscena, remuestrearArea } from './nucleus.js';
 import { FMT } from '../../ui/widgets.js';
 import { setState } from '../../app/controller.js';
+import { crearEscena, VISTAS } from './escena.js';
 
 const n3 = v => fmt.num(v, 3), n2 = v => fmt.num(v, 2), nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.round(v));
 FMT['m2.nuc.zoom'] = v => fmt.num(v, 0) + '×'; FMT['m2.nuc.chrom'] = v => fmt.num(v, 2); FMT['m2.nuc.irreg'] = v => fmt.num(v, 2);
@@ -24,7 +25,6 @@ const m2 = () => state.m2;
 
 /** MPP nativo en uso: el del perfil de escáner de M1 o el escrito a mano. No hay valor por defecto: si falta, el motor lanza el error. */
 export const mppNativo = () => (m2().mppSource === 'scanner' ? state.scannerProfile.mpp : m2().mpp);
-const orderEngine = () => (m2().pyr.order === 'low-first' ? 'menor-a-mayor' : 'mayor-a-menor');
 const piramide = () => P.construirPiramide({ mppNativo: mppNativo(), dimensionesNivel0: { w: m2().pyr.w0, h: m2().pyr.h0 }, downsamples: m2().pyr.ds });
 
 /** Texto del cuadro JSON: se conserva al redibujar la estructura (por ejemplo, al cambiar de idioma) */
@@ -42,27 +42,76 @@ export const resetFuente = () => { fuente = null; };
 /* ---------------------------------------------------------------- estructura */
 const MPP_PRESETS = [0.125, 0.25, 0.5, 1, 2];
 
-function calibHTML() {
-  return card('m2-sec-mpp', t('m2.calib.title'), `
-    <p class="w2-sub">${tr('m2.calib.sub')}</p>
-    ${grupo(t('m2.calib.source'), null, segBtns('m2.mppSource', [['scanner', t('m2.calib.fromScanner')], ['manual', t('m2.calib.manual')]]), 'w2-grp-col')}
+/* ---------- banco de la pirámide ---------- */
+const GRUPOS = ['calib', 'pyr', 'reg'], PRED_PIR_CORRECT = 1;
+/** Controles en tres grupos; se ve uno a la vez para que quepa entero junto a la escena (también a 1351 x 520) */
+function controlesPiramide() {
+  const ds = m2().pyr.ds, botones = xs => `<div class="w2-row m2-bots">${xs.map(([a, l, v]) => `<button type="button" class="btn btn-sm" data-action="${a}"${v ? ` data-v="${v}"` : ''}>${l}</button>`).join('')}</div>`;
+  const calib = `${grupo(t('m2.calib.source'), { key: 'm2mpp', topic: 'mag' }, segBtns('m2.mppSource', [['scanner', t('m2.calib.fromScanner')], ['manual', t('m2.calib.manual')]]), 'w2-grp-col')}
     <div class="w2-row w2-row-s" id="m2-mpp-manual">${field('m2.mpp.x', t('m2.calib.mppX'), 'µm/px')}${field('m2.mpp.y', t('m2.calib.mppY'), 'µm/px')}</div>
     <div class="w2-info" id="m2-mpp-scanner"></div>
-    ${errBox('m2-err-mpp')}
-    <div id="m2-derived"></div>
+    <div id="m2-derived"></div>`;
+  const pyr = `<div class="w2-row w2-row-s">${field('m2.pyr.w0', t('m2.pyr.w0'), 'px', { step: 1, min: 1 })}${field('m2.pyr.h0', t('m2.pyr.h0'), 'px', { step: 1, min: 1 })}</div>
+    <div class="w2-row w2-grp w2-grp-col"><span class="w2-fl"><span class="w2-gl">${t('m2.pyr.examples')}</span></span>${botones([['m2-preset', t('m2.pyr.pCourse'), 'course'], ['m2-preset', t('m2.pyr.pPow2'), 'pow2'], ['m2-preset', t('m2.pyr.pFrac'), 'frac']])}</div>
+    <div class="w2-row w2-grp w2-grp-col"><span class="w2-fl"><span class="w2-gl">${t('m2.pyr.dsPer')}</span>${ayuda('m2ds', { topic: 'pyr', label: t('m2.pyr.colDs') })}</span></div>
+    <div class="w2-row w2-row-s m2-ds">${ds.map((_, k) => (k ? field(`m2.pyr.ds.${k}`, t('m2.pyr.level', { n: k }), '', { min: 1 }) : '')).join('')}</div>
+    ${botones([['m2-add-level', t('m2.pyr.add')], ['m2-remove-level', t('m2.pyr.remove')]])}`;
+  const reg = `${grupo(t('m2.reg.mode'), { key: 'm2modo', topic: 'pyr' }, segBtns('m2.sel.mode', [['fov', t('m2.reg.modeFov')], ['px', t('m2.reg.modePx')]]), 'w2-grp-col')}
+    <div class="w2-row w2-row-s">${field('m2.sel.x', t('m2.reg.x'), 'px', { step: 1, min: 0 })}${field('m2.sel.y', t('m2.reg.y'), 'px', { step: 1, min: 0 })}${field('m2.sel.fovUm', t('m2.reg.fov'), 'µm', { min: 0.1, id: 'f-m2-fov' })}${field('m2.sel.px', t('m2.reg.px'), 'px', { step: 1, min: 1, id: 'f-m2-px' })}</div>
+    ${grupo(t('m2.reg.level'), null, segBtns('m2.sel.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
+    <p class="w2-sub m2-hint" id="m2-reg-explain"></p>`;
+  const cuerpo = { calib, pyr, reg };
+  return `${grupo(t('m2.grp.label'), null, segBtns('m2.grupo', GRUPOS.map(g => [g, t(`m2.grp.${g}`)])), 'w2-grp-col')}
+    ${GRUPOS.map(g => `<div class="m2-grupo" data-grupo="${g}">${cuerpo[g]}</div>`).join('')}
+    ${errBox('m2-err-mpp')}${errBox('m2-err-pyr')}${errBox('m2-err-reg')}`;
+}
+function pyramidHTML() {
+  const vistas = Object.keys(VISTAS).map(v => `<button type="button" class="btn btn-sm" data-action="m2-vista" data-v="${v}">${t(`m2.view.${v}`)}</button>`).join('');
+  const sim = `<div class="m2-escena" id="m2-escena" data-fit="150-520">
+      <div class="m2e-vistas" role="group" aria-label="${t('m2.view.aria')}">${vistas}<button type="button" class="btn btn-sm" data-action="m2-vista" data-v="reset">${t('m2.view.reset')}</button></div>
+      <div class="m2e-capa" hidden><svg aria-hidden="true"></svg><div class="m2e-col" role="group" aria-label="${t('m2.reg.level')}"></div></div>
+      <p class="m2e-pie"><span class="sim-tag">${t('common.simulated')}</span> <span>${t('m2.scene.scale')}</span></p>
+      <p class="m2e-inval" id="m2-inval" hidden>${t('m2.scene.invalid')}</p></div>`;
+  const live = `${cifras([{ id: 'm2e-k-nivel', label: t('m2.k.level') }, { id: 'm2e-k-mpp', label: t('m2.k.levelMpp'), prov: 'exact' }, { id: 'm2e-k-px', label: t('m2.k.read'), prov: 'exact' }, { id: 'm2e-k-fov', label: t('m2.k.covers'), prov: 'exact' }, { id: 'm2e-k-ext', label: t('m2.k.ext'), prov: 'exact' }])}
+    <p class="m2e-niveles mono" id="m2e-niveles" hidden></p>
+    <div class="m2e-call"><span class="kpi-l">${t('m2.reg.call')}</span>${eq('<span id="m2-readregion"></span>')}<span class="kpi-note" id="m2e-nota"></span></div>`;
+  return `${banco({ id: 'm2-sec-pyramid', title: t('m2.pyr.title'), topic: 'pyr', help: 'm2pir', layout: 'side', cls: 'w2-wide compacto', predict: predice({ id: 'm2-pyramid', path: 'm2.predPir' }), controls: controlesPiramide(), sim, live })}
+    ${tablaHTML()}`;
+}
+/** Los mismos números de la escena, en dos tablas: lectura exacta y alternativa de texto. Plegada. */
+function tablaHTML() {
+  const ds = m2().pyr.ds, th = xs => `<tr>${xs.map(([k, n]) => `<th${n ? ' class="n"' : ''}>${t(k)}</th>`).join('')}</tr>`, td = (id, n = true) => `<td${n ? ' class="n"' : ''} id="${id}"></td>`;
+  return section('m2-tabla', t('m2.tab.title'), `
+    <div class="w2-scroll"><table class="w2-table"><caption>${t('m2.tab.levels')}</caption><thead>${th([['m2.reg.cLevel'], ['m2.pyr.colDs', 1], ['m2.pyr.colMppX', 1], ['m2.pyr.colMppY', 1], ['m2.pyr.colDims', 1], ['m2.pyr.colSize', 1]])}</thead>
+      <tbody>${ds.map((_, k) => `<tr id="m2-pr-${k}">${td(`m2-pr-l-${k}`, false)}${['ds', 'mx', 'my', 'd', 's'].map(c => td(`m2-pr-${c}-${k}`)).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="w2-scroll"><table class="w2-table"><caption>${t('m2.tab.region')}</caption><thead>${th([['m2.reg.cLevel'], ['m2.reg.cMpp', 1], ['m2.reg.cSize', 1], ['m2.reg.cFov', 1], ['m2.reg.cExt0', 1], ['m2.reg.cPos', 1]])}</thead>
+      <tbody>${ds.map((_, k) => `<tr id="m2-rg-${k}">${td(`m2-rg-l-${k}`, false)}${['m', 's', 'f', 'e', 'p'].map(c => td(`m2-rg-${c}-${k}`)).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="w2-info">${tr('m2.pyr.note')}</div>
+    <div class="w2-sub">${prov('exact')} ${t('m2.prov.pyr')}</div>`);
+}
+/** Límite óptico y aliasing: sin cambios de contenido (se rehacen en la v2.0b4). El MPP y sus derivados pasaron al banco de la pirámide. */
+function opticsHTML() {
+  return card('m2-sec-optics', t('m2.opt.title'), `
     <h4>${t('m2.optics.title')}</h4>
     <div class="w2-row w2-row-s">${field('m2.optics.lambdaNm', t('m2.optics.lambda'), 'nm', { min: 1 })}${field('m2.optics.na', t('m2.optics.na'), '', { min: 0.01 })}</div>
     ${errBox('m2-err-optics')}<div id="m2-optics-out"></div>
     <h4>${t('m2.alias.title')}</h4>
     <p class="w2-sub">${tr('m2.alias.sub')}</p>
+    <div id="m2-nyq"></div>
     <div class="w2-row w2-row-s">${field('m2.alias.periodUm', t('m2.alias.period'), 'µm', { min: 0.01 })}</div>
     <canvas id="m2-alias" class="w2-canvas" width="440" height="120" role="img" aria-label="${t('m2.alias.aria')}"></canvas>
     <div id="m2-alias-out"></div>
-    <h4>${t('m2.ill.title')}</h4>
-    <div class="w2-warn">${t('m2.ill.warn')}</div>
-    ${table([{ t: t('m2.ill.mpp'), n: true }, { t: t('m2.ill.mag'), n: true }], P.TABLA_MPP_AUMENTO_ILUSTRATIVA.map(r => ({ cells: [nA(r.mpp), r.aumento + '×'] })), 'ill')}
-    <p class="w2-sub" id="m2-ill-near"></p>
     <div class="w2-sub">${prov('exact')} ${t('m2.prov.calib')}</div>`, '', 'w2-wide compacto');
+}
+/** Tema "MPP y aumento nominal" del Apoyo: la tabla ilustrativa, que antes estaba en el Taller */
+export function magBody() {
+  let near = ''; try { near = cercana(P.mppPorEje(mppNativo(), 'mpp')); } catch (e) { near = ''; }
+  return `<p>${tr('m2.calib.sub')}</p><div class="w2-warn">${t('m2.ill.warn')}</div>
+    ${table([{ t: t('m2.ill.mpp'), n: true }, { t: t('m2.ill.mag'), n: true }], P.TABLA_MPP_AUMENTO_ILUSTRATIVA.map(r => ({ cells: [nA(r.mpp), r.aumento + '×'] })), 'ill')}${near ? `<p class="w2-sub">${near}</p>` : ''}`;
+}
+function cercana(mpp) {
+  const near = P.TABLA_MPP_AUMENTO_ILUSTRATIVA.reduce((b, r) => (Math.abs(Math.log(r.mpp / mpp.x)) < Math.abs(Math.log(b.mpp / mpp.x)) ? r : b)), gap = Math.abs(near.mpp - mpp.x) / near.mpp;
+  return gap < 1e-9 ? t('m2.ill.same', { mpp: nA(mpp.x), mag: near.aumento }) : t('m2.ill.nearest', { mpp: nA(mpp.x), near: nA(near.mpp), mag: near.aumento });
 }
 
 function nucleusHTML() {
@@ -88,39 +137,6 @@ function nucleusHTML() {
   const live = cifras([{ id: 'm2-k-mpp', label: t('m2.k.mpp'), prov: 'exact' }, { id: 'm2-k-fov', label: t('m2.k.fov'), prov: 'exact' }, { id: 'm2-k-nuc', label: t('m2.k.nuc'), prov: 'exact' }], t('m2.k.note'));
   return `<div class="w2-wide" id="m2-sec-nucleus-wrap">${banco({ id: 'm2-sec-nucleus', title: t('m2.nuc.title'), help: 'm2nuc', layout: 'side', cls: 'compacto', predict: predice({ id: 'wsi-pyramid', path: 'm2.pred' }), controls, sim, live })}
     <div class="w2-card" style="margin-top:12px"><div id="m2-nuc-out"></div><div class="w2-warn">${t('m2.nuc.warn')}</div></div></div>`;
-}
-
-function pyramidHTML() {
-  const ds = m2().pyr.ds;
-  const head = `<tr><th>${t('m2.pyr.colVisual')}</th><th>${t('m2.pyr.colLevel')}</th><th>${t('m2.pyr.colDs')}</th><th class="n">${t('m2.pyr.colMppX')}</th><th class="n">${t('m2.pyr.colMppY')}</th><th class="n">${t('m2.pyr.colDims')}</th><th class="n">${t('m2.pyr.colSize')}</th></tr>`;
-  const body = ds.map((_, lv) => `<tr id="m2-pr-${lv}"><td id="m2-pr-v-${lv}"></td><td id="m2-pr-l-${lv}" class="n"></td><td><input class="w2-num" type="number" inputmode="decimal" step="any" min="1" data-field="m2.pyr.ds.${lv}" aria-label="${t('m2.pyr.colDs')} ${lv}"></td><td class="n" id="m2-pr-mx-${lv}"></td><td class="n" id="m2-pr-my-${lv}"></td><td class="n" id="m2-pr-d-${lv}"></td><td class="n" id="m2-pr-s-${lv}"></td></tr>`).join('');
-  return card('m2-sec-pyramid', t('m2.pyr.title'), `
-    <p class="w2-sub">${tr('m2.pyr.sub')}</p>
-    <div class="w2-row w2-row-s">${field('m2.pyr.w0', t('m2.pyr.w0'), 'px', { step: 1, min: 1 })}${field('m2.pyr.h0', t('m2.pyr.h0'), 'px', { step: 1, min: 1 })}</div>
-    ${grupo(t('m2.pyr.order'), null, segBtns('m2.pyr.order', [['low-first', t('m2.pyr.orderLow')], ['high-first', t('m2.pyr.orderHigh')]]), 'w2-grp-col')}
-    <div class="w2-row"><button type="button" class="btn btn-sm" data-action="m2-add-level">${t('m2.pyr.add')}</button><button type="button" class="btn btn-sm" data-action="m2-remove-level">${t('m2.pyr.remove')}</button>
-      <button type="button" class="btn btn-sm" data-action="m2-preset" data-v="course">${t('m2.pyr.pCourse')}</button><button type="button" class="btn btn-sm" data-action="m2-preset" data-v="pow2">${t('m2.pyr.pPow2')}</button><button type="button" class="btn btn-sm" data-action="m2-preset" data-v="frac">${t('m2.pyr.pFrac')}</button></div>
-    ${errBox('m2-err-pyr')}
-    <div class="w2-scroll"><table class="w2-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <div class="mp-stack" id="m2-stack" aria-hidden="true"></div>
-    <div class="w2-info">${tr('m2.pyr.note')}</div>
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.pyr')}</div>`, '', 'compacto');
-}
-
-function regionHTML() {
-  const ds = m2().pyr.ds;
-  return card('m2-sec-region', t('m2.reg.title'), `
-    <p class="w2-sub">${tr('m2.reg.sub')}</p>
-    ${grupo(t('m2.reg.mode'), null, segBtns('m2.sel.mode', [['fov', t('m2.reg.modeFov')], ['px', t('m2.reg.modePx')]]), 'w2-grp-col')}
-    <div class="w2-info" id="m2-reg-explain"></div>
-    <div class="w2-row w2-row-s">${field('m2.sel.x', t('m2.reg.x'), 'px', { step: 1, min: 0 })}${field('m2.sel.y', t('m2.reg.y'), 'px', { step: 1, min: 0 })}${field('m2.sel.fovUm', t('m2.reg.fov'), 'µm', { min: 0.1, id: 'f-m2-fov' })}${field('m2.sel.px', t('m2.reg.px'), 'px', { step: 1, min: 1, id: 'f-m2-px' })}</div>
-    ${grupo(t('m2.reg.level'), null, segBtns('m2.sel.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
-    ${errBox('m2-err-reg')}
-    <canvas id="m2-mini" class="w2-canvas" width="360" height="240" tabindex="0" role="img" aria-label="${t('m2.reg.miniAria')}"></canvas>
-    <div class="w2-sub">${t('m2.reg.miniHint')}</div>
-    <div class="w2-scroll"><table class="w2-table"><thead><tr><th>${t('m2.reg.cLevel')}</th><th class="n">${t('m2.reg.cMpp')}</th><th class="n">${t('m2.reg.cSize')}</th><th class="n">${t('m2.reg.cFov')}</th><th class="n">${t('m2.reg.cExt0')}</th><th class="n">${t('m2.reg.cPos')}</th></tr></thead><tbody>${ds.map((_, i) => `<tr id="m2-rg-${i}"><td class="n" id="m2-rg-l-${i}"></td><td class="n" id="m2-rg-m-${i}"></td><td class="n" id="m2-rg-s-${i}"></td><td class="n" id="m2-rg-f-${i}"></td><td class="n" id="m2-rg-e-${i}"></td><td class="n" id="m2-rg-p-${i}"></td></tr>`).join('')}</tbody></table></div>
-    <h4>${t('m2.reg.call')}</h4>${eq('<span id="m2-readregion"></span>')}
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.region')}</div>`, '', 'w2-wide compacto');
 }
 
 function patchHTML() {
@@ -194,12 +210,11 @@ const codeHTML = () => {
     extra: `<div class="w2-sub">${prov('spec')} ${t('m2.code.verified', { date: VERIFIED_ON })}</div><div class="w2-warn">${t('m2.code.caveat')}</div><p class="w2-sub">${tr('m2.equiv.sub')}</p>` });
 };
 export function workHTML() {
-  return `<div class="w2-grid">${calibHTML()}${nucleusHTML()}</div>${pyramidHTML()}<div class="w2-grid">${regionHTML()}${patchHTML()}</div><div class="w2-grid">${failHTML()}${formatsHTML()}</div>${codeHTML()}`;
+  return `${pyramidHTML()}<div class="w2-grid">${opticsHTML()}${nucleusHTML()}</div><div class="w2-grid">${patchHTML()}</div><div class="w2-grid">${failHTML()}${formatsHTML()}</div>${codeHTML()}`;
 }
 
 /* ---------------------------------------------------------------- actualización en vivo */
 const safe = (id, fn) => { try { const r = fn(); showErr(id, null); return r; } catch (e) { if (e && e.name === 'PatchMathError') { showErr(id, e); return null; } throw e; } };
-const pxTxt = o => `${nA(o.x)} × ${nA(o.y)}`;
 
 function liveCalib() {
   const man = m2().mppSource === 'manual'; document.getElementById('m2-mpp-manual').hidden = !man;
@@ -207,18 +222,17 @@ function liveCalib() {
   const prof = state.scannerProfile;
   sc.innerHTML = prof.mpp && prof.mpp.x ? `${t('m2.calib.scannerNote', { x: nA(prof.mpp.x), y: nA(prof.mpp.y), src: t(`m2.calib.src.${prof.mppSource}`) })} <button type="button" class="btn btn-sm" data-jump="scanner">${t('m2.calib.goM1')}</button>` : t('m2.calib.scannerMissing');
   const mpp = safe('m2-err-mpp', () => P.mppPorEje(mppNativo(), 'mppWsi'));
-  if (!mpp) { put('m2-derived', ''); put('m2-ill-near', ''); return; }
+  if (!mpp) { put('m2-derived', ''); put('m2-nyq', ''); put('m2-optics-out', ''); return; }
   const ppi = P.mppAPpi(mpp), nyq = P.periodoMinimoResoluble(mpp), fs = P.frecuenciaNyquist(mpp);
   put('m2-derived', kv([
     [t('m2.calib.pxPerMm'), pv(`${nI(1000 / mpp.x)} × ${nI(1000 / mpp.y)} px/mm`, 'exact')],
     [t('m2.calib.ppi'), pv(`${nI(ppi.x)} × ${nI(ppi.y)} PPI`, 'exact')],
-    [t('m2.calib.nyqPeriod'), pv(`${n3(nyq.x)} × ${n3(nyq.y)} µm`, 'exact')],
-    [t('m2.calib.nyqFreq'), pv(`${n2(fs.x)} × ${n2(fs.y)} ${t('m2.calib.cyclesUm')}`, 'exact')],
     [t('m2.calib.aniso'), mpp.x === mpp.y ? t('m2.calib.isoYes') : `<span class="pill warn">${t('m2.calib.isoNo')}</span>`]
   ]));
-  const near = P.TABLA_MPP_AUMENTO_ILUSTRATIVA.reduce((b, r) => (Math.abs(Math.log(r.mpp / mpp.x)) < Math.abs(Math.log(b.mpp / mpp.x)) ? r : b));
-  const gap = Math.abs(near.mpp - mpp.x) / near.mpp;
-  put('m2-ill-near', gap < 1e-9 ? t('m2.ill.same', { mpp: nA(mpp.x), mag: near.aumento }) : t('m2.ill.nearest', { mpp: nA(mpp.x), near: nA(near.mpp), mag: near.aumento }));
+  put('m2-nyq', kv([
+    [t('m2.calib.nyqPeriod'), pv(`${n3(nyq.x)} × ${n3(nyq.y)} µm`, 'exact')],
+    [t('m2.calib.nyqFreq'), pv(`${n2(fs.x)} × ${n2(fs.y)} ${t('m2.calib.cyclesUm')}`, 'exact')]
+  ]));
   // límites ópticos
   const o = m2().optics, op = safe('m2-err-optics', () => { const ab = P.limiteAbbe(o.lambdaNm, o.na), ra = P.limiteRayleigh(o.lambdaNm, o.na); return { ab, ra, ny: P.mppMaximoNyquist(ab), cmp: P.muestreoFrenteAlLimite(mpp.x, ab) }; });
   put('m2-optics-out', op ? kv([
@@ -290,56 +304,69 @@ function liveNucleus() {
 }
 const SRC_PXSIDE = zoom => Math.max(1, Math.round(768 / zoom));
 
+/** Tabla de niveles; devuelve la pirámide calculada o null si las entradas no sirven */
 function livePyramid() {
-  const ds = m2().pyr.ds, pir = safe('m2-err-pyr', piramide);
-  const n = ds.length;
-  if (!pir) { ds.forEach((_, lv) => ['v', 'l', 'mx', 'my', 'd', 's'].forEach(k => put(`m2-pr-${k}-${lv}`, ''))); put('m2-stack', ''); return pir; }
-  pir.forEach((p, lv) => {
-    const vis = P.nivelOpenSlideAIndiceInterfaz(lv, n, orderEngine());
-    put(`m2-pr-v-${lv}`, `<span class="pill">${t('m2.pyr.visual', { i: vis + 1 })}</span>`);
-    put(`m2-pr-l-${lv}`, `<span class="pill ok">${lv}</span>`);
-    put(`m2-pr-mx-${lv}`, n3(p.mpp.x)); put(`m2-pr-my-${lv}`, n3(p.mpp.y));
-    put(`m2-pr-d-${lv}`, `${p.dimensiones ? '≈ ' + nI(p.dimensiones.x) + ' × ' + nI(p.dimensiones.y) : '-'}`);
-    put(`m2-pr-s-${lv}`, p.dimensiones ? bytesTxt(p.dimensiones.x * p.dimensiones.y * 3) : '-');
-    document.getElementById(`m2-pr-${lv}`).classList.toggle('hl', lv === m2().sel.level);
+  const ds = m2().pyr.ds, pir = safe('m2-err-pyr', () => { P.mppPorEje(mppNativo(), 'mppWsi'); return piramide(); });
+  ds.forEach((_, k) => {
+    const p = pir && pir[k], c = (id, v) => put(`m2-pr-${id}-${k}`, p ? v() : '');
+    c('l', () => (k ? String(k) : `0 · ${t('m2.pyr.top')}`)); c('ds', () => nA(p.downsample)); c('mx', () => n3(p.mpp.x)); c('my', () => n3(p.mpp.y));
+    c('d', () => (p.dimensiones ? `≈ ${dimsTxt(p)}` : '-')); c('s', () => (p.dimensiones ? bytesTxt(p.dimensiones.x * p.dimensiones.y * 3) : '-'));
+    document.getElementById(`m2-pr-${k}`).classList.toggle('hl', k === m2().sel.level);
   });
-  const rows = Array.from({ length: n }, (_, vis) => P.indiceInterfazANivelOpenSlide(vis, n, orderEngine()));
-  put('m2-stack', rows.map((lv, vis) => { const p = pir[lv], w = Math.max(1.5, 100 / p.downsample); return `<div class="mp-lvl"><span class="mono">${t('m2.pyr.stackLbl', { vis: vis + 1, lv })}</span><div class="bar${lv === m2().sel.level ? ' sel' : ''}" style="width:${w}%"></div></div>`; }).join(''));
   return pir;
 }
+const dimsTxt = p => `${nI(p.dimensiones.x)} × ${nI(p.dimensiones.y)}`;
+const parTxt = (a, b, f, u = '') => `${a === b ? f(a) : `${f(a)} × ${f(b)}`}${u}`;
 
+/** Región de lectura en todos los niveles: cifras de la franja, tabla, llamada equivalente y escena */
 function liveRegion(pir) {
-  const s = m2().sel, ex = document.getElementById('m2-reg-explain');
-  ex.textContent = t(s.mode === 'fov' ? 'm2.reg.explainFov' : 'm2.reg.explainPx');
+  const s = m2().sel, n1 = v => (v >= 1000 ? nI(v) : fmt.auto(Math.round(v * 10) / 10));
+  document.querySelectorAll('.m2-grupo').forEach(g => { g.hidden = g.dataset.grupo !== m2().grupo; });
+  setText('m2-reg-explain', t(s.mode === 'fov' ? 'm2.reg.explainFov' : 'm2.reg.explainPx'));
   document.getElementById('f-m2-fov').closest('label').hidden = s.mode !== 'fov'; document.getElementById('f-m2-px').closest('label').hidden = s.mode !== 'px';
-  if (!pir) { showErr('m2-err-reg', null); put('m2-readregion', ''); return; }
-  const out = safe('m2-err-reg', () => pir.map(p => {
+  const out = !pir ? (showErr('m2-err-reg', null), null) : safe('m2-err-reg', () => pir.map(p => {
     const tam = s.mode === 'fov' ? { w: Math.max(1, Math.round(s.fovUm / p.mpp.x)), h: Math.max(1, Math.round(s.fovUm / p.mpp.y)) } : { w: s.px, h: s.px };
+    if (s.mode === 'fov' && !(s.fovUm > 0)) P.fov(1, 0);
     const reg = P.regionOpenSlide({ ubicacion0: { x: s.x, y: s.y }, downsampleNivel: p.downsample, tamano: tam });
-    return { p, tam, reg, fov: { x: tam.w * p.mpp.x, y: tam.h * p.mpp.y } };
+    return { p, tam, reg, fov: P.fov(tam, p.mpp) };
   }));
-  if (!out) return;
+  document.getElementById('m2-inval').hidden = !!out; document.getElementById('m2-sec-pyramid').classList.toggle('inval', !out);
+  if (!out) {
+    ['nivel', 'mpp', 'px', 'fov', 'ext'].forEach(k => setText(`m2e-k-${k}`, '-')); put('m2-readregion', ''); put('m2e-nota', '');
+    m2().pyr.ds.forEach((_, i) => ['l', 'm', 's', 'f', 'e', 'p'].forEach(k => put(`m2-rg-${k}-${i}`, '')));
+    return;
+  }
   const inside = r => r.reg.origenNivel0.x + r.reg.extensionNivel0.x <= m2().pyr.w0 && r.reg.origenNivel0.y + r.reg.extensionNivel0.y <= m2().pyr.h0;
   out.forEach((r, i) => {
     put(`m2-rg-l-${i}`, String(i)); put(`m2-rg-m-${i}`, `${n3(r.p.mpp.x)} × ${n3(r.p.mpp.y)}`); put(`m2-rg-s-${i}`, `${nI(r.tam.w)} × ${nI(r.tam.h)}`);
-    put(`m2-rg-f-${i}`, `${fmt.num(r.fov.x, 1)} × ${fmt.num(r.fov.y, 1)} µm`); put(`m2-rg-e-${i}`, `${nI(r.reg.extensionNivel0.x)} × ${nI(r.reg.extensionNivel0.y)}${inside(r) ? '' : ' !'}`);
+    put(`m2-rg-f-${i}`, `${n1(r.fov.x)} × ${n1(r.fov.y)} µm`); put(`m2-rg-e-${i}`, `${nI(r.reg.extensionNivel0.x)} × ${nI(r.reg.extensionNivel0.y)}`);
     put(`m2-rg-p-${i}`, `(${nI(r.reg.origenEnNivel.x)}; ${nI(r.reg.origenEnNivel.y)})`);
     document.getElementById(`m2-rg-${i}`).classList.toggle('hl', i === s.level);
   });
-  const sel = out[Math.min(s.level, out.length - 1)];
-  put('m2-readregion', `slide.read_region((${s.x}, ${s.y}), ${sel.p.nivel}, (${sel.tam.w}, ${sel.tam.h}))`);
-  drawMini(sel);
+  const lv = Math.min(s.level, out.length - 1), sel = out[lv];
+  setText('m2e-k-nivel', `${lv} · ${t('m2.pyr.dsTag', { ds: nA(sel.p.downsample) })}`); setText('m2e-k-mpp', parTxt(sel.p.mpp.x, sel.p.mpp.y, nA, ' µm/px'));
+  setText('m2e-k-px', `${nI(sel.tam.w)} × ${nI(sel.tam.h)} px`); setText('m2e-k-fov', `${n1(sel.fov.x)} × ${n1(sel.fov.y)} µm`); setText('m2e-k-ext', `${nI(sel.reg.extensionNivel0.x)} × ${nI(sel.reg.extensionNivel0.y)} px`);
+  setText('m2e-niveles', out.map((r, i) => `${t('m2.pyr.level', { n: i })}${i ? '' : ` (${t('m2.pyr.top')})`}: ${parTxt(r.p.mpp.x, r.p.mpp.y, nA)}`).join(' · ') + ' µm/px');
+  put('m2-readregion', `slide.read_region((${s.x}, ${s.y}), ${lv}, (${sel.tam.w}, ${sel.tam.h}))`);
+  const f = state.pinned, ampliado = escena().actualizar({
+    modalidad: state.modality, w0: m2().pyr.w0, h0: m2().pyr.h0,
+    niveles: out.map((r, i) => ({ valor: r.p.downsample, ds: r.p.downsample, nombre: `${t('m2.pyr.level', { n: i })}${i ? '' : ` · ${t('m2.pyr.top')}`}`, detalle: t('m2.pyr.dsTag', { ds: nA(r.p.downsample) }), mpp: parTxt(r.p.mpp.x, r.p.mpp.y, nA, ' µm/px'), dims: `${dimsTxt(r.p)} px`, titulo: t('m2.scene.pick', { n: i }) })),
+    region: { nivel: lv, x: s.x, y: s.y, extX: sel.reg.extensionNivel0.x, extY: sel.reg.extensionNivel0.y },
+    fijado: f ? { u: f.u - 0.5 / pipeline.tiles.cols, v: f.v - 0.5 / pipeline.tiles.rows, du: 1 / pipeline.tiles.cols, dv: 1 / pipeline.tiles.rows } : null
+  });
+  put('m2e-nota', [inside(sel) ? '' : `<b>${t('m2.scene.outside')}</b>`, ampliado ? t('m2.scene.enlarged') : '', f ? t('m2.scene.pinned') : ''].filter(Boolean).join(' '));
 }
-function drawMini(sel) {
-  const cv = document.getElementById('m2-mini'); if (!cv) return;
-  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, { w0, h0 } = m2().pyr; ctx.clearRect(0, 0, W, H);
-  const sc = Math.min((W - 8) / w0, (H - 8) / h0), ox = (W - w0 * sc) / 2, oy = (H - h0 * sc) / 2;
-  try { ctx.imageSmoothingEnabled = true; ctx.drawImage(baseCanvas, ox, oy, w0 * sc, h0 * sc); } catch (e) { ctx.fillStyle = '#F6EEF3'; ctx.fillRect(ox, oy, w0 * sc, h0 * sc); }
-  ctx.strokeStyle = '#94A3B8'; ctx.strokeRect(ox + 0.5, oy + 0.5, w0 * sc, h0 * sc);
-  const e = sel.reg.extensionNivel0, rx = ox + m2().sel.x * sc, ry = oy + m2().sel.y * sc, rw = Math.max(4, e.x * sc), rh = Math.max(4, e.y * sc);
-  ctx.strokeStyle = '#BE123C'; ctx.lineWidth = 2; ctx.strokeRect(rx, ry, rw, rh); ctx.fillStyle = 'rgba(190,18,60,.18)'; ctx.fillRect(rx, ry, rw, rh);
-  ctx.fillStyle = '#BE123C'; ctx.beginPath(); ctx.arc(rx, ry, 3, 0, 6.283); ctx.fill();
+
+/* ---------- escena ---------- */
+let esc3d = null;
+/** Pone la región centrada en el punto (u, v) de la lámina, en fracciones, sin salirse por la izquierda ni por arriba */
+function centrarRegion(u, v) {
+  const { w0, h0, ds } = m2().pyr, s = m2().sel, d = ds[Math.min(s.level, ds.length - 1)] || 1; let mpp; try { mpp = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { return; }
+  const ex = (s.mode === 'fov' ? Math.max(1, Math.round(s.fovUm / (mpp.x * d))) : s.px) * d, ey = (s.mode === 'fov' ? Math.max(1, Math.round(s.fovUm / (mpp.y * d))) : s.px) * d;
+  moverA(u * w0 - ex / 2, v * h0 - ey / 2, ex, ey);
 }
+function moverA(x, y, ex = 1, ey = 1) { const { w0, h0 } = m2().pyr, c = (v, max) => Math.round(Math.min(Math.max(0, max), Math.max(0, v))); setState('m2.sel.x', c(x, w0 - ex)); setState('m2.sel.y', c(y, h0 - ey)); }
+export const escena = () => (esc3d ||= crearEscena({ alElegir: centrarRegion, alMover: (dx, dy) => { const paso = Math.max(1, Math.round(m2().pyr.w0 / 40)); moverA(m2().sel.x + dx * paso, m2().sel.y + dy * paso); } }));
 
 function liveCfg(pir) {
   const c = m2().cfg;
@@ -412,7 +439,7 @@ function liveFail() {
 
 /** Cifras en vivo (franja del banco del núcleo), predicción y fragmentos de código */
 function liveCifras() {
-  prediceLive('wsi-pyramid', m2().pred, PRED_CORRECT);
+  prediceLive('wsi-pyramid', m2().pred, PRED_CORRECT); prediceLive('m2-pyramid', m2().predPir, PRED_PIR_CORRECT);
   let mpp = null; try { mpp = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { mpp = null; }
   if (mpp) {
     const lv = Math.min(m2().cfg.level, m2().pyr.ds.length - 1), ds = m2().pyr.ds[lv];
@@ -433,18 +460,10 @@ export function workLive() {
   const pir = livePyramid(); liveRegion(pir); liveCfg(pir); liveFormats(pir); liveFail();
 }
 
-/** Después de dibujar la estructura: clic y teclado sobre el minimapa de la lámina */
+/** Después de dibujar la estructura: el lienzo de la escena vuelve a su sitio en el banco */
 export function workAfterRender() {
   const ta = document.getElementById('m2-cfg-json');
   if (ta) { ta.value = jsonBuf.text; ta.addEventListener('input', () => { jsonBuf.text = ta.value; }); }
-  const cv = document.getElementById('m2-mini'); if (!cv) return;
-  const setPos = (x, y) => { const { w0, h0 } = m2().pyr; setState('m2.sel.x', Math.round(Math.min(w0 - 1, Math.max(0, x)))); setState('m2.sel.y', Math.round(Math.min(h0 - 1, Math.max(0, y)))); };
-  cv.addEventListener('click', e => {
-    const r = cv.getBoundingClientRect(), { w0, h0 } = m2().pyr, W = cv.width, H = cv.height, sc = Math.min((W - 8) / w0, (H - 8) / h0), ox = (W - w0 * sc) / 2, oy = (H - h0 * sc) / 2;
-    setPos(((e.clientX - r.left) * (W / r.width) - ox) / sc, ((e.clientY - r.top) * (H / r.height) - oy) / sc);
-  });
-  cv.addEventListener('keydown', e => {
-    const step = Math.max(1, Math.round(m2().pyr.w0 / 40)), d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-    if (d) { e.preventDefault(); setPos(m2().sel.x + d[0], m2().sel.y + d[1]); }
-  });
+  const h = document.getElementById('m2-escena');
+  if (h) escena().montar(h, { aria: t('m2.scene.aria'), rotulos: v => { const e = document.getElementById('m2e-niveles'); if (e) e.hidden = v; } });
 }

@@ -33,7 +33,7 @@ test('ningún valor está vacío y los marcadores {x} coinciden entre idiomas', 
 
 /* Textos idénticos a propósito: nombres técnicos que no se traducen, fórmulas y la etiqueta del borrador (que va siempre en español) */
 const SAME_ON_PURPOSE = new Set(['app.pipeline', 'm1.fail.box', 'draft.labelEs', 'norm.ssl', 'agg.attention', 'agg.attention.short', 'module.encoder-shift.nav', 's3.lbl.encoder',
-  'module.mil-attention.title', 's4.lbl.agg.mean', 's4.lbl.agg.attention', 's5.banner.item', 's5.trace.weight']);
+  'module.mil-attention.title', 's4.lbl.agg.mean', 's4.lbl.agg.attention', 's5.banner.item', 's5.trace.weight', 'm2.pyr.dsTag']);
 test('el inglés no copia el español salvo la lista explícita de nombres técnicos', () => {
   const allowed = /^[\sA-Z0-9&·×%/.,:+→–—()\-≈µ]*$/;
   const same = Object.keys(es).filter(k => es[k] === en[k] && !SAME_ON_PURPOSE.has(k) && !allowed.test(es[k]) && es[k].length > 12);
