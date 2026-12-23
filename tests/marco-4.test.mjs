@@ -212,3 +212,31 @@ test('10 · bajo 980 px, al cambiar de módulo la página vuelve arriba (pestañ
     noErrors(log, `volver arriba ${k}`); await page.close();
   }
 });
+
+/* ---------------------------------------------------------------- D59: en M0 nada tapa la pregunta de predicción */
+/** Recorre el Taller de arriba abajo y anota en qué posiciones algo tapa la predicción (pregunta y opciones) dentro de la zona visible, y si en alguna se ven enteros a la vez el diagrama y la pregunta */
+const recorrerPrediccion = page => page.evaluate(async () => {
+  const w = document.getElementById('work2d'), max = w.scrollHeight - w.clientHeight, tapadas = []; let juntas = false, entera = false;
+  const piezas = [document.querySelector('#m0-sec-pipeline .predice-q'), ...document.querySelectorAll('#m0-sec-pipeline .pred-opt'), ...[document.getElementById('field-map-pred-fb')].filter(e => !e.hidden)], predice = document.getElementById('field-map-pred');
+  for (let y = 0; y <= max; y += 6) {
+    w.scrollTop = y; await new Promise(r => requestAnimationFrame(r));
+    const a = w.getBoundingClientRect(), dentro = r => r.top >= a.top - 0.5 && r.bottom <= a.bottom + 0.5; let limpia = true;
+    for (const e of piezas) { const r = e.getBoundingClientRect(); for (const f of [0.15, 0.5, 0.85]) { const py = r.top + r.height * f; if (py <= a.top + 1 || py >= a.bottom - 1) continue; const q = document.elementFromPoint(r.left + r.width * 0.3, py); if (!q || !predice.contains(q)) { limpia = false; tapadas.push(`${y}: ${e.className}`); } } }
+    if (limpia && piezas.every(e => dentro(e.getBoundingClientRect()))) entera = true;
+    if (limpia && dentro(piezas[0].getBoundingClientRect()) && dentro(document.querySelector('.m0-flow').getBoundingClientRect())) juntas = true;
+  }
+  return { tapadas: tapadas.length, ej: tapadas[0], juntas, entera };
+});
+test('11 · M0 a 1351 x 520 con un fallo activo: nada tapa la pregunta de predicción en ninguna posición, y se ve entera a la vez que el diagrama (ES y EN, Apoyo abierto y plegado)', async () => {
+  for (const lang of LANGS) for (const plegado of [false, true]) {
+    const { page, log } = await openPage(browser, srv.url, { width: VISOR[0], height: VISOR[1], lang }), k = `${lang}/plegado=${plegado}`;
+    await goStage(page, 1); if (plegado) await plegarApoyo(page);
+    for (const c of ['scanner', 'blur', 'stain', 'center']) {
+      await setState(page, 'm0.cause', c); await setState(page, 'm0.sel', 'scanner'); await setState(page, 'm0.pred', -1); await settle(page, 300);
+      const r = await recorrerPrediccion(page); assert.equal(r.tapadas, 0, `${k}/${c}: algo tapa la predicción (${r.tapadas} veces, ${r.ej})`); assert.ok(r.juntas && r.entera, `${k}/${c}: el diagrama y la pregunta no se ven a la vez ${JSON.stringify(r)}`);
+    }
+    await setState(page, 'm0.pred', 0); await settle(page, 250); const f = await recorrerPrediccion(page); assert.ok(f.tapadas === 0 && f.entera, `${k}: con la respuesta a la vista, algo tapa la predicción ${JSON.stringify(f)}`);
+    if (lang === 'es' && !plegado) { const neg = await conCSS(page, '.banco-top .banco-simwrap{position:sticky!important}', () => recorrerPrediccion(page)); assert.ok(neg.tapadas > 0, 'control negativo: con la franja fija la prueba debía señalar la pregunta tapada'); }
+    noErrors(log, `predicción M0 ${k}`); await page.close();
+  }
+});
