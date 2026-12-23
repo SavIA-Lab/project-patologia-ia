@@ -4,7 +4,7 @@
 
 Curso interactivo y abierto sobre IA en patología y citología digital, para quienes empiezan. Todo es sintético y cada módulo lleva la etiqueta «simulado». / Open interactive course on AI in digital pathology and cytology, for beginners. Everything is synthetic and every module carries the "simulated" label.
 
-**Sitio / Site:** <https://savia-lab.github.io/project-patologia-ia/> (`?lang=es` · `?lang=en`)
+**Sitio / Site:** <https://savia-lab.github.io/project-patologia-ia/> 
 
 > © 2026 Andrés Felipe Cardona-Mendoza, SavIA Lab-INMUBO, Universidad El Bosque. Todos los derechos reservados. Uso libre del sitio publicado para aprender y enseñar; no se permite copiar, modificar ni redistribuir el código ni los contenidos sin autorización escrita.
 >
