@@ -20,7 +20,7 @@ Destino: un curso interactivo, abierto y citable, publicado en GitHub (`SavIA-La
 | Datos | Todo **sintético**, con etiqueta visible de "simulado" en cada módulo (propósito pedagógico) |
 | Entrenamiento en el navegador | Sí, **al final** (v3.0) |
 | Formato de entrega | Repositorio modular (Vite, JavaScript sin framework) + versión HTML única como archivo adjunto de cada release |
-| Distribución | GitHub, organización SavIA-Lab, repositorio público `project-patologia-ia` (prefijo `project-` según el estándar de la organización); despliegue con GitHub Pages (sin Vercel); derechos reservados: uso libre del sitio publicado para aprender y enseñar, sin permiso de copiar, modificar ni redistribuir el código ni los contenidos (los archivos de licencia se añaden en v2.0); DOI por versión con Zenodo |
+| Distribución | GitHub, organización SavIA-Lab, repositorio público `project-patologia-ia` (prefijo `project-` según el estándar de la organización); despliegue con GitHub Pages (sin Vercel); derechos reservados: uso libre del sitio publicado para aprender y enseñar, sin permiso de copiar, modificar ni redistribuir el código ni los contenidos (los archivos de licencia se añaden en la v2.0c: código con derechos reservados o PolyForm Strict y contenido con CC BY-NC-ND 4.0, una vez que la universidad confirme la titularidad); DOI por versión con Zenodo |
 | Alcance | Global y bilingüe: estudiantes de todo el mundo que lean español o inglés |
 | Idiomas | **Español e inglés completos desde v2.0**, con **selector de idioma** en toda la interfaz; ningún módulo se cierra sin las dos versiones. Portugués de Brasil: opcional en v3.0, según demanda |
 | Privacidad | Todo ocurre en el navegador; sin subir láminas ni datos; sin uso clínico. Única excepción prevista (v3.0): abrir una imagen local en el laboratorio de interpolación, procesada en el navegador, sin guardarla ni enviarla |
@@ -57,12 +57,12 @@ Destino: un curso interactivo, abierto y citable, publicado en GitHub (`SavIA-La
   - [ ] Idioma inicial, por orden: parámetro `?lang=` de la URL; idioma guardado en el navegador (`localStorage` dentro de `try/catch`); idioma del navegador (si es español, ES; en cualquier otro caso, EN).
   - [ ] Textos dibujados dentro de la escena (rótulos en texturas Canvas, etiquetas 3D) se regeneran al cambiar de idioma, sin objetos huérfanos.
   - [ ] Sin cadenas fijas en el código: todo en `es.json` y `en.json`, con las mismas claves.
-  - [ ] Números, decimales y unidades con `Intl` según el idioma; fórmulas y símbolos iguales en ambos.
+  - [ ] Números, decimales y unidades con `Intl` según el idioma (español: `es-CO`, coma decimal y punto de miles; inglés: `en-US`; el código y el JSON conservan el punto); fórmulas y símbolos iguales en ambos.
   - [ ] En los dos idiomas: banco de preguntas, glosario, comentarios de los fragmentos de código, guía del docente, "Acerca de" y README. Las referencias bibliográficas no se traducen.
   - [ ] Glosario ES-EN como documento de control (`docs/glosario-es-en.md`) con la forma preferida de cada término.
   - [ ] Pruebas automáticas: (a) las dos lenguas tienen las mismas claves; (b) no hay cadenas fijas en la interfaz; (c) recorrido de todos los módulos en ES y en EN sin errores de consola; (d) revisión de desbordamiento en ancho de escritorio y de tablet, porque los textos miden distinto en cada idioma.
   - [ ] La lista de palabras prohibidas del proyecto aplica también a los textos en inglés.
-- [ ] Pantalla "Acerca de": autor Andrés Felipe Cardona-Mendoza, investigador de SavIA Lab-INMUBO, Universidad El Bosque; declara que la herramienta se desarrolló usando Claude Sonnet 5.5; logotipo de SavIA Lab (el de la herramienta se crea después); sin logotipos de universidades hasta tener autorización escrita.
+- [ ] Pantalla "Acerca de": autor Andrés Felipe Cardona-Mendoza, SavIA Lab-INMUBO, Universidad El Bosque (Colombia), y Grupo BISITE, Universidad de Salamanca (España); declara que la herramienta se desarrolló usando Claude Sonnet 5.5; logotipo de SavIA Lab (el de la herramienta se crea después); sin logotipos de universidades hasta tener autorización escrita.
 
 ## 5. Plantilla de módulo
 
@@ -87,13 +87,13 @@ Cada módulo cumple esta ficha antes de darse por terminado:
 Versión indica en cuál se entrega. **E** = esfuerzo: B bajo, M medio, A alto.
 
 ### M0 · Mapa del campo y vocabulario · v2.0b · E: B
-Diagrama de flujo del pipeline completo, con un eslabón seleccionable (qué entra, qué sale, qué falla) y la inyección de un fallo para ver cómo llega intacto a los eslabones siguientes; qué es simulado y qué es real. El glosario es un tema del apoyo de todos los módulos.
+Pestaña "Inicio": portada de bienvenida (qué es el curso, qué podrás hacer, cómo se usa, tiempos del recorrido y aviso de simulado). Diagrama de flujo del pipeline completo, que es también el recorrido y abre cada módulo, con un eslabón seleccionable (qué entra, qué sale, qué falla) y la inyección de un fallo para ver cómo llega intacto a los eslabones siguientes; qué es simulado y qué es real. El glosario es un tema del apoyo de todos los módulos.
 
 ### M1 · Del cristal al archivo: muestra, tinción y escáneres · v2.0b · E: A
 - **Muestra y tinción (breve):** citología convencional frente a base líquida, H&E, Papanicolaou, IHC (DAB); por qué la tinción cambia la imagen.
 - **Cómo escanea un escáner:** platina en serpentina, objetivo y apertura, cámara, iluminación, captura de campos, mapa de enfoque, costura de teselas, calibración de color.
 - **Modos:** por área frente a por línea; planos Z (en citología, los grupos celulares gruesos los exigen y el archivo crece mucho).
-- **Tipos de escáner:** alto volumen, de mesa, de bajo costo y microscopios motorizados (relevantes en entornos de recursos limitados, como buena parte de LATAM) [verificar familias y ejemplos].
+- **Tipos de escáner:** alto volumen, de mesa, de bajo costo y microscopios motorizados (relevantes en entornos de recursos limitados, como buena parte de LATAM) [verificar familias y ejemplos]. Cada familia lleva un dibujo propio con la proporción del campo y el solapamiento.
 - **Controles:** objetivo 20× o 40×, modo, planos Z, número de puntos de enfoque, compresión.
 - **Salidas:** tiempo de escaneo, tamaño de archivo, micras por píxel.
 - **Artefactos del escáner:** costuras, bandas, tiras fuera de foco, dominante de color.
@@ -273,9 +273,11 @@ Pensado para que otros profesores de la región y de otros países lo adopten, e
 - [x] Motor matemático de la ruta P con pruebas
 - [x] M0, M1, M2 (con submódulos A, B y parte de L), cada uno en ES y EN (primera versión, unida a `main`)
 - [x] Deuda de la ruta P: niveles de pirámide, MPP fijo de 0.25 µm/px a 40×, perfiles de escáner sin marcas
-- [ ] **v2.0b1:** correcciones de `[hidden]`, de la predicción de M0 y del filtro de nivel; marco de diseño (apoyo con temas, ayuda "?", banco de prueba, predicción en el simulador, sección de código, glosario); M0 rehecho como diagrama de flujo; migración mínima de M1 y M2
-- [ ] **v2.0b2:** M1 rehecho (ilustración por paso, imagen que crece con el progreso del escaneo, compresión visible, ayudas en los controles, familias y artefactos en el apoyo, caso de fallo visual)
-- [ ] **v2.0b3:** M2 con pirámide 3D como eje (calibración, pirámide configurable y región sobre la escena)
+- [x] **v2.0b1:** correcciones de `[hidden]`, de la predicción de M0 y del filtro de nivel; marco de diseño (apoyo con temas, ayuda "?", banco de prueba, predicción en el simulador, sección de código, glosario); M0 rehecho como diagrama de flujo; migración mínima de M1 y M2
+- [x] **v2.0b2:** M1 rehecho (ilustración por paso, imagen que crece con el progreso del escaneo, compresión visible, ayudas en los controles, familias y artefactos en el apoyo, caso de fallo visual), portada de M0 y pantallas anchas
+- [x] **v2.0b2.1:** ajustes de la revisión sobre M1 en producción (portada, dibujos de familias, costura, compresión, planos Z, simulador fijo, controles compactos)
+- [x] **v2.0b2.2:** corrección corta: formato numérico `es-CO`, un solo recorrido en M0, fila de compresión, archivos de citación
+- [ ] **v2.0b3:** M2 con pirámide 3D como eje (calibración, pirámide configurable y región sobre la escena); índice fijo de secciones, componente de proceso por pasos, silueta del tejido a escala, controles compactos y ajuste de alto en el marco, pruebas en fragmentos paralelos
 - [ ] **v2.0b4:** M2, parche simulado, núcleo a distintos MPP, límite óptico y aliasing, caso de fallo, formatos y código
 
 ### v2.0c · M3 y diseño de parches
@@ -377,9 +379,9 @@ Marcados con [verificar] arriba. Lista resumen: familias y ejemplos de escánere
 ## 15. Preguntas abiertas
 
 1. ¿Dominio propio más adelante? (no bloquea v2.0; la dirección inicial es `savia-lab.github.io/project-patologia-ia`)
-2. Licencia de uso concreta de código y de contenidos (hoy: derechos reservados, sin licencia abierta). Falta confirmarla y consultar la propiedad intelectual de la universidad.
+2. Licencia de uso concreta de código y de contenidos: elegida la opción restrictiva (código con derechos reservados o PolyForm Strict; contenido con CC BY-NC-ND 4.0). Hoy rigen los derechos reservados; se aplica cuando la propiedad intelectual de la universidad confirme la titularidad.
 3. Revisión de contenido de citopatología y patología: definida en dos pasos (director y revisores senior). Falta confirmar la aceptación y el crédito de los revisores senior.
 4. ¿Se desea analítica de uso (solo una que no guarde datos personales) o ninguna?
 5. ¿M6 antes o después de M8?
 6. Revisor del inglés: pendiente, se decide más adelante. Debe estar definido antes de publicar los textos en inglés de la v2.0 (formación técnica, de preferencia en patología o ciencia de datos en salud).
-7. Variante del español: propuesta de partida, español neutro latinoamericano. ¿Se confirma?
+7. Variante del español: propuesta de partida, español neutro latinoamericano, con formato numérico `es-CO`. ¿Se confirma?
