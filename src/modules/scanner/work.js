@@ -5,6 +5,7 @@ import { state } from '../../engine/state.js';
 import * as S from '../../engine/scanner-math.js';
 import { pixelesNucleo } from '../../engine/patch-math.js';
 import { baseCanvas } from '../../engine/textures.js';
+import { dibujarMuestra, imagenDelArea, areaDibujada, resetMuestra, esCorte, AREA_MAX, LIENZO } from './muestra.js';
 import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
@@ -36,7 +37,7 @@ export const entradaDesdeControles = () => { const m = m1(); return { family: m.
 
 /* ---------- imágenes sintéticas: recortes de la textura base de la modalidad vigente ---------- */
 let cacheSrc = new Map();
-export const resetCache = () => { cacheSrc = new Map(); resetGenerada(); };
+export const resetCache = () => { cacheSrc = new Map(); resetGenerada(); resetMuestra(); };
 function ctx2d(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }
 /** Recorte w×h de la textura base, tomado a 1:1 desde el centro (o escalado si se pide una escala distinta de 1). */
 function recorte(w, h, escala = 1) {
@@ -49,6 +50,7 @@ const pintar = (id, img) => { const cv = document.getElementById(id); if (!cv) r
 
 /* ---------------------------------------------------------------- estructura */
 function sampleHTML() {
+  const tipo = esCorte(state.modality) ? 'corte' : 'extendido';
   /* Una sola figura: los campos de ancho y alto van junto al dibujo del vidrio, que es lo que cambian */
   return `<section class="w2-card w2-wide m1-sample" id="m1-sec-sample" aria-labelledby="m1-sec-sample-h" data-apoyo="stain">
     <header class="banco-h">${tituloApoyo('m1-sec-sample', t('m1.sample.title'), 'stain')}${ayuda('m1sample', { topic: 'stain', label: t('m1.sample.title') })}</header>
@@ -56,10 +58,10 @@ function sampleHTML() {
       <p class="w2-sub">${tr(`m1.sample.${state.modality}`)}</p>
       <div class="m1-fig">
         <div class="m1-fig-ctl">${field('m1.area.w', t('m1.area.w'), 'mm', { min: 1, cls: 'xs' })}${field('m1.area.h', t('m1.area.h'), 'mm', { min: 1, cls: 'xs' })}</div>
-        <canvas id="m1-slide" class="w2-canvas" width="600" height="226" role="img" aria-label="${t('m1.slide.aria')}"></canvas>
+        <canvas id="m1-slide" class="w2-canvas" width="${LIENZO.w}" height="${LIENZO.h}" role="img" aria-label="${t(`m1.slide.aria.${tipo}`)}"></canvas>
       </div>
       <div class="w2-warn" id="m1-area-warn" hidden>${t('m1.area.warn')}</div>
-      <div class="w2-sub">${prov('image')} ${t('m1.slide.note')}</div>
+      <div class="w2-sub">${prov('image')} <span class="sim-tag">${t('common.simulated')}</span> ${t('m1.slide.note')} ${t(`m1.slide.note.${tipo}`)}</div>
     </div></section>`;
 }
 
@@ -73,8 +75,8 @@ const proceso = procesoPasos({
 });
 /** Dibuja la imagen generada hasta `prog` y devuelve su pie: campos capturados, costura, color o tamaño final */
 function imagenGenerada(cv, prog, { campos }) {
-  const a = m1().area, p = perfil(), c = campos;
-  const r = dibujarGenerada(cv, { progress: prog, nx: c.nx, ny: c.ny, modo: c.modo, overlap: p.overlap, color: p.color, aspecto: a.w / a.h, fuente: baseCanvas, clave: `${state.modality}|${(a.w / a.h).toFixed(3)}` });
+  const a = areaDibujada(m1().area), p = perfil(), c = campos;
+  const r = dibujarGenerada(cv, { progress: prog, nx: c.nx, ny: c.ny, modo: c.modo, overlap: p.overlap, color: p.color, aspecto: a.w / a.h, fuente: () => imagenDelArea({ area: a, fuente: baseCanvas, modalidad: state.modality }), clave: `${state.modality}|${a.w}x${a.h}` });
   return prog < UMBRAL[3] ? t('m1.gen.wait') : r.cp < 1 ? t('m1.gen.capt', { done: nI(Math.floor(r.cp * c.campos)), n: nI(c.campos) }) : r.sp < 1 ? t('m1.gen.stitch', { pct: fmt.pct(r.sp, 0) }) : r.cc < 1 ? t('m1.gen.color') : t('m1.gen.done', { x: nI(c.imagenPx.x), y: nI(c.imagenPx.y) });
 }
 
@@ -171,14 +173,8 @@ export const workHTML = () => `<div class="w2-grid">${sampleHTML()}${scanHTML()}
 /* ---------------------------------------------------------------- actualización de valores */
 function liveSample() {
   const a = m1().area, c = document.getElementById('m1-slide'); if (!c) return;
-  const warn = document.getElementById('m1-area-warn'); if (warn) warn.hidden = !(a.w > 48 || a.h > 22);
-  const g = c.getContext('2d'), px = 8, W = c.width, H = c.height, HV = 200; g.clearRect(0, 0, W, H);
-  g.fillStyle = '#EEF2F6'; g.strokeStyle = '#94A3B8'; g.lineWidth = 1; g.fillRect(0.5, 0.5, W - 1, HV - 1); g.strokeRect(0.5, 0.5, W - 1, HV - 1);
-  g.fillStyle = '#E2E8F0'; g.fillRect(8, 12, 88, HV - 24); g.fillStyle = '#475569'; g.font = '13px sans-serif'; g.fillText(t('m1.slide.label'), 14, 34);
-  const tw = Math.min(a.w, 48) * px, th = Math.min(a.h, 22) * px, x0 = 112, y0 = (HV - th) / 2;
-  g.drawImage(baseCanvas, 0, 0, baseCanvas.width, baseCanvas.height, x0, y0, tw, th);
-  g.strokeStyle = '#4C3A7A'; g.setLineDash([4, 3]); g.strokeRect(x0 - 0.5, y0 - 0.5, tw + 1, th + 1); g.setLineDash([]);
-  g.fillStyle = '#334155'; g.font = '13px sans-serif'; g.fillText(`${fmt.num(a.w, 1)} × ${fmt.num(a.h, 1)} mm`, x0, HV + 19); // rótulo en su propia franja, bajo el vidrio: no toca el borde discontinuo
+  const warn = document.getElementById('m1-area-warn'); if (warn) warn.hidden = !(a.w > AREA_MAX.w || a.h > AREA_MAX.h);
+  dibujarMuestra(c, { area: areaDibujada(a), fuente: baseCanvas, modalidad: state.modality, etiqueta: t('m1.slide.label'), regla: '10 mm', medida: `${fmt.num(a.w, 1)} × ${fmt.num(a.h, 1)} mm` });
 }
 
 const liveScan = (c, p) => proceso.live(m1().progress, { objective: p.objective, modo: c.modo, frame: p.frame, focusPoints: p.focusPoints, overlap: p.overlap, nx: c.nx, ny: c.ny, color: p.color, campos: c });

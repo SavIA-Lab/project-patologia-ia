@@ -123,14 +123,14 @@ function vigneta(w, h) {
   return c;
 }
 
-/** Dibuja la imagen generada en `cv`. cfg: { progress, nx, ny, modo, overlap, color, aspecto, fuente (canvas de la textura), clave } */
+/** Dibuja la imagen generada en `cv`. cfg: { progress, nx, ny, modo, overlap, color, aspecto, fuente (función que da la imagen del área, muestra.js), clave } */
 export function dibujarGenerada(cv, cfg) {
-  const W = 360, Hh = Math.round(clamp(W / clamp(cfg.aspecto, 0.4, 2.6), 90, 360));
+  // la proporción es la del área; más allá de 4 a 1 se recorta por el centro para que la imagen no quede en una tira
+  const ap = clamp(cfg.aspecto, 0.25, 4), W = Math.round(Math.min(360, 360 * ap)), Hh = Math.round(Math.min(360, 360 / ap));
   if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
   const g = cv.getContext('2d'); g.clearRect(0, 0, W, Hh);
-  const src = cfg.fuente, ar = W / Hh, sw = Math.min(src.width, src.height * ar), sh = sw / ar;
   const crudo = lienzo('crudo|' + cfg.clave + '|' + W + 'x' + Hh, W, Hh);
-  if (!crudo.dataset.listo) { crudo.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, Hh); crudo.dataset.listo = '1'; }
+  if (!crudo.dataset.listo) { const src = cfg.fuente(), ar = W / Hh, sw = Math.min(src.width, src.height * ar), sh = sw / ar; crudo.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, Hh); crudo.dataset.listo = '1'; }
   const final = lienzo('final|' + cfg.clave + '|' + W + 'x' + Hh + '|' + JSON.stringify(cfg.color), W, Hh);
   if (!final.dataset.listo) { const fg = final.getContext('2d'); fg.drawImage(crudo, 0, 0); const im = fg.getImageData(0, 0, W, Hh); aplicarColor(im.data, cfg.color); fg.putImageData(im, 0, 0); final.dataset.listo = '1'; }
   g.fillStyle = '#EEF2F6'; g.fillRect(0, 0, W, Hh);
