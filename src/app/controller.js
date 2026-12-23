@@ -85,10 +85,13 @@ export async function setStage(n, instant) {
   let mod;
   try { mod = await ensureModule(meta.id); } catch (err) { showFatal(err); return; }
   if (seq !== stageSeq) return;    // se pidió otra etapa mientras cargaba esta
+  const previo = active();
   state.stage = n;
+  if (previo && previo !== mod && previo.salir) previo.salir();   // el módulo que se deja libera lo suyo (M2 devuelve el lienzo y su escena)
   loaded.forEach((m, id) => { if (stageGroups[id]) stageGroups[id].visible = id === meta.id; });
   $('#viewport').classList.toggle('is-2d', is2d); $('#gl-host').hidden = is2d; $('#work2d').hidden = !is2d;
   $('#cam-center').hidden = is2d;
+  if (!is2d) resizeRenderer();   // el lienzo pudo cambiar de tamaño mientras estaba prestado a un módulo 2D
   if (camera && !is2d) flyToPreset(meta.camera, instant ? 0.01 : 0.9);
   if (mod.leave) mod.leave();
   plegarBloque();
