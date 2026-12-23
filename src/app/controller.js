@@ -96,6 +96,7 @@ export async function setStage(n, instant) {
   dirty.heat = true; dirty.heatColor = true; dirty.sidebarLive = true; dirty.top3Thumbs = true; dirty.legend = true;
   resetHudSig(); resetBanner();
   renderSidebar(false); updateLegend(); updateBanner();
+  if (window.innerWidth <= 980) window.scrollTo(0, 0);   // en estrecho la página es el único desplazamiento (D49): el módulo nuevo empieza por arriba
   $('#cam-prev').disabled = n === 1; $('#cam-next').disabled = n === MODULES.length;
   syncControls();
 }

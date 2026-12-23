@@ -196,3 +196,19 @@ test('6 (M0) · a 1351 x 520 el diagrama, la predicción y el selector de fallo 
     noErrors(log, `banco M0 ${k}`); await page.close();
   }
 });
+
+/* ---------------------------------------------------------------- D59: volver arriba al cambiar de módulo, bajo 980 px */
+test('10 · bajo 980 px, al cambiar de módulo la página vuelve arriba (pestañas, Siguiente y "Abrir M2"); un enlace a una sección sigue llegando a ella', async () => {
+  for (const [w, h] of [[768, 1024], [390, 844]]) for (const lang of LANGS) {
+    const { page, log } = await openPage(browser, srv.url, { width: w, height: h, lang }), k = `${w}/${lang}`, y = () => page.evaluate(() => Math.round(scrollY));
+    const bajar = async () => { await desplazar(page, 0.6); assert.ok(await y() > 300, `${k}: la página no se desplazó, la prueba no mediría nada`); };
+    await goStage(page, 2); await settle(page, 300); await bajar();
+    await page.click('.stage-btn[data-stage="3"]'); await settle(page, 400); assert.equal(await y(), 0, `${k}: de M1 a M2 por la pestaña`);
+    await bajar(); await page.click('#cam-next'); await settle(page, 500); assert.equal(await y(), 0, `${k}: de M2 a E2 con Siguiente`);
+    await page.click('.stage-btn[data-stage="1"]'); await settle(page, 300); await page.click('.m0-node[data-value="wsi-pyramid"]'); await settle(page, 200);
+    await page.evaluate(() => window.scrollTo(0, 260)); await settle(page, 100); await page.click('#m0-live [data-jump="wsi-pyramid"]'); await settle(page, 400); assert.equal(await y(), 0, `${k}: de M0 a M2 desde la franja`);
+    // control: con una sección de destino (así lo hace el quiz) no se queda arriba
+    await page.evaluate(() => window.__pdia.gotoModule(2, 'm1-sec-art')); await settle(page, 400); assert.ok(await y() > 300, `${k}: el enlace a una sección se quedó arriba`); assert.ok((await tituloALaVista(page, 'm1-sec-art')).ok, `${k}: el enlace no llega a la sección`);
+    noErrors(log, `volver arriba ${k}`); await page.close();
+  }
+});
