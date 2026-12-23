@@ -230,8 +230,8 @@ test('M0: teclado y lector de pantalla: eslabones como botones con nombre comple
   assert.match(await page.$eval('.m0-node[data-value="wsi-pyramid"]', b => b.textContent), /M2.*WSI/);
   assert.equal(await page.$eval('.m0-flow', o => o.tagName === 'OL' && o.getAttribute('aria-label').length > 10), true);
   assert.deepEqual(await page.$$eval('.m0-flow svg', s => [s.length, s.every(x => x.closest('[aria-hidden="true"]'))]), [11, true], 'los iconos y flechas deben ocultarse al lector de pantalla');
-  await click(page, '#apoyo-body [data-jump="wsi-pyramid"]'); await settle(page, 300);
-  assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, 'el botón del Apoyo no abre M2');
+  await click(page, '#m0-live [data-jump="wsi-pyramid"]'); await settle(page, 300);
+  assert.equal(await page.evaluate(() => window.__pdia.state.stage), 3, 'el botón de la franja no abre M2');
   noErrors(log, 'teclado'); await page.close();
 });
 

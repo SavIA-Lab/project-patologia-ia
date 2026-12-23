@@ -137,10 +137,11 @@ test('2 · M0: un solo recorrido (el mapa), un solo aviso de simulado y ninguna 
 });
 
 /* ---------------------------------------------------------------- 3. Abrir el módulo desde el mapa */
-/** Qué ofrece el panel del eslabón elegido (tema del Apoyo): botón de abrir con su texto, o la etiqueta "En camino" */
+/** Qué ofrece el eslabón elegido: en la franja bajo el mapa, botón de abrir con su texto o la etiqueta "En camino" (desde la v2.0b3; antes, en el Apoyo);
+ * en su tema del Apoyo, qué entra, qué sale y qué falla */
 const panelEslabon = page => page.evaluate(() => {
-  const b = document.getElementById('apoyo-body') || document.querySelector('aside');
-  const kv = b.querySelector('.w2-kv'), btn = b.querySelector('[data-jump]'), soon = b.querySelector('.m0-soon-pill');
+  const b = document.getElementById('m0-live');
+  const kv = document.getElementById('apoyo-body').querySelector('.w2-kv'), btn = b.querySelector('[data-jump]'), soon = b.querySelector('.m0-soon-pill');
   return { kv: kv ? kv.querySelectorAll('dt').length : 0, btn: btn ? { jump: btn.dataset.jump, text: btn.textContent.replace(/\s+/g, ' ').trim() } : null, soon: soon ? soon.textContent.trim() : null };
 });
 
@@ -170,14 +171,13 @@ test('3 · abrir módulo desde el mapa: M1 muestra "Abrir M1" con el tiempo del 
     p = await panelEslabon(page);
     assert.equal(p.btn, null, `${lang}/${w}: E2 no debe ofrecer abrir el módulo`); assert.equal(p.soon, lang === 'es' ? 'En camino' : 'Coming next');
     assert.equal(p.kv, 3);
-    // control negativo: un botón de abrir en el panel de E2 se detecta
-    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'neg-jump'; b.dataset.jump = 'qc-tiling'; b.textContent = 'Abrir E2'; (document.getElementById('apoyo-body') || document.querySelector('aside')).appendChild(b); });
+    // control negativo: un botón de abrir en la franja de E2 se detecta
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'neg-jump'; b.dataset.jump = 'qc-tiling'; b.textContent = 'Abrir E2'; document.getElementById('m0-live').appendChild(b); });
     assert.notEqual((await panelEslabon(page)).btn, null, 'control negativo: el botón de E2 no se detectó');
     await page.evaluate(() => document.getElementById('neg-jump').remove());
     // el clic en "Abrir M1" abre M1
     await page.click('.m0-node[data-value="scanner"]'); await settle(page, 300);
-    await page.evaluate(() => (document.getElementById('apoyo-body') || document.querySelector('aside')).querySelector('[data-jump="scanner"]').scrollIntoView({ block: 'center' }));
-    await page.click('#apoyo-body [data-jump="scanner"], aside [data-jump="scanner"]'); await settle(page, 400);
+    await page.click('#m0-live [data-jump="scanner"]'); await settle(page, 400);
     assert.equal(await page.evaluate(() => window.__pdia.state.stage), 2, `${lang}/${w}: "Abrir M1" no abre M1`);
     noErrors(log, `abrir ${lang} ${w}`); await page.close();
   }

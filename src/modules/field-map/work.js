@@ -1,7 +1,8 @@
 /* M0 · Taller: mapa del pipeline como diagrama de flujo con eslabones seleccionables e inyección de un fallo.
- * El mapa es también el recorrido del curso: al elegir un eslabón, su tema del Apoyo dice qué entra, qué sale y qué falla, y ofrece
- * "Abrir M1" (con el tiempo del registro) o "En camino". Orden: portada, banco del mapa (diagrama primero, luego predicción y fallo),
- * aviso de simulado y uso del curso, franja de lo real y lo simulado, sección de código. */
+ * El mapa es también el recorrido del curso: al elegir un eslabón, la franja bajo el mapa ofrece "Abrir M1" (con el tiempo del registro) o dice
+ * "En camino", y su tema del Apoyo explica qué entra, qué sale y qué falla.
+ * Orden: portada; banco del mapa (diagrama, franja y, debajo, la predicción a la izquierda y el selector de fallo a la derecha; bajo 980 px el
+ * selector va antes, pegado al diagrama); aviso de simulado y uso del curso; franja de lo real y lo simulado; sección de código. */
 import { state } from '../../engine/state.js';
 import { t } from '../../i18n/index.js';
 import { banco } from '../../ui/banco.js';
@@ -28,6 +29,11 @@ export function nodeState(id, cause = state.m0.cause) {
   const at = NODES.indexOf(CAUSES[cause]), i = NODES.indexOf(id);
   return i < at ? 'ok' : i === at ? 'entry' : 'inherit';
 }
+
+/** Eslabón con taller propio: botón para abrirlo, con su tiempo del registro. Sin taller todavía: la etiqueta "En camino" y ningún botón. */
+const abrir = id => { const m = MODULES.find(x => x.id === id); return enCamino(id)
+  ? `<span class="pill m0-soon-pill">${t('m0.cover.soon')}</span>`
+  : `<button type="button" class="btn btn-sm btn-primary m0-open-b" data-jump="${id}">${t('m0.open', { code: m.code })} <span class="mono m0-open-min">· ${t('m0.cover.min', { min: m.minutes })}</span></button>`; };
 
 const flow = () => `<ol class="m0-flow" aria-label="${t('m0.map.aria')}">${NODES.map((id, i) => `<li class="m0-step" style="--i:${i}">
   <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${icono(id, { cls: 'm0-ico' })}<span class="m0-code mono">${code(id)}${enCamino(id) ? ` <span class="m0-soon">${t('m0.cover.soon')}</span>` : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
@@ -66,7 +72,7 @@ export function workLive() {
   });
   const parts = [];
   if (CAUSES[cause]) parts.push(`<p class="m0-live-cause"><b>${t(`m0.cause.${cause}`)}.</b> ${t(`m0.cause.${cause}.long`)}</p>`);
-  if (sel) parts.push(`<p class="m0-live-node"><b class="mono">${code(sel)}</b> <b>${t(`m0.node.${sel}.name`)}</b>. ${t(`m0.node.${sel}.q`)} <button type="button" class="m0-link" data-apoyo-open="${sel}">${t('m0.live.apoyo')}</button></p>`);
+  if (sel) parts.push(`<p class="m0-live-node"><b class="mono">${code(sel)}</b> <b>${t(`m0.node.${sel}.name`)}</b>. ${t(`m0.node.${sel}.q`)} <button type="button" class="m0-link" data-apoyo-open="${sel}">${t('m0.live.apoyo')}</button> ${abrir(sel)}</p>`);
   if (!parts.length) parts.push(`<p class="m0-live-hint">${t('m0.live.hint')}</p>`);
   put('m0-live', parts.join(''));
   prediceLive('field-map', state.m0.pred, PRED_CORRECT);
