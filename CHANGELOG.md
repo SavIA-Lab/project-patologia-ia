@@ -2,6 +2,29 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b3 - M2 con la pirámide 3D, marco y silueta de la muestra / M2 with the 3D pyramid, frame and sample outline (2026-12-23)
+
+### Añadido / Added
+- M2 empieza con la pirámide de la lámina en 3D: niveles con el mismo tejido sintético en las tres modalidades, orden de OpenSlide (el nivel 0 es la base y el de mayor resolución), región de lectura que atraviesa los niveles y deja su huella proporcional en el nivel 0, llamada `read_region` en vivo, tres vistas fijas y uso con teclado. Las mismas cifras están en tablas.
+- M2: una predicción sobre lo que cubre un cuadro de 512 px en cada nivel, y dos temas en el Apoyo («Cómo leer la pirámide» y «MPP y aumento nominal»).
+- M1: la muestra es la silueta de un corte o de un extendido, a escala sobre el portaobjetos, con una regla de 10 mm. Lo que queda dentro del recuadro es lo que se escanea.
+- Índice de secciones fijo en M1 y M2.
+- Componente `ProcesoPasos` (`src/ui/proceso-pasos.js`), que usa «Cómo escanea» de M1.
+
+### Cambiado / Changed
+- M2: los controles de calibración, niveles y región van en un solo banco, por grupos. Desaparecen el orden visual de los niveles y el minimapa.
+- M0: «Abrir M1» y «Abrir M2» están en la franja bajo el mapa; la predicción va junto al selector de fallo.
+- Controles compactos en M0 y M2; M0 y la pirámide caben enteros en ventanas de poca altura.
+- La suite de pruebas se reparte en tres fragmentos paralelos en Actions (`npm test -- --shard=1/3`).
+
+### Corregido / Fixed
+- Bajo 980 px, al cambiar de módulo la página vuelve arriba.
+- M0: con un fallo activo, el diagrama ya no tapa la pregunta de predicción en ventanas bajas.
+- M2: la esquina de la región se escribe como posición, «(60.000; 40.000)».
+
+### Pruebas / Tests
+- `marco-4`, `m2-piramide` y `m1-muestra` (navegador) y `fragmentos`, `proceso-pasos` y `muestra` (unitarias), con controles negativos.
+
 ## v2.0b2.2 - Formato numérico, M0 y correcciones / Number format, M0 and fixes (2026-12-15)
 
 ### Cambiado / Changed
