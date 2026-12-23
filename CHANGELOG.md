@@ -49,7 +49,7 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 - Pantallas anchas: ancho máximo de lectura del Taller, Taller y Apoyo centrados juntos, tablas sin estirar.
 - Los enlaces internos no quedan bajo el simulador fijo (`scroll-margin-top` ligado a su altura).
 
-## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (pasos 1 a 4 / steps 1 to 4)
+## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (2026-12-01)
 
 ### Corregido / Fixed
 - `[hidden]` oculta siempre, aunque una clase defina `display` (la fila manual de MPP en M2 se veía con el origen en el perfil de M1).
@@ -57,7 +57,7 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 - Se elimina el filtro de nivel de ruta (`track`) y todo lo que dependía de él.
 
 ### Añadido / Added
-- Marco de diseño (`especificaciones/diseno-ux.md`): Apoyo plegable con selector de tema, memoria por módulo y cajón por debajo de 980 px (`src/ui/apoyo.js`); ayuda «?» con ventana emergente de 40 palabras o menos (`ayuda.js`); banco de prueba con simulador fijo y franja en vivo (`banco.js`); predicción dentro del banco (`predice.js`); sección única de código plegada (`codigo.js`); glosario con buscador en español e inglés (`glosario.js`).
+- Marco de diseño común a los módulos, con dos zonas (Taller para hacer y Apoyo para entender): Apoyo plegable con selector de tema, memoria por módulo y cajón por debajo de 980 px (`src/ui/apoyo.js`); ayuda «?» con ventana emergente de 40 palabras o menos (`ayuda.js`); banco de prueba con simulador fijo y franja en vivo (`banco.js`); predicción dentro del banco (`predice.js`); sección única de código plegada (`codigo.js`); glosario con buscador en español e inglés (`glosario.js`).
 - M0 como diagrama de flujo con eslabones seleccionables, iconos SVG propios e inyección de cuatro fallos que muestra dónde entra cada uno y quién lo hereda (con movimiento reducido, sin animación).
 - Iconos de M0 como ilustraciones SVG planas en color con la paleta del proyecto (`src/ui/iconos.js`, reutilizable, con título accesible o `aria-hidden`).
 - El Apoyo nunca tapa el Taller: bajo 980 px es un bloque plegable en el flujo, bajo el Taller, y entre 980 y 1200 px el Taller conserva 640 px o más.

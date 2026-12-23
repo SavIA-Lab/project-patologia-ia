@@ -323,7 +323,7 @@ function liveRegion(pir) {
   out.forEach((r, i) => {
     put(`m2-rg-l-${i}`, String(i)); put(`m2-rg-m-${i}`, `${n3(r.p.mpp.x)} × ${n3(r.p.mpp.y)}`); put(`m2-rg-s-${i}`, `${nI(r.tam.w)} × ${nI(r.tam.h)}`);
     put(`m2-rg-f-${i}`, `${fmt.num(r.fov.x, 1)} × ${fmt.num(r.fov.y, 1)} µm`); put(`m2-rg-e-${i}`, `${nI(r.reg.extensionNivel0.x)} × ${nI(r.reg.extensionNivel0.y)}${inside(r) ? '' : ' !'}`);
-    put(`m2-rg-p-${i}`, `${nI(r.reg.origenEnNivel.x)}, ${nI(r.reg.origenEnNivel.y)}`);
+    put(`m2-rg-p-${i}`, `(${nI(r.reg.origenEnNivel.x)}; ${nI(r.reg.origenEnNivel.y)})`);
     document.getElementById(`m2-rg-${i}`).classList.toggle('hl', i === s.level);
   });
   const sel = out[Math.min(s.level, out.length - 1)];
