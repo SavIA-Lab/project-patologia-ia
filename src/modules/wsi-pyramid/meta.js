@@ -7,6 +7,8 @@ export default {
   objectives: ['module.wsi-pyramid.obj.0', 'module.wsi-pyramid.obj.1', 'module.wsi-pyramid.obj.2', 'module.wsi-pyramid.obj.3', 'module.wsi-pyramid.obj.4'],
   prerequisites: ['field-map'],
   minutes: 60,
+  /* Secciones del Taller, en orden: las usa el índice fijo (src/ui/indice.js) */
+  sections: ['m2-sec-mpp', 'm2-sec-nucleus', 'm2-sec-pyramid', 'm2-sec-region', 'm2-sec-patch', 'm2-sec-fail', 'm2-sec-formats'],
   topics: [
     { id: 'formats', title: 'm2.fmt.title', body: null, section: 'm2-sec-formats' }
   ],

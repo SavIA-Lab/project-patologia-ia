@@ -25,6 +25,7 @@ import { openAbout, closeAbout, bindAbout, refreshAboutIfOpen } from '../ui/abou
 import { bindGlossary, refreshGlossary } from '../ui/glossary.js';
 import { bindApoyo, alternarBloque, plegarBloque, bloqueAbierto, abrirTema, sincronizarTema, plegarApoyo, usaApoyo, apoyoEsEstrecho } from '../ui/apoyo.js';
 import { bindGlosario } from '../ui/glosario.js';
+import { bindIndice, irASeccion } from '../ui/indice.js';
 import { RELEASE } from './version.js';
 import { initLang, setLang, onLangChange, getLang, t, fmt } from '../i18n/index.js';
 
@@ -108,7 +109,7 @@ function profileFromM1() {
 }
 export async function gotoModule(n, anchor) {
   await setStage(n);
-  if (anchor) { const el = document.getElementById(anchor); if (el) { el.scrollIntoView({ block: 'start' }); if (el.focus) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } } }
+  if (anchor) irASeccion(anchor);
 }
 const moduleIndexById = id => MODULES.findIndex(m => m.id === id);
 function handleAction(a, el) {
@@ -234,7 +235,7 @@ function bindEvents() {
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('pagehide', disposeAll);
   if (window.ResizeObserver) new ResizeObserver(resizeRenderer).observe($('#viewport'));
-  bindQuiz(); bindAbout(); bindGlossary(); bindApoyo(); bindGlosario();
+  bindQuiz(); bindAbout(); bindGlossary(); bindApoyo(); bindGlosario(); bindIndice();
 }
 
 /* =====================================================================

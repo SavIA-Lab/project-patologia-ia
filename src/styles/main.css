@@ -35,6 +35,7 @@ img,video{max-width:100%;height:auto}
   --bg:#F8FAFC; --panel:#FFFFFF; --line:#E2E8F0; --ink:#0F172A; --ink2:#475569; --ink3:#94A3B8;
   --hema:#4C3A7A; --eosin:#C95B82; --teal:#0F766E; --amber:#D97706; --crimson:#BE123C;
   --vp:#F1F5F9; --soft:#F1F5F9;
+  --idx-h:0px; /* alto del índice de secciones; 0 si el módulo no lo tiene */
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;padding:0}
@@ -292,8 +293,10 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 #viewport.is-2d #legend,#viewport.is-2d #stage-badge{display:none}
 #work2d{position:absolute;inset:0;overflow:auto;padding:14px 16px 64px;background:var(--vp);z-index:2}
 /* En los módulos 2D la barra de navegación ocupa una franja propia bajo el área de trabajo y no tapa contenido */
-#viewport.is-2d #work2d{bottom:62px;padding-bottom:14px}
+#viewport.is-2d #work2d{top:var(--idx-h);bottom:38px;padding-bottom:14px}
 #viewport.is-2d #cam-controls{z-index:3}
+/* En escritorio la franja es baja: el índice de secciones ocupa lo que ella deja (v2.0b3) */
+@media (min-width:981px){#viewport.is-2d #cam-controls{bottom:3px;padding:2px}#viewport.is-2d #cam-controls .btn{padding:3px 11px}}
 .w2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
 .w2-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;min-width:0}
 .w2-grid>.w2-card{margin-bottom:0}
@@ -506,7 +509,7 @@ details.sec-d li{margin:3px 0}
   /* en estrecho: predicción, simulador (fijo bajo las pestañas) y controles, en ese orden */
   .banco-side .banco-ctl{display:contents}
   .banco-side .banco-predict{order:0}
-  .banco-side .banco-simwrap{order:1;position:sticky;top:var(--tabs-h);background:var(--panel);padding-bottom:4px}
+  .banco-side .banco-simwrap{order:1;position:sticky;top:calc(var(--tabs-h) + var(--idx-h));background:var(--panel);padding-bottom:4px}
   .banco-side .banco-controls{order:2}
   .banco-side .banco-sim{padding:6px}
   /* el simulador fijo no pasa de unos dos quintos de la altura útil, para que los controles queden a la vista debajo */
@@ -701,7 +704,10 @@ details.sec-d li{margin:3px 0}
 
 /* Deuda 3.9: un enlace interno no deja el elemento bajo el simulador fijo (--sim-h la fija banco.js; bajo 980 px también están las pestañas fijas) */
 #work2d [id]{scroll-margin-top:calc(var(--sim-h,0px) + 8px)}
-@media (max-width:980px){#work2d [id]{scroll-margin-top:calc(var(--tabs-h) + var(--sim-h,0px) + 8px)}}
+@media (max-width:980px){#work2d [id]{scroll-margin-top:calc(var(--tabs-h) + var(--idx-h) + var(--sim-h,0px) + 8px)}}
+/* Una sección entera nunca queda bajo el simulador de otra (el simulador fijo no sale de su banco): sube hasta el borde y solo salva las barras fijas */
+#work2d [id*="-sec-"]{scroll-margin-top:8px}
+@media (max-width:980px){#work2d [id*="-sec-"]{scroll-margin-top:calc(var(--tabs-h) + var(--idx-h) + 8px)}}
 
 /* ---------- M1: compresión visible ---------- */
 .m1-cps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}
@@ -710,6 +716,18 @@ details.sec-d li{margin:3px 0}
 .m1-cp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:11.5px;line-height:1.25;min-height:30px}
 .m1-cp-sel{font-size:10.5px;font-weight:700;color:var(--hema);text-transform:uppercase;letter-spacing:.04em}
 .m1-cp canvas{display:block;width:100%;height:auto;aspect-ratio:3/2}
+/* ---------- Índice de secciones (src/ui/indice.js): tira fija bajo las pestañas ---------- */
+#viewport.con-indice{--idx-h:26px}
+#indice{position:absolute;top:0;left:0;right:0;height:var(--idx-h);z-index:3;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#indice::-webkit-scrollbar{display:none}
+#indice ol{display:flex;align-items:stretch;gap:2px;height:100%;width:max-content;min-width:100%;padding:0 12px;margin:0 auto;list-style:none}
+#indice a{display:flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap;border-bottom:2px solid transparent}
+#indice a:hover{color:var(--ink);background:var(--soft)}
+#indice a:focus-visible{outline-offset:-2px}
+#work2d [tabindex="-1"]:focus-visible{outline:2px solid var(--teal);outline-offset:-1px}
+#indice a[aria-current]{color:var(--hema);border-bottom-color:var(--hema);background:#F5F3FF}
+@media (max-width:980px){#indice{position:sticky;top:var(--tabs-h);z-index:29}}
+
 .m1-q.is-off{opacity:.55}
 .m1-q.is-off input{cursor:not-allowed}
 .m1-qhint{margin:0 0 4px;font-size:11.5px;line-height:1.4}

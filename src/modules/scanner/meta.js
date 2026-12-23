@@ -6,6 +6,8 @@ export default {
   objectives: ['module.scanner.obj.0', 'module.scanner.obj.1', 'module.scanner.obj.2', 'module.scanner.obj.3'],
   prerequisites: ['field-map'],
   minutes: 45,
+  /* Secciones del Taller, en orden: las usa el índice fijo (src/ui/indice.js) */
+  sections: ['m1-sec-sample', 'm1-sec-scan', 'm1-sec-comp', 'm1-sec-out', 'm1-sec-art', 'm1-sec-fail', 'm1-sec-profile'],
   topics: [
     { id: 'types', title: 'm1.types.title', body: null, section: 'm1-sec-scan' },
     { id: 'art', title: 'm1.topic.art', body: 'm1.topic.art.body', section: 'm1-sec-art' },

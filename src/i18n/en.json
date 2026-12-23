@@ -1467,5 +1467,20 @@
   "m1.comp.pngNoise": "This browser changes some values by ±1 when it reads the pixels of a canvas (fingerprinting protection or a privacy extension). That is why a PNG, which loses no information, shows different pixels. Turn that protection off for this site to see 0.",
   "m1.comp.qHint.none": "Quality only matters for lossy compression. Choose \"Lossy\" to use the bar.",
   "m1.comp.qHint.lossless": "A PNG has no quality setting: it keeps every pixel and only the number of bytes changes. The bar is used with \"Lossy\".",
-  "m1.comp.qHint.lossy": "The bar changes the JPEG panel and the curve. Lower quality weighs less and leaves blocks."
+  "m1.comp.qHint.lossy": "The bar changes the JPEG panel and the curve. Lower quality weighs less and leaves blocks.",
+  "indice.aria": "Module sections",
+  "indice.m1-sec-sample": "Sample",
+  "indice.m1-sec-scan": "Scanning",
+  "indice.m1-sec-comp": "Compression",
+  "indice.m1-sec-out": "Outputs",
+  "indice.m1-sec-art": "Artifacts",
+  "indice.m1-sec-fail": "Failure",
+  "indice.m1-sec-profile": "Profile",
+  "indice.m2-sec-mpp": "Calibration",
+  "indice.m2-sec-nucleus": "Nucleus",
+  "indice.m2-sec-pyramid": "Pyramid",
+  "indice.m2-sec-region": "Region",
+  "indice.m2-sec-patch": "Patch",
+  "indice.m2-sec-fail": "Failure",
+  "indice.m2-sec-formats": "Formats"
 }

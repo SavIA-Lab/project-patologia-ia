@@ -1467,5 +1467,20 @@
   "m1.comp.pngNoise": "Este navegador cambia en ±1 algunos valores al leer los píxeles de un lienzo (protección contra huellas digitales o una extensión de privacidad). Por eso un PNG, que no pierde información, aparece con píxeles distintos. Desactiva esa protección en este sitio para ver 0.",
   "m1.comp.qHint.none": "La calidad solo cuenta con la compresión con pérdida. Elige \"Con pérdida\" para usar la barra.",
   "m1.comp.qHint.lossless": "Un PNG no tiene calidad: guarda todos los píxeles y solo cambia cuántos bytes ocupa. La barra se usa con \"Con pérdida\".",
-  "m1.comp.qHint.lossy": "La barra cambia el recuadro JPEG y la curva. Menos calidad pesa menos y deja bloques."
+  "m1.comp.qHint.lossy": "La barra cambia el recuadro JPEG y la curva. Menos calidad pesa menos y deja bloques.",
+  "indice.aria": "Secciones del módulo",
+  "indice.m1-sec-sample": "Muestra",
+  "indice.m1-sec-scan": "Escaneo",
+  "indice.m1-sec-comp": "Compresión",
+  "indice.m1-sec-out": "Salidas",
+  "indice.m1-sec-art": "Artefactos",
+  "indice.m1-sec-fail": "Fallo",
+  "indice.m1-sec-profile": "Perfil",
+  "indice.m2-sec-mpp": "Calibración",
+  "indice.m2-sec-nucleus": "Núcleo",
+  "indice.m2-sec-pyramid": "Pirámide",
+  "indice.m2-sec-region": "Región",
+  "indice.m2-sec-patch": "Parche",
+  "indice.m2-sec-fail": "Fallo",
+  "indice.m2-sec-formats": "Formatos"
 }

@@ -3,10 +3,12 @@
 import assert from 'node:assert/strict';
 import { settle } from './harness.mjs';
 
-/** Zona visible del Taller: en escritorio, el área de trabajo sobre la barra Anterior/Siguiente; en estrecho, de las pestañas fijas a la barra pegada abajo. */
+/** Zona visible del Taller: en escritorio, el área de trabajo sobre la barra Anterior/Siguiente; en estrecho, de las pestañas fijas (y el índice de secciones,
+ * que va pegado bajo ellas) a la barra pegada abajo. */
 export const areaVisible = page => page.evaluate(() => {
   const bar = document.querySelector('#cam-controls').getBoundingClientRect(), narrow = innerWidth <= 980;
-  if (narrow) return { narrow, top: document.querySelector('#stage-nav').getBoundingClientRect().bottom, bottom: Math.min(innerHeight, bar.top) };
+  const idx = document.getElementById('indice');
+  if (narrow) return { narrow, top: Math.max(document.querySelector('#stage-nav').getBoundingClientRect().bottom, idx && !idx.hidden ? idx.getBoundingClientRect().bottom : 0), bottom: Math.min(innerHeight, bar.top) };
   const a = document.getElementById('work2d').getBoundingClientRect();
   return { narrow, top: a.top, bottom: Math.min(a.bottom, bar.top) };
 });
@@ -14,7 +16,7 @@ export const areaVisible = page => page.evaluate(() => {
 /** Lleva el elemento `id` al inicio de la zona visible (a 8 px del borde superior) */
 export const llevarAlInicio = (page, id) => page.evaluate(i => {
   const e = document.getElementById(i), w = document.getElementById('work2d');
-  if (innerWidth <= 980) { const top = document.querySelector('#stage-nav').getBoundingClientRect().bottom; window.scrollTo(0, e.getBoundingClientRect().top + scrollY - top - 8); }
+  if (innerWidth <= 980) { const top = document.querySelector('#stage-nav').getBoundingClientRect().bottom + (document.getElementById('indice').hidden ? 0 : document.getElementById('indice').offsetHeight); window.scrollTo(0, e.getBoundingClientRect().top + scrollY - top - 8); }
   else w.scrollTop = e.offsetTop - 8;
 }, id).then(() => settle(page, 300));
 
