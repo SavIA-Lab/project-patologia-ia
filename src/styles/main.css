@@ -726,6 +726,11 @@ details.sec-d li{margin:3px 0}
 .m2-escena.baja .m2e-vistas{flex-direction:column;align-items:stretch;width:118px}
 .m2-escena.baja .m2e-pie span:last-child{display:none}
 .m2e-inval{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:8px 12px;border-radius:8px;background:#FFF1F2;border:1px solid #FECDD3;color:#881337;font-size:12.5px;z-index:3;text-align:center}
+.m2e-flechas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.m2e-flechas path{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.m2e-flechas .halo{stroke:#fff;stroke-width:5}
+.m2e-flechas text{font-size:11px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.inval .m2e-flechas{display:none}
 .m2e-capa{position:absolute;inset:0;pointer-events:none;z-index:1}
 .m2e-capa svg{position:absolute;inset:0;width:100%;height:100%}
 .m2e-capa path{stroke:var(--ink3);stroke-width:1;fill:none}.m2e-capa path.sel{stroke:var(--crimson)}

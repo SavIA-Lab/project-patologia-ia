@@ -23,7 +23,7 @@ const num = (s, lang) => { const m = String(s).match(/-?[\d.,]*\d/)[0]; return +
 
 /** Lo que se ve en el lienzo: captura de la escena sin rótulos ni botones. Devuelve la parte que no es fondo y el color medio de esa parte. */
 async function visto(page, css = '') {
-  await page.evaluate(c => { const s = document.createElement('style'); s.id = 'solo-lienzo'; s.textContent = `.m2e-capa,.m2e-vistas,.m2e-pie,.toast,#toast{visibility:hidden!important}${c}`; document.head.appendChild(s); }, css); await settle(page, 200);
+  await page.evaluate(c => { const s = document.createElement('style'); s.id = 'solo-lienzo'; s.textContent = `.m2e-capa,.m2e-flechas,.m2e-vistas,.m2e-pie,.toast,#toast{visibility:hidden!important}${c}`; document.head.appendChild(s); }, css); await settle(page, 200);
   const r = await page.$eval('#m2-escena', e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; });
   const b64 = await page.screenshot({ clip: r, encoding: 'base64' });
   const v = await page.evaluate(async d => {
@@ -139,6 +139,35 @@ test('B4b · el parche fijado se marca sobre el nivel 0 solo si existe, y se con
   await page.evaluate(() => window.__pdia.setStage(4, true)); await settle(page, 300); await page.click('[data-action="pin-atypical"]'); await settle(page, 200);
   await goStage(page, 3); await settle(page, 500); assert.equal((await info(page)).fijado, true); assert.notEqual((await visto(page)).huella, sin.huella, 'la marca del parche no se ve');
   assert.match(await texto(page, '#m2e-nota'), /parche fijado/); noErrors(log, 'parche'); await page.close();
+});
+
+/** Ancho en pantalla (px de la captura) del borde inferior de la huella sobre el nivel 0, contando el rojo del marco. En vista cenital y con la región cerca del borde
+ * de abajo, ese borde es horizontal y es lo más bajo que hay en rojo: los marcos de los niveles de arriba y las aristas quedan por encima. */
+async function anchoHuella(page) {
+  await page.evaluate(() => { const s = document.createElement('style'); s.id = 'solo-lienzo'; s.textContent = '.m2e-capa,.m2e-flechas,.m2e-vistas,.m2e-pie,.toast,#toast{visibility:hidden!important}'; document.head.appendChild(s); }); await settle(page, 200);
+  const r = await page.$eval('#m2-escena', e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; });
+  const b64 = await page.screenshot({ clip: r, encoding: 'base64' }); await page.evaluate(() => document.getElementById('solo-lienzo').remove());
+  return page.evaluate(async d => {
+    const im = new Image(); im.src = `data:image/png;base64,${d}`; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const p = g.getImageData(0, 0, c.width, c.height).data, rojo = (x, y) => { const i = (y * c.width + x) * 4; return p[i] - p[i + 1] > 95 && p[i] - p[i + 2] > 60; };
+    for (let y = c.height - 1; y >= 0; y--) for (let x = 0; x < c.width; x++) if (rojo(x, y)) { let a = x, b = x; for (let X = 0; X < c.width; X++) if (rojo(X, y) || rojo(X, y - 1)) { a = Math.min(a, X); b = Math.max(b, X); } return b - a + 1; }
+    return 0;
+  }, b64);
+}
+test('B4c · la huella se dibuja a su tamaño: leer 512 px en los niveles 0, 1, 2 y 3 deja huellas en proporción 1, 4, 16 y 32; si es muy pequeña la señala una flecha que no la toca ni es roja', async () => {
+  const { page, log } = await abrir(2560, 1440); await page.setViewport({ width: 2560, height: 1440, deviceScaleFactor: 2 }); await settle(page, 400);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await pulsar(page, '[data-action="m2-vista"][data-v="cenital"]');
+  await setState(page, 'm2.sel.mode', 'px'); await setState(page, 'm2.sel.px', 512); await setState(page, 'm2.sel.x', 1500); await setState(page, 'm2.sel.y', 62000);
+  const ancho = [], flechas = [];
+  for (const k of [0, 1, 2, 3]) { await setState(page, 'm2.sel.level', k); await settle(page, 300); ancho.push(await anchoHuella(page)); flechas.push(await page.$$eval('.m2e-flechas g', e => e.map(x => +x.dataset.nivel))); }
+  // la unidad sale de la huella mayor; se admite 1,5 px de redondeo de pantalla a cada lado
+  const u = ancho[3] / 32; for (const [k, f] of [[0, 1], [1, 4], [2, 16]]) assert.ok(Math.abs(ancho[k] - f * u) <= 3, `nivel ${k}: ${ancho[k]} px dibujados, ${(f * u).toFixed(1)} esperados (${ancho})`);
+  assert.ok(ancho[2] / ancho[0] > 8, `del nivel 0 al 2 la huella debe crecer 16 veces; crece ${(ancho[2] / ancho[0]).toFixed(1)} (${ancho})`);
+  assert.ok(flechas[0].includes(0) && flechas[1].includes(0) && !flechas[2].includes(0) && !flechas[3].length, `flechas: ${JSON.stringify(flechas)}`);
+  await setState(page, 'm2.sel.level', 0); await setState(page, 'm2.sel.x', 60000); await setState(page, 'm2.sel.y', 40000); await settle(page, 300);
+  const f = await page.$eval('.m2e-flechas g', g => { const c = getComputedStyle(g.querySelector('path:not(.halo)')).stroke.match(/\d+/g).map(Number), b = g.querySelector('path:not(.halo)').getBoundingClientRect(); return { c, texto: g.textContent, w: b.width, h: b.height }; });
+  assert.ok(f.c[0] - f.c[1] < 40, `la flecha tiene el color del marco: ${f.c}`); assert.equal(f.texto, 'huella'); assert.ok(f.w > 10 && f.h > 10); assert.match(await texto(page, '#m2e-nota'), /flecha/);
+  noErrors(log, 'huella proporcional'); await page.close();
 });
 
 /* ---------------------------------------------------------------- 5. Sin objetos huérfanos */

@@ -69,6 +69,7 @@ function pyramidHTML() {
   const vistas = Object.keys(VISTAS).map(v => `<button type="button" class="btn btn-sm" data-action="m2-vista" data-v="${v}">${t(`m2.view.${v}`)}</button>`).join('');
   const sim = `<div class="m2-escena" id="m2-escena" data-fit="150-520">
       <div class="m2e-vistas" role="group" aria-label="${t('m2.view.aria')}">${vistas}<button type="button" class="btn btn-sm" data-action="m2-vista" data-v="reset">${t('m2.view.reset')}</button></div>
+      <svg class="m2e-flechas" aria-hidden="true"></svg>
       <div class="m2e-capa" hidden><svg aria-hidden="true"></svg><div class="m2e-col" role="group" aria-label="${t('m2.reg.level')}"></div></div>
       <p class="m2e-pie"><span class="sim-tag">${t('common.simulated')}</span> <span>${t('m2.scene.scale')}</span></p>
       <p class="m2e-inval" id="m2-inval" hidden>${t('m2.scene.invalid')}</p></div>`;
@@ -348,13 +349,14 @@ function liveRegion(pir) {
   setText('m2e-k-px', `${nI(sel.tam.w)} × ${nI(sel.tam.h)} px`); setText('m2e-k-fov', `${n1(sel.fov.x)} × ${n1(sel.fov.y)} µm`); setText('m2e-k-ext', `${nI(sel.reg.extensionNivel0.x)} × ${nI(sel.reg.extensionNivel0.y)} px`);
   setText('m2e-niveles', out.map((r, i) => `${t('m2.pyr.level', { n: i })}${i ? '' : ` (${t('m2.pyr.top')})`}: ${parTxt(r.p.mpp.x, r.p.mpp.y, nA)}`).join(' · ') + ' µm/px');
   put('m2-readregion', `slide.read_region((${s.x}, ${s.y}), ${lv}, (${sel.tam.w}, ${sel.tam.h}))`);
-  const f = state.pinned, ampliado = escena().actualizar({
+  const f = state.pinned, conFlecha = escena().actualizar({
+    textos: { huella: t('m2.scene.footprint'), region: t('m2.scene.region') },
     modalidad: state.modality, w0: m2().pyr.w0, h0: m2().pyr.h0,
     niveles: out.map((r, i) => ({ valor: r.p.downsample, ds: r.p.downsample, nombre: `${t('m2.pyr.level', { n: i })}${i ? '' : ` · ${t('m2.pyr.top')}`}`, detalle: t('m2.pyr.dsTag', { ds: nA(r.p.downsample) }), mpp: parTxt(r.p.mpp.x, r.p.mpp.y, nA, ' µm/px'), dims: `${dimsTxt(r.p)} px`, titulo: t('m2.scene.pick', { n: i }) })),
     region: { nivel: lv, x: s.x, y: s.y, extX: sel.reg.extensionNivel0.x, extY: sel.reg.extensionNivel0.y },
     fijado: f ? { u: f.u - 0.5 / pipeline.tiles.cols, v: f.v - 0.5 / pipeline.tiles.rows, du: 1 / pipeline.tiles.cols, dv: 1 / pipeline.tiles.rows } : null
   });
-  put('m2e-nota', [inside(sel) ? '' : `<b>${t('m2.scene.outside')}</b>`, ampliado ? t('m2.scene.enlarged') : '', f ? t('m2.scene.pinned') : ''].filter(Boolean).join(' '));
+  put('m2e-nota', [inside(sel) ? '' : `<b>${t('m2.scene.outside')}</b>`, conFlecha ? t('m2.scene.arrow') : '', f ? t('m2.scene.pinned') : ''].filter(Boolean).join(' '));
 }
 
 /* ---------- escena ---------- */

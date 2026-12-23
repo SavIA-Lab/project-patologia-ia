@@ -3,7 +3,9 @@
  * Orden de OpenSlide: el nivel 0 (mayor resolución) es la base; el índice crece hacia arriba y la resolución baja.
  * Qué es exacto y qué no: las cifras de los rótulos vienen del motor (patch-math.js), que calcula work.js; el dibujo es ilustrativo. A escala, un nivel con
  * downsample 32 mediría 1/32 del lado y no se vería, así que el lado dibujado es 1 / downsample^0,32. Todos los niveles tienen la misma densidad de píxeles
- * en pantalla: uno más pequeño tiene menos píxeles, no una imagen peor. Una región muy pequeña se dibuja ampliada, y la franja de cifras lo dice.
+ * en pantalla: uno más pequeño tiene menos píxeles, no una imagen peor. La región ocupa en cada nivel
+ * la misma fracción que en la lámina: su huella en el nivel 0 crece lo que dicen las cifras (16 veces por lado de leer 512 px en el nivel 0 a leerlos en uno con
+ * downsample 16). Si casi no se ve, una flecha oscura con rótulo la señala; el marco no se agranda.
  *
  * El lienzo es el del único renderizador de la aplicación, prestado mientras M2 está abierto (engine/scene.js). La escena, la cámara, las geometrías y las
  * texturas son de este módulo: se crean al montar y se liberan al salir. Se dibuja bajo demanda, cuando cambian el estado, la cámara o el tamaño.
@@ -14,6 +16,8 @@ import { makeCanvas, clamp } from '../../engine/util.js';
 
 export const TEX_MAX = 512, ALTO_ROTULOS = 220, ANCHO_ROTULOS = 440;
 const LADO = 8, EXP = 0.32, COL_W = 176, FOV = 30;
+/** Lado (en unidades de la escena; el nivel 0 mide 8) por debajo del cual la región lleva flecha */
+const LADO_FLECHA = 0.24;
 const HEMA = 0x4C3A7A, TEAL = 0x0F766E, CRIMSON = 0xBE123C, GRIS = 0x94A3B8;
 /** Vistas fijas: azimut y elevación en grados */
 export const VISTAS = { oblicua: [-34, 33], frontal: [0, 13], cenital: [0, 86] };
@@ -23,7 +27,7 @@ const dirDe = ([az, el]) => { const a = THREE.MathUtils.degToRad(az), e = THREE.
 
 export function crearEscena({ alElegir, alMover }) {
   let host = null, capa = null, escena = null, camara = null, orbita = null, obs = null, grupoN = null, grupoR = null;
-  let modelo = null, geo = null, firma = '', pendiente = 0, tween = null, vista = 'oblicua', cuadros = 0, llamadas = 0, tam = [0, 0], conRotulos = true, alRotulos = null;
+  let modelo = null, geo = null, firma = '', pendiente = 0, tween = null, vista = 'oblicua', cuadros = 0, llamadas = 0, tam = [0, 0], conRotulos = true, alRotulos = null, flechas = [];
   const dir = dirDe(VISTAS.oblicua), centro = new THREE.Vector3(), rayo = new THREE.Raycaster();
 
   /* ------------------------------------------------------------ geometría del dibujo */
@@ -62,27 +66,26 @@ export function crearEscena({ alElegir, alMover }) {
   }
   /** Esquinas (en la escena) de un rectángulo dado en fracciones de la lámina, sobre el nivel k */
   function esquinas(k, u0, v0, u1, v1) { const n = geo.niv[k]; return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => new THREE.Vector3((u - 0.5) * n.w, n.y, (v - 0.5) * n.h)); }
-  /** Rectángulo en fracciones con un lado mínimo para que se vea; dice si hubo que ampliarlo */
-  function visible(k, u, v, du, dv, min) {
-    const n = geo.niv[k], a = Math.max(du, min / n.w), b = Math.max(dv, min / n.h);
-    return { u0: u + du / 2 - a / 2, v0: v + dv / 2 - b / 2, u1: u + du / 2 + a / 2, v1: v + dv / 2 + b / 2, ampliado: a > du * 1.001 || b > dv * 1.001 };
-  }
   function ponerMarco(k, q, t, color, orden, relleno) {
     const n = geo.niv[k], w = (q.u1 - q.u0) * n.w, h = (q.v1 - q.v0) * n.h, x = ((q.u0 + q.u1) / 2 - 0.5) * n.w, z = ((q.v0 + q.v1) / 2 - 0.5) * n.h;
-    if (relleno) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material(color, { opacity: relleno })); f.rotation.x = -Math.PI / 2; f.position.set(x, n.y, z); f.renderOrder = orden - 1; grupoR.add(f); }
+    // una región de pocos píxeles se rellena del todo: mismo tamaño, pero se distingue del tejido
+    if (relleno) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material(color, { opacity: Math.min(w, h) < t * 2 ? 1 : relleno })); f.rotation.x = -Math.PI / 2; f.position.set(x, n.y, z); f.renderOrder = orden - 1; grupoR.add(f); }
     const m = marco(w, h, t, color, orden); m.position.set(x, n.y, z); grupoR.add(m);
   }
   function construirRegion() {
     quitar(grupoR); grupoR = new THREE.Group(); escena.add(grupoR);
     const m = modelo, r = m.region, sel = r.nivel, u = r.x / m.w0, v = r.y / m.h0, du = r.extX / m.w0, dv = r.extY / m.h0;
-    const q = geo.niv.map((_, k) => visible(k, u, v, du, dv, k === 0 ? 0.3 : 0.24)), aristas = [];
-    for (let k = 1; k <= sel; k++) { const a = esquinas(k - 1, q[k - 1].u0, q[k - 1].v0, q[k - 1].u1, q[k - 1].v1), b = esquinas(k, q[k].u0, q[k].v0, q[k].u1, q[k].v1); a.forEach((p, i) => aristas.push(p, b[i])); }
+    const q = { u0: u, v0: v, u1: u + du, v1: v + dv }, aristas = [];
+    for (let k = 1; k <= sel; k++) { const a = esquinas(k - 1, q.u0, q.v0, q.u1, q.v1), b = esquinas(k, q.u0, q.v0, q.u1, q.v1); a.forEach((p, i) => aristas.push(p, b[i])); }
     if (aristas.length) grupoR.add(lineas(aristas, CRIMSON, 0.85, 10));
-    for (let k = 1; k < sel; k++) ponerMarco(k, q[k], 0.03, CRIMSON, 11);
-    if (sel > 0) ponerMarco(0, q[0], 0.07, CRIMSON, 12);
-    ponerMarco(sel, q[sel], 0.07, CRIMSON, 13, 0.3);
-    if (m.fijado) ponerMarco(0, visible(0, m.fijado.u, m.fijado.v, m.fijado.du, m.fijado.dv, 0.3), 0.08, TEAL, 14, 0.25);
-    return q[0].ampliado || q[sel].ampliado;
+    for (let k = 1; k < sel; k++) ponerMarco(k, q, 0.03, CRIMSON, 11);
+    if (sel > 0) ponerMarco(0, q, 0.07, CRIMSON, 12);
+    ponerMarco(sel, q, 0.07, CRIMSON, 13, 0.3);
+    if (m.fijado) ponerMarco(0, { u0: m.fijado.u, v0: m.fijado.v, u1: m.fijado.u + m.fijado.du, v1: m.fijado.v + m.fijado.dv }, 0.08, TEAL, 14, 0.25);
+    // flechas: la huella en el nivel 0 y, si se lee en otro nivel, la región en él; solo las que quedan muy pequeñas
+    const mini = k => Math.max(du * geo.niv[k].w, dv * geo.niv[k].h) < LADO_FLECHA;
+    flechas = [0, ...(sel ? [sel] : [])].filter(mini).map(k => ({ k, q, texto: k ? m.textos.region : m.textos.huella, lado: k ? -1 : 1 }));
+    return flechas.length > 0;
   }
 
   /* ------------------------------------------------------------ cámara */
@@ -123,7 +126,7 @@ export function crearEscena({ alElegir, alMover }) {
   function dibujar() {
     if (!escena || !geo || tam[0] < 4) return;
     if (tween) { const k = clamp((performance.now() - tween.t0) / 360), e = k * k * (3 - 2 * k); dir.lerpVectors(tween.de, tween.a, e).normalize(); if (k >= 1) { dir.copy(tween.a); tween = null; } }
-    colocar(); renderer.render(escena, camara); cuadros++; llamadas = renderer.info.render.calls; ponerRotulos();
+    colocar(); renderer.render(escena, camara); cuadros++; llamadas = renderer.info.render.calls; ponerRotulos(); ponerFlechas();
     if (tween) pedir();
   }
   function medir() {
@@ -162,6 +165,19 @@ export function crearEscena({ alElegir, alMover }) {
     capa.querySelector('svg').innerHTML = anclas.map((a, i) => `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${x0 - 4} ${(y[i] + (alto[i] - 3) / 2).toFixed(1)}"${els[i].classList.contains('sel') ? ' class="sel"' : ''}/>`).join('');
   }
 
+  /** Flechas en píxeles de pantalla, sin tocar la región: la punta queda a 4 px de su borde. La huella se señala desde abajo; la región en otro nivel, desde arriba. */
+  function ponerFlechas() {
+    const s = host && host.querySelector('.m2e-flechas'); if (!s) return;
+    const [w, h] = tam, v = new THREE.Vector3();
+    s.innerHTML = flechas.map(({ k, q, texto, lado }) => {
+      const p = esquinas(k, q.u0, q.v0, q.u1, q.v1).map(c => { v.copy(c).project(camara); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }), xs = p.map(a => a[0]), ys = p.map(a => a[1]);
+      let sy = lado; if (lado > 0 && Math.max(...ys) > h - 44) sy = -1; if (lado < 0 && Math.min(...ys) < 40) sy = 1;
+      const izq = (Math.min(...xs) + Math.max(...xs)) / 2 > 90 ? -lado : 1, cx = (Math.min(...xs) + Math.max(...xs)) / 2, by = sy > 0 ? Math.max(...ys) + 3 : Math.min(...ys) - 3;
+      const x = cx + izq * 3, X = cx + izq * 17, Y = by + sy * 17, d = `M${X.toFixed(1)} ${Y.toFixed(1)}L${x.toFixed(1)} ${by.toFixed(1)}m${izq * 1} ${sy * 7}L${x.toFixed(1)} ${by.toFixed(1)}l${izq * 7} ${sy * 1}`;
+      return `<g data-nivel="${k}"><path class="halo" d="${d}"/><path d="${d}"/><text x="${(X + izq * 3).toFixed(1)}" y="${(Y + (sy > 0 ? 8 : 0)).toFixed(1)}" text-anchor="${izq < 0 ? 'end' : 'start'}">${texto}</text></g>`;
+    }).join('');
+  }
+
   /* ------------------------------------------------------------ interacción */
   let abajo = null;
   const alBajar = e => { abajo = [e.clientX, e.clientY]; };
@@ -186,10 +202,10 @@ export function crearEscena({ alElegir, alMover }) {
       if (obs) obs.disconnect(); obs = new ResizeObserver(medir); obs.observe(h);
       marcarVista(); if (geo) { medir(); }
     },
-    /** Actualiza la escena con el modelo que calcula work.js. Devuelve si el marco de la región se dibujó ampliado. */
+    /** Actualiza la escena con el modelo que calcula work.js. Devuelve si la región es tan pequeña que la señala una flecha. */
     actualizar(m) {
       if (!escena) return false;
-      modelo = m; const ampliado = rehacer(); if (!tam[0]) medir(); else pedir(); return ampliado;
+      modelo = m; const conFlecha = rehacer(); if (!tam[0]) medir(); else pedir(); return conFlecha;
     },
     vista: irAVista,
     /** Devuelve el lienzo y libera todo lo que esta escena creó */
@@ -197,7 +213,7 @@ export function crearEscena({ alElegir, alMover }) {
       if (!escena) return;
       const cv = renderer.domElement; cv.removeEventListener('pointerdown', alBajar, true); cv.removeEventListener('pointerup', alSoltar, true); cv.removeEventListener('keydown', alTeclear);
       if (pendiente) cancelAnimationFrame(pendiente); if (obs) obs.disconnect(); orbita.dispose(); quitar(grupoN); quitar(grupoR);
-      devolverLienzo(); pendiente = 0; obs = orbita = escena = camara = grupoN = grupoR = host = capa = geo = modelo = tween = null; firma = ''; tam = [0, 0];
+      devolverLienzo(); pendiente = 0; obs = orbita = escena = camara = grupoN = grupoR = host = capa = geo = modelo = tween = null; flechas = []; firma = ''; tam = [0, 0];
     },
     /** Datos para las pruebas y para depurar */
     info: () => ({ montada: !!escena, niveles: grupoN ? grupoN.children.filter(o => o.isMesh).length : 0, ys: geo ? geo.niv.map(n => n.y) : [], lados: geo ? geo.niv.map(n => n.w) : [], texturas: grupoN ? grupoN.children.filter(o => o.isMesh).map(o => [o.material.map.image.width, o.material.map.image.height]) : [], cuadros, llamadas, vista, dir: dir.toArray(), rotulos: conRotulos, tam: [...tam], fijado: !!(modelo && modelo.fijado),
