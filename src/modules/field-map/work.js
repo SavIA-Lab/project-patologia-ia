@@ -36,7 +36,7 @@ const abrir = id => { const m = MODULES.find(x => x.id === id); return enCamino(
   : `<button type="button" class="btn btn-sm btn-primary m0-open-b" data-jump="${id}">${t('m0.open', { code: m.code })} <span class="mono m0-open-min">· ${t('m0.cover.min', { min: m.minutes })}</span></button>`; };
 
 const flow = () => `<ol class="m0-flow" aria-label="${t('m0.map.aria')}">${NODES.map((id, i) => `<li class="m0-step" style="--i:${i}">
-  <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${icono(id, { cls: 'm0-ico' })}<span class="m0-code mono">${code(id)}${enCamino(id) ? ` <span class="m0-soon">${t('m0.cover.soon')}</span>` : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
+  <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${icono(id, { cls: 'm0-ico' }).replace('<svg ', '<svg data-fit="36-56" ')}<span class="m0-code mono">${code(id)}${enCamino(id) ? ` <span class="m0-soon">${t('m0.cover.soon')}</span>` : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
   ${i < NODES.length - 1 ? '<span class="m0-arrow" aria-hidden="true"><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h20M16 1.5L21 6l-5 4.5"/></svg></span>' : ''}</li>`).join('')}</ol>`;
 
 const causeControls = () => `<div class="m0-causes"><span class="m0-causes-l" id="m0-causes-l">${t('m0.map.cause')}</span>${ayuda('m0cause', { topic: 'map', label: t('m0.map.cause') })}${segBtns('m0.cause', ['none', ...Object.keys(CAUSES)].map(c => [c, t(`m0.cause.${c}`)]))}</div>`;
@@ -50,7 +50,7 @@ heat  = attention_map(score, tiles)  # ${t('m0.code.c.xai')}`;
 
 export function workHTML() {
   const mapa = banco({
-    id: 'm0-sec-pipeline', title: t('m0.map.title'), topic: 'map', help: 'm0map', layout: 'top',
+    id: 'm0-sec-pipeline', title: t('m0.map.title'), topic: 'map', help: 'm0map', layout: 'top', cls: 'compacto',
     predict: predice({ id: 'field-map', path: 'm0.pred' }), controls: causeControls(), sim: flow(),
     live: '<div id="m0-live"></div>'
   });

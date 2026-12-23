@@ -88,7 +88,7 @@ function scanHTML() {
     <div class="w2-info" id="m1-mpp-note"></div>
     ${errBox('m1-err-ctl')}`;
   const live = cifras([{ id: 'm1-k-mpp', label: t('m1.k.mpp'), prov: 'sim' }, { id: 'm1-k-size', label: t('m1.k.size'), prov: 'exact' }, { id: 'm1-k-time', label: t('m1.k.time'), prov: 'sim' }], t('m1.k.note'));
-  return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim: proceso.html(), live });
+  return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide compacto', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim: proceso.html(), live });
 }
 
 function outHTML() {

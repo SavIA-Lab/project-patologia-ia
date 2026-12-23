@@ -46,7 +46,7 @@ export function compresionHTML() {
     <p class="m1-lupa-note w2-sub">${t('m1.comp.lupa')}</p>
     <div class="w2-info" id="m1-cp-pngnote" hidden>${t('m1.comp.pngNote')}</div>`;
   const live = cifras([{ id: 'm1c-k-raw', label: t('m1.k.cRaw'), prov: 'exact' }, { id: 'm1c-k-png', label: t('m1.k.cPng'), prov: 'sim' }, { id: 'm1c-k-jpg', label: t('m1.k.cJpg'), prov: 'sim' }], t('m1.comp.note'));
-  return banco({ id: 'm1-sec-comp', title: t('m1.comp.title'), topic: 'compression', help: 'm1comp', layout: 'side', cls: 'w2-wide', controls, sim, live });
+  return banco({ id: 'm1-sec-comp', title: t('m1.comp.title'), topic: 'compression', help: 'm1comp', layout: 'side', cls: 'w2-wide compacto', controls, sim, live });
 }
 
 /* ---------------------------------------------------------------- dibujo */

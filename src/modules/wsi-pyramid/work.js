@@ -7,7 +7,7 @@ import { baseCanvas } from '../../engine/textures.js';
 import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
-import { card, field, segBtns, errBox, showErr, kv, table, put, eq } from '../../ui/work2d.js';
+import { card, field, grupo, segBtns, errBox, showErr, kv, table, put, eq } from '../../ui/work2d.js';
 import { banco, cifras, tituloApoyo } from '../../ui/banco.js';
 import { predice, prediceLive } from '../../ui/predice.js';
 import { codigoModulo, codigoActualiza, codigoLive } from '../../ui/codigo.js';
@@ -45,38 +45,38 @@ const MPP_PRESETS = [0.125, 0.25, 0.5, 1, 2];
 function calibHTML() {
   return card('m2-sec-mpp', t('m2.calib.title'), `
     <p class="w2-sub">${tr('m2.calib.sub')}</p>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.calib.source')}</span>${segBtns('m2.mppSource', [['scanner', t('m2.calib.fromScanner')], ['manual', t('m2.calib.manual')]])}</div>
-    <div class="w2-row" id="m2-mpp-manual">${field('m2.mpp.x', t('m2.calib.mppX'), 'µm/px')}${field('m2.mpp.y', t('m2.calib.mppY'), 'µm/px')}</div>
+    ${grupo(t('m2.calib.source'), null, segBtns('m2.mppSource', [['scanner', t('m2.calib.fromScanner')], ['manual', t('m2.calib.manual')]]), 'w2-grp-col')}
+    <div class="w2-row w2-row-s" id="m2-mpp-manual">${field('m2.mpp.x', t('m2.calib.mppX'), 'µm/px')}${field('m2.mpp.y', t('m2.calib.mppY'), 'µm/px')}</div>
     <div class="w2-info" id="m2-mpp-scanner"></div>
     ${errBox('m2-err-mpp')}
     <div id="m2-derived"></div>
     <h4>${t('m2.optics.title')}</h4>
-    <div class="w2-row">${field('m2.optics.lambdaNm', t('m2.optics.lambda'), 'nm', { min: 1 })}${field('m2.optics.na', t('m2.optics.na'), '', { min: 0.01 })}</div>
+    <div class="w2-row w2-row-s">${field('m2.optics.lambdaNm', t('m2.optics.lambda'), 'nm', { min: 1 })}${field('m2.optics.na', t('m2.optics.na'), '', { min: 0.01 })}</div>
     ${errBox('m2-err-optics')}<div id="m2-optics-out"></div>
     <h4>${t('m2.alias.title')}</h4>
     <p class="w2-sub">${tr('m2.alias.sub')}</p>
-    <div class="w2-row">${field('m2.alias.periodUm', t('m2.alias.period'), 'µm', { min: 0.01 })}</div>
+    <div class="w2-row w2-row-s">${field('m2.alias.periodUm', t('m2.alias.period'), 'µm', { min: 0.01 })}</div>
     <canvas id="m2-alias" class="w2-canvas" width="440" height="120" role="img" aria-label="${t('m2.alias.aria')}"></canvas>
     <div id="m2-alias-out"></div>
     <h4>${t('m2.ill.title')}</h4>
     <div class="w2-warn">${t('m2.ill.warn')}</div>
     ${table([{ t: t('m2.ill.mpp'), n: true }, { t: t('m2.ill.mag'), n: true }], P.TABLA_MPP_AUMENTO_ILUSTRATIVA.map(r => ({ cells: [nA(r.mpp), r.aumento + '×'] })), 'ill')}
     <p class="w2-sub" id="m2-ill-near"></p>
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.calib')}</div>`, '', 'w2-wide');
+    <div class="w2-sub">${prov('exact')} ${t('m2.prov.calib')}</div>`, '', 'w2-wide compacto');
 }
 
 function nucleusHTML() {
   const controls = `<p class="w2-sub">${tr('m2.nuc.sub')} <span class="sim-tag">${t('m2.nuc.simTag')}</span></p>
-    <div class="w2-row">
+    <div class="w2-row w2-row-s">
       ${field('m2.nuc.diam', t('m2.nuc.diam'), 'µm', { min: 1 })}${field('m2.nuc.cell', t('m2.nuc.cell'), 'µm', { min: 2 })}${field('m2.nuc.mpp', t('m2.nuc.mpp'), 'µm/px', { min: MPP_MIN })}${field('m2.nuc.seed', t('m2.nuc.seed'), '', { step: 1, min: 1 })}
     </div>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.nuc.presets')}</span>${segBtns('m2.nuc.mpp', MPP_PRESETS.map(v => [v, nA(v)]), true)}</div>
+    ${grupo(t('m2.nuc.presets'), null, segBtns('m2.nuc.mpp', MPP_PRESETS.map(v => [v, nA(v)]), true), 'w2-grp-col')}
     <div class="w2-row">
       <label class="w2-field"><span>${t('m2.nuc.zoom')} <b data-valfor="m2.nuc.zoom"></b></span><input type="range" min="1" max="8" step="1" data-slider="m2.nuc.zoom" data-scale="1" aria-label="${t('m2.nuc.zoom')}"></label>
       <label class="w2-field"><span>${t('m2.nuc.chrom')} <b data-valfor="m2.nuc.chrom"></b></span><input type="range" min="0" max="1" step="0.05" data-slider="m2.nuc.chrom" data-scale="1" aria-label="${t('m2.nuc.chrom')}"></label>
       <label class="w2-field"><span>${t('m2.nuc.irreg')} <b data-valfor="m2.nuc.irreg"></b></span><input type="range" min="0" max="1" step="0.05" data-slider="m2.nuc.irreg" data-scale="1" aria-label="${t('m2.nuc.irreg')}"></label>
     </div>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.nuc.third')}</span>${segBtns('m2.nuc.view', [['resampled', t('m2.nuc.viewRes')], ['upsampled', t('m2.nuc.viewUp')], ['difference', t('m2.nuc.viewDiff')]])}</div>
+    ${grupo(t('m2.nuc.third'), null, segBtns('m2.nuc.view', [['resampled', t('m2.nuc.viewRes')], ['upsampled', t('m2.nuc.viewUp')], ['difference', t('m2.nuc.viewDiff')]]), 'w2-grp-col')}
     ${errBox('m2-err-nuc')}`;
   const sim = `<div class="w2-figs">
       <figure><canvas id="m2-nuc-src" class="w2-canvas" width="248" height="248" role="img" aria-label="${t('m2.nuc.aSrc')}"></canvas><figcaption id="m2-cap-src"></figcaption></figure>
@@ -86,7 +86,7 @@ function nucleusHTML() {
     <h4>${t('m2.nuc.strip')}</h4>
     <div class="w2-figs" id="m2-strip">${MPP_PRESETS.map((v, i) => `<figure><canvas id="m2-strip-${i}" class="w2-canvas px" width="112" height="112" role="img" aria-label="${t('m2.nuc.aStrip', { mpp: nA(v) })}"></canvas><figcaption id="m2-strip-cap-${i}"></figcaption></figure>`).join('')}</div>`;
   const live = cifras([{ id: 'm2-k-mpp', label: t('m2.k.mpp'), prov: 'exact' }, { id: 'm2-k-fov', label: t('m2.k.fov'), prov: 'exact' }, { id: 'm2-k-nuc', label: t('m2.k.nuc'), prov: 'exact' }], t('m2.k.note'));
-  return `<div class="w2-wide" id="m2-sec-nucleus-wrap">${banco({ id: 'm2-sec-nucleus', title: t('m2.nuc.title'), help: 'm2nuc', layout: 'side', predict: predice({ id: 'wsi-pyramid', path: 'm2.pred' }), controls, sim, live })}
+  return `<div class="w2-wide" id="m2-sec-nucleus-wrap">${banco({ id: 'm2-sec-nucleus', title: t('m2.nuc.title'), help: 'm2nuc', layout: 'side', cls: 'compacto', predict: predice({ id: 'wsi-pyramid', path: 'm2.pred' }), controls, sim, live })}
     <div class="w2-card" style="margin-top:12px"><div id="m2-nuc-out"></div><div class="w2-warn">${t('m2.nuc.warn')}</div></div></div>`;
 }
 
@@ -96,51 +96,51 @@ function pyramidHTML() {
   const body = ds.map((_, lv) => `<tr id="m2-pr-${lv}"><td id="m2-pr-v-${lv}"></td><td id="m2-pr-l-${lv}" class="n"></td><td><input class="w2-num" type="number" inputmode="decimal" step="any" min="1" data-field="m2.pyr.ds.${lv}" aria-label="${t('m2.pyr.colDs')} ${lv}"></td><td class="n" id="m2-pr-mx-${lv}"></td><td class="n" id="m2-pr-my-${lv}"></td><td class="n" id="m2-pr-d-${lv}"></td><td class="n" id="m2-pr-s-${lv}"></td></tr>`).join('');
   return card('m2-sec-pyramid', t('m2.pyr.title'), `
     <p class="w2-sub">${tr('m2.pyr.sub')}</p>
-    <div class="w2-row">${field('m2.pyr.w0', t('m2.pyr.w0'), 'px', { step: 1, min: 1 })}${field('m2.pyr.h0', t('m2.pyr.h0'), 'px', { step: 1, min: 1 })}
-      <span class="w2-field"><span>${t('m2.pyr.order')}</span>${segBtns('m2.pyr.order', [['low-first', t('m2.pyr.orderLow')], ['high-first', t('m2.pyr.orderHigh')]])}</span></div>
+    <div class="w2-row w2-row-s">${field('m2.pyr.w0', t('m2.pyr.w0'), 'px', { step: 1, min: 1 })}${field('m2.pyr.h0', t('m2.pyr.h0'), 'px', { step: 1, min: 1 })}</div>
+    ${grupo(t('m2.pyr.order'), null, segBtns('m2.pyr.order', [['low-first', t('m2.pyr.orderLow')], ['high-first', t('m2.pyr.orderHigh')]]), 'w2-grp-col')}
     <div class="w2-row"><button type="button" class="btn btn-sm" data-action="m2-add-level">${t('m2.pyr.add')}</button><button type="button" class="btn btn-sm" data-action="m2-remove-level">${t('m2.pyr.remove')}</button>
       <button type="button" class="btn btn-sm" data-action="m2-preset" data-v="course">${t('m2.pyr.pCourse')}</button><button type="button" class="btn btn-sm" data-action="m2-preset" data-v="pow2">${t('m2.pyr.pPow2')}</button><button type="button" class="btn btn-sm" data-action="m2-preset" data-v="frac">${t('m2.pyr.pFrac')}</button></div>
     ${errBox('m2-err-pyr')}
     <div class="w2-scroll"><table class="w2-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>
     <div class="mp-stack" id="m2-stack" aria-hidden="true"></div>
     <div class="w2-info">${tr('m2.pyr.note')}</div>
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.pyr')}</div>`);
+    <div class="w2-sub">${prov('exact')} ${t('m2.prov.pyr')}</div>`, '', 'compacto');
 }
 
 function regionHTML() {
   const ds = m2().pyr.ds;
   return card('m2-sec-region', t('m2.reg.title'), `
     <p class="w2-sub">${tr('m2.reg.sub')}</p>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.reg.mode')}</span>${segBtns('m2.sel.mode', [['fov', t('m2.reg.modeFov')], ['px', t('m2.reg.modePx')]])}</div>
+    ${grupo(t('m2.reg.mode'), null, segBtns('m2.sel.mode', [['fov', t('m2.reg.modeFov')], ['px', t('m2.reg.modePx')]]), 'w2-grp-col')}
     <div class="w2-info" id="m2-reg-explain"></div>
-    <div class="w2-row">${field('m2.sel.x', t('m2.reg.x'), 'px', { step: 1, min: 0 })}${field('m2.sel.y', t('m2.reg.y'), 'px', { step: 1, min: 0 })}${field('m2.sel.fovUm', t('m2.reg.fov'), 'µm', { min: 0.1, id: 'f-m2-fov' })}${field('m2.sel.px', t('m2.reg.px'), 'px', { step: 1, min: 1, id: 'f-m2-px' })}</div>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.reg.level')}</span>${segBtns('m2.sel.level', ds.map((_, i) => [i, String(i)]), true)}</div>
+    <div class="w2-row w2-row-s">${field('m2.sel.x', t('m2.reg.x'), 'px', { step: 1, min: 0 })}${field('m2.sel.y', t('m2.reg.y'), 'px', { step: 1, min: 0 })}${field('m2.sel.fovUm', t('m2.reg.fov'), 'µm', { min: 0.1, id: 'f-m2-fov' })}${field('m2.sel.px', t('m2.reg.px'), 'px', { step: 1, min: 1, id: 'f-m2-px' })}</div>
+    ${grupo(t('m2.reg.level'), null, segBtns('m2.sel.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
     ${errBox('m2-err-reg')}
     <canvas id="m2-mini" class="w2-canvas" width="360" height="240" tabindex="0" role="img" aria-label="${t('m2.reg.miniAria')}"></canvas>
     <div class="w2-sub">${t('m2.reg.miniHint')}</div>
     <div class="w2-scroll"><table class="w2-table"><thead><tr><th>${t('m2.reg.cLevel')}</th><th class="n">${t('m2.reg.cMpp')}</th><th class="n">${t('m2.reg.cSize')}</th><th class="n">${t('m2.reg.cFov')}</th><th class="n">${t('m2.reg.cExt0')}</th><th class="n">${t('m2.reg.cPos')}</th></tr></thead><tbody>${ds.map((_, i) => `<tr id="m2-rg-${i}"><td class="n" id="m2-rg-l-${i}"></td><td class="n" id="m2-rg-m-${i}"></td><td class="n" id="m2-rg-s-${i}"></td><td class="n" id="m2-rg-f-${i}"></td><td class="n" id="m2-rg-e-${i}"></td><td class="n" id="m2-rg-p-${i}"></td></tr>`).join('')}</tbody></table></div>
     <h4>${t('m2.reg.call')}</h4>${eq('<span id="m2-readregion"></span>')}
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.region')}</div>`, '', 'w2-wide');
+    <div class="w2-sub">${prov('exact')} ${t('m2.prov.region')}</div>`, '', 'w2-wide compacto');
 }
 
 function patchHTML() {
   const ds = m2().pyr.ds;
   return card('m2-sec-patch', t('m2.cfg.title'), `
     <p class="w2-sub">${tr('m2.cfg.sub')}</p>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.cfg.level')}</span>${segBtns('m2.cfg.level', ds.map((_, i) => [i, String(i)]), true)}</div>
-    <div class="w2-row">${field('m2.cfg.ext', t('m2.cfg.ext'), 'px', { step: 1, min: 1 })}${field('m2.cfg.tile', t('m2.cfg.tile'), 'px', { step: 1, min: 1 })}${field('m2.cfg.enc', t('m2.cfg.enc'), 'px', { step: 1, min: 1 })}${field('m2.cfg.stride', t('m2.cfg.stride'), 'px', { step: 1, min: 1 })}</div>
-    <div class="w2-row"><span class="w2-sub" style="margin:0">${t('m2.cfg.border')}</span>${segBtns('m2.cfg.border', P.POLITICAS_BORDE.filter(p => p !== 'roi').map(p => [p, t(`m2.cfg.b.${p}`)]))}</div>
+    ${grupo(t('m2.cfg.level'), null, segBtns('m2.cfg.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
+    <div class="w2-row w2-row-s">${field('m2.cfg.ext', t('m2.cfg.ext'), 'px', { step: 1, min: 1 })}${field('m2.cfg.tile', t('m2.cfg.tile'), 'px', { step: 1, min: 1 })}${field('m2.cfg.enc', t('m2.cfg.enc'), 'px', { step: 1, min: 1 })}${field('m2.cfg.stride', t('m2.cfg.stride'), 'px', { step: 1, min: 1 })}</div>
+    ${grupo(t('m2.cfg.border'), null, segBtns('m2.cfg.border', P.POLITICAS_BORDE.filter(p => p !== 'roi').map(p => [p, t(`m2.cfg.b.${p}`)])), 'w2-grp-col')}
     ${errBox('m2-err-cfg')}
     <div id="m2-cfg-out"></div>
     <h4>${t('m2.cfg.chain')}</h4><div id="m2-cfg-chain" class="w2-sub"></div>
     <h4>${t('m2.cfg.target')}</h4>
-    <div class="w2-row">${field('m2.cfgTargetMpp', t('m2.cfg.targetMpp'), 'µm/px', { min: 0.001 })}</div>
+    <div class="w2-row w2-row-s">${field('m2.cfgTargetMpp', t('m2.cfg.targetMpp'), 'µm/px', { min: 0.001 })}</div>
     <div id="m2-target-out"></div>
     <h4>${t('m2.cfg.json')}</h4>
     <div class="w2-row"><button type="button" class="btn btn-sm" data-action="m2-cfg-export">${t('m2.cfg.export')}</button><button type="button" class="btn btn-sm" data-action="m2-cfg-import">${t('m2.cfg.import')}</button></div>
     <textarea id="m2-cfg-json" class="w2-area" rows="8" spellcheck="false" aria-label="${t('m2.cfg.json')}"></textarea>
     ${errBox('m2-err-json')}
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.cfg')}</div>`, '', 'w2-wide');
+    <div class="w2-sub">${prov('exact')} ${t('m2.prov.cfg')}</div>`, '', 'w2-wide compacto');
 }
 
 const FORMATS = ['svs', 'ndpi', 'mrxs', 'tiff', 'ometiff', 'dicom'];
@@ -159,7 +159,7 @@ function formatsHTML() {
 function failHTML() {
   return card('m2-sec-fail', t('m2.fail.title'), `
     <p class="w2-sub">${tr('m2.fail.sub')}</p>
-    <div class="w2-row">${field('m2.fail.mppA', t('m2.fail.mppA'), 'µm/px', { min: 0.01 })}${field('m2.fail.mppB', t('m2.fail.mppB'), 'µm/px', { min: 0.01 })}${field('m2.fail.px', t('m2.fail.px'), 'px', { step: 1, min: 8 })}</div>
+    <div class="w2-row w2-row-s">${field('m2.fail.mppA', t('m2.fail.mppA'), 'µm/px', { min: 0.01 })}${field('m2.fail.mppB', t('m2.fail.mppB'), 'µm/px', { min: 0.01 })}${field('m2.fail.px', t('m2.fail.px'), 'px', { step: 1, min: 8 })}</div>
     ${errBox('m2-err-fail')}
     <div class="w2-figs">
       <figure><canvas id="m2-fail-a" class="w2-canvas" width="224" height="224" role="img" aria-label="${t('m2.fail.aA')}"></canvas><figcaption id="m2-fail-ca"></figcaption></figure>
@@ -168,7 +168,7 @@ function failHTML() {
     </div>
     <div id="m2-fail-out"></div>
     <div class="w2-warn">${t('m2.fail.warn')}</div>
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.fail')} ${prov('sim')} ${t('m2.prov.failSim')}</div>`, '', 'w2-wide');
+    <div class="w2-sub">${prov('exact')} ${t('m2.prov.fail')} ${prov('sim')} ${t('m2.prov.failSim')}</div>`, '', 'w2-wide compacto');
 }
 
 const SNIPPET_IDS = ['inspect', 'read', 'patch'], PRED_CORRECT = 1;
