@@ -1,11 +1,13 @@
-/* M2 · WSI, pirámide y formatos. Módulo 2D (sin escena 3D). Se carga bajo demanda (ver src/modules/registry.js). */
+/* M2 · WSI, pirámide y formatos. Módulo 2D cuyo primer banco lleva una escena 3D (escena.js), con el lienzo prestado del renderizador común.
+ * Se carga bajo demanda (ver src/modules/registry.js). */
 import { state } from '../../engine/state.js';
 import * as P from '../../engine/patch-math.js';
 import { setState } from '../../app/controller.js';
 import { t } from '../../i18n/index.js';
 import { lgRow } from '../../ui/legend.js';
+import { refrescarTema } from '../../ui/apoyo.js';
 import meta from './meta.js';
-import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody } from './work.js';
+import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody, magBody, escena } from './work.js';
 import { FuenteNucleo, FIELD_UM } from './nucleus.js';
 
 
@@ -28,6 +30,7 @@ const actions = {
     const n = v.length; if (state.m2.sel.level >= n) setState('m2.sel.level', n - 1); if (state.m2.cfg.level >= n) setState('m2.cfg.level', n - 1);
     return true;
   },
+  'm2-vista'(el) { escena().vista(el.dataset.v === 'reset' ? 'oblicua' : el.dataset.v); return false; },
   'm2-cfg-export'() {
     const err = document.getElementById('m2-err-json'); if (err) err.textContent = '';
     try {
@@ -56,13 +59,17 @@ export default {
     resetFuente();
     return {
       id: meta.id, kind: '2d',
-      topicBody: { formats: formatsBody },
+      topicBody: { formats: formatsBody, mag: magBody },
+      /* El grupo de controles sigue a lo que se cambia, aunque el cambio venga de fuera (importar una configuración, un enlace) */
+      onState(path) { if (path === 'm2.mppSource' && state.m2.grupo !== 'calib') setState('m2.grupo', 'calib'); if (path.startsWith('m2.mpp') || path.startsWith('scannerProfile')) refrescarTema('mag'); },
+      salir: () => escena().salir(),
       workspace: { html: workHTML, live: workLive, afterRender: workAfterRender },
       legend: () => `${lgRow('#0F766E', t('m2.legend.exact'), true)}${lgRow('#4C3A7A', t('m2.legend.image'), true)}${lgRow('#D97706', t('m2.legend.sim'), true)}${lgRow('#BE123C', t('m2.legend.sel'), true)}`,
       hooks: { modality: () => resetFuente() },
       actions,
       /** Interfaz para las pruebas automáticas y para depurar desde la consola */
       api: {
+        escena: () => escena(),
         fuente: () => fuenteActual(),
         pixelesA: mpp => { const f = fuenteActual(), m = f.muestreada(mpp); return { n: m.n, mppReal: m.mppReal, datos: Array.from(m.data.data) }; },
         huellaFuente: () => { const f = fuenteActual(); let h = 0; const d = f.data.data; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) >>> 0; return { id: f.id, huella: h }; },

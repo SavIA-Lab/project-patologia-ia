@@ -35,6 +35,7 @@ img,video{max-width:100%;height:auto}
   --bg:#F8FAFC; --panel:#FFFFFF; --line:#E2E8F0; --ink:#0F172A; --ink2:#475569; --ink3:#94A3B8;
   --hema:#4C3A7A; --eosin:#C95B82; --teal:#0F766E; --amber:#D97706; --crimson:#BE123C;
   --vp:#F1F5F9; --soft:#F1F5F9;
+  --idx-h:0px; /* alto del índice de secciones; 0 si el módulo no lo tiene */
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;padding:0}
@@ -292,8 +293,10 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 #viewport.is-2d #legend,#viewport.is-2d #stage-badge{display:none}
 #work2d{position:absolute;inset:0;overflow:auto;padding:14px 16px 64px;background:var(--vp);z-index:2}
 /* En los módulos 2D la barra de navegación ocupa una franja propia bajo el área de trabajo y no tapa contenido */
-#viewport.is-2d #work2d{bottom:62px;padding-bottom:14px}
+#viewport.is-2d #work2d{top:var(--idx-h);bottom:38px;padding-bottom:14px}
 #viewport.is-2d #cam-controls{z-index:3}
+/* En escritorio la franja es baja: el índice de secciones ocupa lo que ella deja (v2.0b3) */
+@media (min-width:981px){#viewport.is-2d #cam-controls{bottom:3px;padding:2px}#viewport.is-2d #cam-controls .btn{padding:3px 11px}}
 .w2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;align-items:start}
 .w2-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;min-width:0}
 .w2-grid>.w2-card{margin-bottom:0}
@@ -320,6 +323,7 @@ input[type=range]{width:100%;accent-color:var(--teal);margin:2px 0}
 .m1-sample{padding:0}
 .m1-sample-b{padding:10px 12px 12px}
 .m1-sample-b .w2-sub{margin:0 0 6px}
+.m1-sample-b .sim-tag{margin:0 4px 0 0;padding:0 6px;font-size:10px}
 .m1-fig{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0}
 .m1-fig-ctl{display:flex;flex-direction:column;gap:8px}
 .m1-fig .w2-canvas{flex:0 1 600px;min-width:0;width:600px}
@@ -369,10 +373,6 @@ details.sec-d li{margin:3px 0}
 .quiz-extra{margin-top:8px;font-size:12.5px;line-height:1.45;color:var(--ink)}
 .quiz-extra div{margin:3px 0}
 .quiz-extra b{color:var(--hema)}
-.mp-stack{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-.mp-lvl{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:11.5px}
-.mp-lvl .bar{height:16px;border-radius:3px;background:var(--hema);opacity:.85;min-width:3px}
-.mp-lvl .bar.sel{background:var(--teal);opacity:1}
 @media (max-width:980px){#work2d{padding:12px 10px 64px}#viewport.is-2d #work2d{padding-bottom:12px}.w2-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* M0, M1, M2: ajustes de las secciones comunes (objetivos, predicción, referencias, campos de la pirámide) */
@@ -501,12 +501,14 @@ details.sec-d li{margin:3px 0}
 .banco-live:empty{display:none}
 /* El simulador queda fijo bajo las pestañas mientras se tocan los controles */
 .banco-simwrap{position:sticky;top:0;z-index:2;align-self:start}
+/* En un banco "top" los controles van debajo del simulador, no al lado: fijo, los taparía al desplazarse (M0 con un fallo activo, v2.0b3) */
+.banco-top .banco-simwrap{position:static}
 @media (max-width:980px){
   .banco-side .banco-body{grid-template-columns:minmax(0,1fr)}
   /* en estrecho: predicción, simulador (fijo bajo las pestañas) y controles, en ese orden */
   .banco-side .banco-ctl{display:contents}
   .banco-side .banco-predict{order:0}
-  .banco-side .banco-simwrap{order:1;position:sticky;top:var(--tabs-h);background:var(--panel);padding-bottom:4px}
+  .banco-side .banco-simwrap{order:1;position:sticky;top:calc(var(--tabs-h) + var(--idx-h));background:var(--panel);padding-bottom:4px}
   .banco-side .banco-controls{order:2}
   .banco-side .banco-sim{padding:6px}
   /* el simulador fijo no pasa de unos dos quintos de la altura útil, para que los controles queden a la vista debajo */
@@ -554,53 +556,60 @@ details.sec-d li{margin:3px 0}
 .refs,.refs li{font-size:12px}
 .codigo-mod .seg-sm{margin:4px 0 6px}
 
-/* ---------- M1: cómo escanea (progreso, lista de pasos, figura del paso e imagen que se genera) ---------- */
+/* ---------- ProcesoPasos (src/ui/proceso-pasos.js): progreso, lista de pasos, figura del paso e imagen que se genera. Lo usa "Cómo escanea" de M1 ---------- */
 .banco-prog{padding:8px 10px 0}
-.m1-now{font-weight:400;color:var(--ink2)}
-.m1-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;list-style:none;margin:6px 8px;padding:0}
-.m1-step{display:flex;align-items:center;gap:5px;width:100%;height:100%;border:1px solid var(--line);border-radius:7px;background:#fff;padding:4px 6px;font-size:11px;line-height:1.2;text-align:left;color:var(--ink2);font-family:inherit}
-.m1-step:hover{border-color:var(--hema)}
-.m1-step .n{flex:none;width:18px;height:18px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:10.5px}
-.m1-step .l{min-width:0;overflow-wrap:anywhere}
-.m1-step.cur{border-color:var(--hema);background:#F5F3FF;color:var(--ink);font-weight:700}
-.m1-step.cur .n{background:var(--hema);color:#fff}
-.m1-simrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"fig gen" "cap cap";gap:4px 10px;align-items:start;padding:0 8px 8px}
-.m1-simrow>.m1-figstep{grid-area:fig;min-width:0}.m1-simrow>.m1-gen{grid-area:gen}
-.m1-figcap{grid-area:cap;margin:0;font-size:11.5px;line-height:1.4;color:var(--ink2)}
-.m1-figstep,.m1-gen{margin:0;min-width:0}
+.pp-now{font-weight:400;color:var(--ink2)}
+.pp-steps{display:grid;grid-template-columns:repeat(var(--pp-n,6),minmax(0,1fr));gap:4px;list-style:none;margin:6px 8px;padding:0}
+.pp-step{display:flex;align-items:center;gap:5px;width:100%;height:100%;border:1px solid var(--line);border-radius:7px;background:#fff;padding:4px 6px;font-size:11px;line-height:1.2;text-align:left;color:var(--ink2);font-family:inherit}
+.pp-step:hover{border-color:var(--hema)}
+.pp-step .n{flex:none;width:18px;height:18px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:10.5px}
+.pp-step .l{min-width:0;overflow-wrap:anywhere}
+.pp-step.cur{border-color:var(--hema);background:#F5F3FF;color:var(--ink);font-weight:700}
+.pp-step.cur .n{background:var(--hema);color:#fff}
+.pp-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"fig gen" "cap cap";gap:4px 10px;align-items:start;padding:0 8px 8px}
+.pp-row.sola{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "cap"}
+.pp-row>.pp-fig{grid-area:fig;min-width:0}.pp-row>.pp-gen{grid-area:gen}
+.pp-cap{grid-area:cap;margin:0;font-size:11.5px;line-height:1.4;color:var(--ink2)}
+.pp-fig,.pp-gen{margin:0;min-width:0}
 .m1-svg{display:block;width:auto;max-width:100%;height:auto;max-height:var(--fit-h,380px);margin:0 auto;border:1px solid var(--line);border-radius:8px;background:#fff}
-.m1-gen figcaption{font-size:11.5px;line-height:1.4;color:var(--ink2);margin-top:3px}
-.m1-gen canvas{display:block;width:auto;height:auto;max-width:100%;max-height:min(var(--fit-h,380px),260px);margin:0 auto}
+.pp-gen figcaption{font-size:11.5px;line-height:1.4;color:var(--ink2);margin-top:3px}
+.pp-gen canvas{display:block;width:auto;height:auto;max-width:100%;max-height:min(var(--fit-h,380px),260px);margin:0 auto}
 /* Con el centro estrecho (Soporte abierto) los seis pasos quitan el círculo con el número para que ninguna palabra se parta */
 #m1-sec-scan .banco-simwrap{container-type:inline-size}
-@container (max-width:720px){.m1-step{justify-content:center;text-align:center;padding:4px 3px}.m1-step .n{display:none}#m1-sec-scan .kpis{gap:2px 10px}#m1-sec-scan .kpi{gap:4px}#m1-sec-scan .kpi-v{font-size:12.5px}}
-@media (max-width:980px){.m1-svg,.m1-gen canvas{max-height:220px}}
+@container (max-width:720px){.pp-step{justify-content:center;text-align:center;padding:4px 3px}.pp-step .n{display:none}#m1-sec-scan .kpis{gap:2px 10px}#m1-sec-scan .kpi{gap:4px}#m1-sec-scan .kpi-v{font-size:12.5px}}
+@media (max-width:980px){.m1-svg,.pp-gen canvas{max-height:220px}}
 /* Progreso del escaneo en una sola línea (rótulo y barra) para que el simulador fijo quepa en ventanas bajas */
 #m1-sec-scan .banco-sim>.banco-prog{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:6px 10px 0}
 #m1-sec-scan .banco-sim>.banco-prog>span{flex:0 1 auto}
 #m1-sec-scan .banco-sim>.banco-prog>input{flex:1 1 160px;min-width:140px}
-#m1-sec-scan .m1-steps{margin:4px 8px}
-#m1-sec-scan .m1-step{padding:3px 6px}
-/* Controles de M1 compactos (diseno-ux.md, sección 3, reglas 5 a 7): botones segmentados pequeños, campos de 72 a 96 px, unidad pegada al campo y rótulos encima */
-#m1-sec-scan .banco-controls,#m1-sec-comp .banco-controls{gap:0}
-#m1-sec-scan .banco-controls h4{margin:2px 0 4px}
-#m1-sec-scan .seg-sm button,#m1-sec-comp .seg-sm button{padding:3px 6px;font-size:11.5px;line-height:1.35}
-#m1-sec-scan .banco-controls .w2-row{margin:3px 0}
-#m1-sec-scan .w2-grp-col{gap:3px}
+#m1-sec-scan .pp-steps{margin:4px 8px}
+#m1-sec-scan .pp-step{padding:3px 6px}
+/* Lo propio de los controles de M1; las reglas compactas comunes son `.compacto`, más abajo */
 .m1-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:3px 0}
 .m1-pair>.w2-row{margin:0}
-#m1-sec-scan .w2-row-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;align-items:end}
-#m1-sec-scan .w2-row-s .w2-field{max-width:none;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:4px;row-gap:2px}
-#m1-sec-scan .w2-row-s .w2-field>:first-child{flex:0 0 100%;min-width:0}
-#m1-sec-scan .w2-row-s .w2-field input[type=number]{flex:1 1 0;width:auto;min-width:0;max-width:84px;padding:4px 6px;font-size:12.5px}
-#m1-sec-scan .w2-row-s .w2-field em{flex:none;white-space:nowrap}
-#m1-sec-scan .w2-row-s .w2-fl label{font-size:11px;line-height:1.2}
+#m1-sec-scan .w2-row-s{grid-template-columns:repeat(3,minmax(0,1fr))}
 #m1-sec-scan .m1-mpp{grid-template-columns:repeat(2,minmax(0,1fr))}
 #m1-sec-scan .m1-mpp-reset{align-self:flex-start;margin:2px 0 0;font-size:11px;padding:3px 8px}
 #m1-sec-scan .fam-fig{margin:4px 0 2px}
 #m1-sec-scan .fam-svg{width:auto;max-width:100%;height:auto;max-height:76px}
 #m1-sec-scan #m1-mpp-note{margin-top:4px;padding:6px 8px;font-size:11.5px;line-height:1.4}
-@media (max-width:560px){.m1-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.m1-simrow{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "cap" "gen"}}
+@media (max-width:560px){.pp-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.pp-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "cap" "gen"}}
+
+/* ---------- Controles compactos del marco (diseno-ux.md, sección 3, reglas 5 a 7). Se activan con la clase `compacto` en un banco o en una tarjeta:
+   botones segmentados pequeños, campos numéricos de 72 a 96 px con la unidad al lado y una sola convención de etiquetas (el rótulo, encima) ---------- */
+.compacto .banco-controls{gap:0}
+.compacto .banco-controls h4{margin:2px 0 4px}
+.compacto .seg-sm button{padding:3px 6px;font-size:11.5px;line-height:1.35}
+.compacto .banco-controls .w2-row{margin:3px 0}
+.compacto .w2-grp-col{gap:3px}
+.compacto .w2-row-s{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,136px));gap:6px 8px;align-items:end}
+.compacto .w2-row-s .w2-field{max-width:none;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:4px;row-gap:2px}
+.compacto .w2-row-s .w2-field>:first-child{flex:0 0 100%;min-width:0}
+.compacto .w2-row-s .w2-field input[type=number]{flex:1 1 0;width:auto;min-width:0;max-width:84px;padding:4px 6px;font-size:12.5px}
+.compacto .w2-row-s .w2-field em{flex:none;white-space:nowrap}
+.compacto .w2-row-s .w2-field>span:first-child,.compacto .w2-row-s .w2-fl label{font-size:11px;line-height:1.2}
+/* en una tarjeta ancha los botones segmentados miden lo que su texto; en la columna de un banco ocupan su ancho */
+.w2-card.compacto .seg-sm{width:fit-content;max-width:100%}
 
 /* ---------- M0: portada ("Inicio") ---------- */
 .m0-cover{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px;display:grid;gap:12px}
@@ -635,7 +644,8 @@ details.sec-d li{margin:3px 0}
 
 /* ---------- M0: diagrama de flujo ---------- */
 .m0-wrap{max-width:1180px;margin:0 auto}
-.m0-causes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.m0-causes{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.m0-causes .seg-sm{flex:1 0 100%}
 .m0-causes-l{font-size:12px;font-weight:700;color:var(--ink2)}
 .m0-flow{display:flex;align-items:stretch;gap:0;margin:0;padding:10px 10px 12px;list-style:none;min-width:0}
 .m0-step{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:0}
@@ -644,16 +654,20 @@ details.sec-d li{margin:3px 0}
 .m0-node:hover{border-color:var(--hema);color:var(--hema)}
 .m0-node[aria-pressed=true]{border-color:var(--hema);box-shadow:0 0 0 2px #DDD6FE;color:var(--hema)}
 .ico{display:block;flex:none}
-.m0-ico{width:56px;height:56px}
+.m0-ico{width:var(--fit-h,56px);height:var(--fit-h,56px)}
 .m0-code{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--ink2)}
 .m0-short{font-size:12px;font-weight:700;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
 .m0-soon{font-family:'Inter',system-ui,sans-serif;font-size:10px;font-weight:600;line-height:1.2;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 /* El diagrama va primero en su banco: hace de recorrido y se ve sin desplazar bajo la portada (v2.0b2.2).
-   Debajo, pegado al diagrama, el selector de fallo (proximidad) y después la predicción */
+   Debajo, a la vez y pegados al diagrama, la predicción (izquierda, se lee primero) y el selector de fallo (derecha). Bajo 980 px no caben
+   lado a lado: el selector queda pegado al diagrama (proximidad) y la predicción pasa debajo (v2.0b3) */
 #m0-sec-pipeline .banco-simwrap{order:-1}
-#m0-sec-pipeline .banco-predict{order:1}
+#m0-sec-pipeline .banco-ctl{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
+#m0-sec-pipeline .predice .pred-opt{padding:4px 9px;min-height:28px}
+@media (max-width:980px){#m0-sec-pipeline .banco-ctl{grid-template-columns:minmax(0,1fr);gap:10px}#m0-sec-pipeline .banco-predict{order:1}}
 @media (max-width:980px){.m0-soon{display:block}}
-.m0-open{margin:8px 0 0}
+.m0-live-node .m0-open-b,.m0-live-node .m0-soon-pill{margin-left:6px;vertical-align:middle}
+.m0-live-node .m0-open-b{padding:3px 9px}
 .m0-open-min{font-size:11px;opacity:.85}
 .m0-state{font-size:11px;font-weight:700;line-height:1.2;min-height:13px;color:var(--ink2)}
 .m0-node[data-st=entry]{border-color:var(--crimson);background:#FFF1F2}
@@ -698,9 +712,74 @@ details.sec-d li{margin:3px 0}
   .m0-wrap{max-width:none}
 }
 
+/* ---------- M2: escena 3D de la pirámide (src/modules/wsi-pyramid/escena.js) ---------- */
+.m2-escena{position:relative;height:var(--fit-h,380px);overflow:hidden;background:#F8FAFC;user-select:none;-webkit-user-select:none}
+#m2-sec-pyramid .banco-sim{padding:0}
+.m2-escena>canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.m2-escena>canvas:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.inval .m2-escena>canvas{opacity:.35}
+#m2-sec-pyramid.inval .prov,#m2-sec-pyramid.inval .m2e-call{display:none}
+.m2e-vistas{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:4px;z-index:3;max-width:calc(100% - 200px)}
+.m2e-vistas .btn{padding:3px 8px;font-size:11.5px;min-height:24px}
+.m2e-vistas .btn.active{border-color:var(--hema);color:var(--hema);background:#F5F3FF}
+.m2e-pie{position:absolute;left:8px;bottom:6px;margin:0;font-size:11px;line-height:1.3;color:var(--ink2);z-index:2;pointer-events:none;max-width:calc(100% - 200px)}
+.m2e-pie .sim-tag{margin:0 4px 0 0;padding:0 6px;font-size:10px}
+.m2-escena.baja .m2e-vistas{flex-direction:column;align-items:stretch;width:118px}
+.m2e-corta,.m2-escena.baja .m2e-larga{display:none}
+/* en columna, bajo los botones de vista: la etiqueta y, en la línea siguiente, el aviso corto */
+.m2-escena.baja .m2e-pie{max-width:124px}
+.m2-escena.baja .m2e-corta{display:block;margin-top:2px}
+.m2e-inval{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:8px 12px;border-radius:8px;background:#FFF1F2;border:1px solid #FECDD3;color:#881337;font-size:12.5px;z-index:3;text-align:center}
+.m2e-flechas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.m2e-flechas path{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.m2e-flechas .halo{stroke:#fff;stroke-width:5}
+.m2e-flechas text{font-size:11px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.inval .m2e-flechas{display:none}
+.m2e-capa{position:absolute;inset:0;pointer-events:none;z-index:1}
+.m2e-capa svg{position:absolute;inset:0;width:100%;height:100%}
+.m2e-capa path{stroke:var(--ink3);stroke-width:1;fill:none}.m2e-capa path.sel{stroke:var(--crimson)}
+.m2e-col{position:absolute;right:6px;top:0;width:166px}
+.m2e-lbl{position:absolute;left:0;top:0;width:100%;display:flex;flex-direction:column;align-items:flex-start;pointer-events:auto;text-align:left;border:1px solid var(--line);border-left:3px solid var(--hema);border-radius:6px;background:rgba(255,255,255,.94);padding:2px 6px;font-size:10.5px;line-height:1.3;color:var(--ink2)}
+.m2e-lbl b{font-size:11px;font-weight:700;color:var(--ink)}
+.m2e-lbl.base{border-left-color:var(--teal)}
+.m2e-lbl:hover{border-color:var(--hema)}
+.m2e-lbl.sel{border-color:var(--crimson);background:#FFF7F8}
+.m2e-capa.corto .m2e-lbl{flex-direction:row;flex-wrap:nowrap;gap:5px;align-items:baseline;padding:1px 6px;white-space:nowrap;overflow:hidden}
+.m2e-niveles{margin:3px 0 0;font-size:11px;line-height:1.4;color:var(--ink2)}
+.m2e-call{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:3px 0 0;min-width:0}
+.m2e-call .kpi-l{flex:none}.m2e-call .eq{margin:0;padding:1px 8px;background:#fff;border:1px solid var(--line);min-width:0}
+#m2-sec-pyramid .kpis{gap:2px 14px}
+#m2-sec-pyramid .kpi-v{font-size:12.5px}
+#m2e-nota{margin:0}#m2e-nota:empty{display:none}
+.m2-bots{gap:4px}.m2-bots .btn{padding:3px 8px;font-size:11.5px}
+.compacto .m2-ds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m2-hint{margin:4px 0 0}
+#m2-sec-pyramid .w2-kv{margin:4px 0;gap:1px 8px}
+#m2-tabla{margin:0 0 12px}
+/* en mayúsculas, "µm" se lee "MM": los encabezados con unidad quedan como se escriben */
+.w2-table.ill th{text-transform:none}
+.w2-table caption{text-align:left;font-size:12px;font-weight:700;color:var(--ink);padding:4px 0}
+@media (max-width:980px){.m2-escena{height:300px}}
+@media (max-width:560px){.m2-escena{height:240px}.m2e-larga{display:none}.m2e-corta{display:inline}.m2e-vistas,.m2e-pie{max-width:calc(100% - 16px)}}
+
+/* ---------- Índice de secciones (src/ui/indice.js): tira fija bajo las pestañas ---------- */
+#viewport.con-indice{--idx-h:26px}
+#indice{position:absolute;top:0;left:0;right:0;height:var(--idx-h);z-index:3;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#indice::-webkit-scrollbar{display:none}
+#indice ol{display:flex;align-items:stretch;gap:2px;height:100%;width:max-content;min-width:100%;padding:0 12px;margin:0 auto;list-style:none}
+#indice a{display:flex;align-items:center;height:100%;padding:0 10px;font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap;border-bottom:2px solid transparent}
+#indice a:hover{color:var(--ink);background:var(--soft)}
+#indice a:focus-visible{outline-offset:-2px}
+#work2d [tabindex="-1"]:focus-visible{outline:2px solid var(--teal);outline-offset:-1px}
+#indice a[aria-current]{color:var(--hema);border-bottom-color:var(--hema);background:#F5F3FF}
+@media (max-width:980px){#indice{position:sticky;top:var(--tabs-h);z-index:29}}
+
 /* Deuda 3.9: un enlace interno no deja el elemento bajo el simulador fijo (--sim-h la fija banco.js; bajo 980 px también están las pestañas fijas) */
 #work2d [id]{scroll-margin-top:calc(var(--sim-h,0px) + 8px)}
-@media (max-width:980px){#work2d [id]{scroll-margin-top:calc(var(--tabs-h) + var(--sim-h,0px) + 8px)}}
+@media (max-width:980px){#work2d [id]{scroll-margin-top:calc(var(--tabs-h) + var(--idx-h) + var(--sim-h,0px) + 8px)}}
+/* Una sección entera nunca queda bajo el simulador de otra (el simulador fijo no sale de su banco): sube hasta el borde y solo salva las barras fijas */
+#work2d [id*="-sec-"]{scroll-margin-top:8px}
+@media (max-width:980px){#work2d [id*="-sec-"]{scroll-margin-top:calc(var(--tabs-h) + var(--idx-h) + 8px)}}
 
 /* ---------- M1: compresión visible ---------- */
 .m1-cps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}

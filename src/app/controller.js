@@ -25,6 +25,7 @@ import { openAbout, closeAbout, bindAbout, refreshAboutIfOpen } from '../ui/abou
 import { bindGlossary, refreshGlossary } from '../ui/glossary.js';
 import { bindApoyo, alternarBloque, plegarBloque, bloqueAbierto, abrirTema, sincronizarTema, plegarApoyo, usaApoyo, apoyoEsEstrecho } from '../ui/apoyo.js';
 import { bindGlosario } from '../ui/glosario.js';
+import { bindIndice, irASeccion } from '../ui/indice.js';
 import { RELEASE } from './version.js';
 import { initLang, setLang, onLangChange, getLang, t, fmt } from '../i18n/index.js';
 
@@ -84,10 +85,13 @@ export async function setStage(n, instant) {
   let mod;
   try { mod = await ensureModule(meta.id); } catch (err) { showFatal(err); return; }
   if (seq !== stageSeq) return;    // se pidió otra etapa mientras cargaba esta
+  const previo = active();
   state.stage = n;
+  if (previo && previo !== mod && previo.salir) previo.salir();   // el módulo que se deja libera lo suyo (M2 devuelve el lienzo y su escena)
   loaded.forEach((m, id) => { if (stageGroups[id]) stageGroups[id].visible = id === meta.id; });
   $('#viewport').classList.toggle('is-2d', is2d); $('#gl-host').hidden = is2d; $('#work2d').hidden = !is2d;
   $('#cam-center').hidden = is2d;
+  if (!is2d) resizeRenderer();   // el lienzo pudo cambiar de tamaño mientras estaba prestado a un módulo 2D
   if (camera && !is2d) flyToPreset(meta.camera, instant ? 0.01 : 0.9);
   if (mod.leave) mod.leave();
   plegarBloque();
@@ -95,6 +99,7 @@ export async function setStage(n, instant) {
   dirty.heat = true; dirty.heatColor = true; dirty.sidebarLive = true; dirty.top3Thumbs = true; dirty.legend = true;
   resetHudSig(); resetBanner();
   renderSidebar(false); updateLegend(); updateBanner();
+  if (window.innerWidth <= 980) window.scrollTo(0, 0);   // en estrecho la página es el único desplazamiento (D49): el módulo nuevo empieza por arriba
   $('#cam-prev').disabled = n === 1; $('#cam-next').disabled = n === MODULES.length;
   syncControls();
 }
@@ -108,7 +113,7 @@ function profileFromM1() {
 }
 export async function gotoModule(n, anchor) {
   await setStage(n);
-  if (anchor) { const el = document.getElementById(anchor); if (el) { el.scrollIntoView({ block: 'start' }); if (el.focus) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } } }
+  if (anchor) irASeccion(anchor);
 }
 const moduleIndexById = id => MODULES.findIndex(m => m.id === id);
 function handleAction(a, el) {
@@ -234,7 +239,7 @@ function bindEvents() {
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('pagehide', disposeAll);
   if (window.ResizeObserver) new ResizeObserver(resizeRenderer).observe($('#viewport'));
-  bindQuiz(); bindAbout(); bindGlossary(); bindApoyo(); bindGlosario();
+  bindQuiz(); bindAbout(); bindGlossary(); bindApoyo(); bindGlosario(); bindIndice();
 }
 
 /* =====================================================================

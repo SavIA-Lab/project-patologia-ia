@@ -26,18 +26,22 @@ export const cifras = (items, note = '') => `<div class="kpis">${items.map(x => 
 let observador = null, pendiente = 0;
 /* Ajuste al alto disponible (revisión del 2026-12-13): en escritorio, si un simulador fijo no cabe en el área útil del Taller, sus figuras
  * marcadas con `data-fit` se reducen (hasta FIT_MIN px de alto) y, si sobra sitio, crecen (hasta FIT_MAX). El valor va en `--fit-h` del simulador.
+ * En un banco "top" (M0) lo que debe caber es el cuerpo entero, diagrama y controles, porque nada queda fijo. Una figura puede pedir otro intervalo
+ * de alto con `data-fit="min-max"`.
  * Se aplica en el cuadro siguiente para no encadenar avisos del ResizeObserver. Bajo 980 px no actúa: allí el Taller fluye en la página (D49). */
 export const FIT_MIN = 120, FIT_MAX = 380;
+const AJUSTABLES = '.banco-side .banco-simwrap, .banco-top .banco-body';
 function ajustarFiguras(w) {
   const ancho = window.innerWidth > 980, util = w.clientHeight - (parseFloat(getComputedStyle(w).paddingTop) || 0) - 6;
-  for (const s of w.querySelectorAll('.banco-side .banco-simwrap')) {
+  for (const s of w.querySelectorAll(AJUSTABLES)) {
     const figs = [...s.querySelectorAll('[data-fit]')].filter(f => f.getBoundingClientRect().height > 0);
     if (!figs.length) continue;
     if (!ancho) { if (s.style.getPropertyValue('--fit-h')) s.style.removeProperty('--fit-h'); continue; }
     const actual = Math.max(...figs.map(f => f.getBoundingClientRect().height));
     const filas = new Set(figs.map(f => Math.round(f.getBoundingClientRect().top / 8))).size;
     const top = parseFloat(getComputedStyle(s).top) || 0;
-    const h = Math.round(Math.max(FIT_MIN, Math.min(FIT_MAX, actual + (util - top - s.offsetHeight) / filas)));
+    const [min, max] = (figs[0].dataset.fit || `${FIT_MIN}-${FIT_MAX}`).split('-').map(Number);
+    const h = Math.round(Math.max(min, Math.min(max, actual + (util - top - s.offsetHeight) / filas)));
     const prev = parseFloat(s.style.getPropertyValue('--fit-h')) || 0;
     if (Math.abs(prev - h) > 1) s.style.setProperty('--fit-h', `${h}px`);
   }
@@ -55,6 +59,6 @@ export function observarSimuladores() {
   if (typeof ResizeObserver === 'undefined') { ajustarFiguras(w); medirSimuladores(); return; }
   observador = new ResizeObserver(alCambiar);
   observador.observe(w);
-  w.querySelectorAll('.banco-simwrap').forEach(e => observador.observe(e));
+  w.querySelectorAll('.banco-simwrap, .banco-top .banco-body').forEach(e => observador.observe(e));
   ajustarFiguras(w); medirSimuladores();
 }

@@ -2,6 +2,29 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b3 - M2 con la pirámide 3D, marco y silueta de la muestra / M2 with the 3D pyramid, frame and sample outline (2026-12-23)
+
+### Añadido / Added
+- M2 empieza con la pirámide de la lámina en 3D: niveles con el mismo tejido sintético en las tres modalidades, orden de OpenSlide (el nivel 0 es la base y el de mayor resolución), región de lectura que atraviesa los niveles y deja su huella proporcional en el nivel 0, llamada `read_region` en vivo, tres vistas fijas y uso con teclado. Las mismas cifras están en tablas.
+- M2: una predicción sobre lo que cubre un cuadro de 512 px en cada nivel, y dos temas en el Apoyo («Cómo leer la pirámide» y «MPP y aumento nominal»).
+- M1: la muestra es la silueta de un corte o de un extendido, a escala sobre el portaobjetos, con una regla de 10 mm. Lo que queda dentro del recuadro es lo que se escanea.
+- Índice de secciones fijo en M1 y M2.
+- Componente `ProcesoPasos` (`src/ui/proceso-pasos.js`), que usa «Cómo escanea» de M1.
+
+### Cambiado / Changed
+- M2: los controles de calibración, niveles y región van en un solo banco, por grupos. Desaparecen el orden visual de los niveles y el minimapa.
+- M0: «Abrir M1» y «Abrir M2» están en la franja bajo el mapa; la predicción va junto al selector de fallo.
+- Controles compactos en M0 y M2; M0 y la pirámide caben enteros en ventanas de poca altura.
+- La suite de pruebas se reparte en tres fragmentos paralelos en Actions (`npm test -- --shard=1/3`).
+
+### Corregido / Fixed
+- Bajo 980 px, al cambiar de módulo la página vuelve arriba.
+- M0: con un fallo activo, el diagrama ya no tapa la pregunta de predicción en ventanas bajas.
+- M2: la esquina de la región se escribe como posición, «(60.000; 40.000)».
+
+### Pruebas / Tests
+- `marco-4`, `m2-piramide` y `m1-muestra` (navegador) y `fragmentos`, `proceso-pasos` y `muestra` (unitarias), con controles negativos.
+
 ## v2.0b2.2 - Formato numérico, M0 y correcciones / Number format, M0 and fixes (2026-12-15)
 
 ### Cambiado / Changed
@@ -49,7 +72,7 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 - Pantallas anchas: ancho máximo de lectura del Taller, Taller y Apoyo centrados juntos, tablas sin estirar.
 - Los enlaces internos no quedan bajo el simulador fijo (`scroll-margin-top` ligado a su altura).
 
-## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (pasos 1 a 4 / steps 1 to 4)
+## v2.0b1 - Marco de diseño y M0 rehecho / Design framework and redone M0 (2026-12-01)
 
 ### Corregido / Fixed
 - `[hidden]` oculta siempre, aunque una clase defina `display` (la fila manual de MPP en M2 se veía con el origen en el perfil de M1).
@@ -57,7 +80,7 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 - Se elimina el filtro de nivel de ruta (`track`) y todo lo que dependía de él.
 
 ### Añadido / Added
-- Marco de diseño (`especificaciones/diseno-ux.md`): Apoyo plegable con selector de tema, memoria por módulo y cajón por debajo de 980 px (`src/ui/apoyo.js`); ayuda «?» con ventana emergente de 40 palabras o menos (`ayuda.js`); banco de prueba con simulador fijo y franja en vivo (`banco.js`); predicción dentro del banco (`predice.js`); sección única de código plegada (`codigo.js`); glosario con buscador en español e inglés (`glosario.js`).
+- Marco de diseño común a los módulos, con dos zonas (Taller para hacer y Apoyo para entender): Apoyo plegable con selector de tema, memoria por módulo y cajón por debajo de 980 px (`src/ui/apoyo.js`); ayuda «?» con ventana emergente de 40 palabras o menos (`ayuda.js`); banco de prueba con simulador fijo y franja en vivo (`banco.js`); predicción dentro del banco (`predice.js`); sección única de código plegada (`codigo.js`); glosario con buscador en español e inglés (`glosario.js`).
 - M0 como diagrama de flujo con eslabones seleccionables, iconos SVG propios e inyección de cuatro fallos que muestra dónde entra cada uno y quién lo hereda (con movimiento reducido, sin animación).
 - Iconos de M0 como ilustraciones SVG planas en color con la paleta del proyecto (`src/ui/iconos.js`, reutilizable, con título accesible o `aria-hidden`).
 - El Apoyo nunca tapa el Taller: bajo 980 px es un bloque plegable en el flujo, bajo el Taller, y entre 980 y 1200 px el Taller conserva 640 px o más.

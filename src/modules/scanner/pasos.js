@@ -1,7 +1,8 @@
 /* M1 · "Cómo escanea": un paso, una figura, y la imagen que se va generando.
  * Seis pasos (la serpentina y la captura de campos con solapamiento van juntas porque son un mismo movimiento de la platina):
  * objetivo y apertura, cámara e iluminación, mapa de enfoque, captura en serpentina, costura y calibración de color.
- * El control de progreso (0 a 1) recorre los pasos; cada uno ocupa un tramo de ese intervalo (UMBRAL).
+ * La lista de pasos, el control de progreso (0 a 1) y el pie son del componente ProcesoPasos (src/ui/proceso-pasos.js); aquí están las figuras,
+ * el tramo de cada paso (UMBRAL) y la imagen que se genera.
  * Las figuras son SVG planos en la paleta del proyecto. Todo es ilustrativo: las proporciones no son las de un equipo.
  * La imagen generada usa la textura sintética de la modalidad: los campos capturados se ven con viñeteo y diferencias de brillo (costuras),
  * la costura los une y el color del perfil se aplica al final. Procedencia: procesamiento real de imagen sobre una imagen sintética. */
@@ -14,12 +15,6 @@ export const UMBRAL = [0, 0.08, 0.16, 0.30, 0.80, 0.92, 1];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const H = '#4C3A7A', E = '#C95B82', T = '#0F766E', A = '#D97706', C = '#BE123C', Ht = '#EDE9F6', Et = '#FBE7EE', Tt = '#D5EFEC', Gs = '#94A3B8', Gl = '#E2E8F0', Gt = '#475569';
 
-/** Paso activo y avance dentro de él (0 a 1) para un progreso dado */
-export function pasoDe(p) {
-  const q = clamp(p, 0, 1);
-  for (let i = 0; i < PASOS.length; i++) if (q < UMBRAL[i + 1]) return { i, id: PASOS[i], local: (q - UMBRAL[i]) / (UMBRAL[i + 1] - UMBRAL[i]) };
-  return { i: PASOS.length - 1, id: PASOS[PASOS.length - 1], local: 1 };
-}
 const orden = (i, nx) => { const r = Math.floor(i / nx), c = i % nx; return { r, c: r % 2 ? nx - 1 - c : c }; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tx = (x, y, s, o = '') => `<text x="${x}" y="${y}" font-size="9" fill="${Gt}" ${o}>${esc(s)}</text>`;
@@ -128,14 +123,14 @@ function vigneta(w, h) {
   return c;
 }
 
-/** Dibuja la imagen generada en `cv`. cfg: { progress, nx, ny, modo, overlap, color, aspecto, fuente (canvas de la textura), clave } */
+/** Dibuja la imagen generada en `cv`. cfg: { progress, nx, ny, modo, overlap, color, aspecto, fuente (función que da la imagen del área, muestra.js), clave } */
 export function dibujarGenerada(cv, cfg) {
-  const W = 360, Hh = Math.round(clamp(W / clamp(cfg.aspecto, 0.4, 2.6), 90, 360));
+  // la proporción es la del área; más allá de 4 a 1 se recorta por el centro para que la imagen no quede en una tira
+  const ap = clamp(cfg.aspecto, 0.25, 4), W = Math.round(Math.min(360, 360 * ap)), Hh = Math.round(Math.min(360, 360 / ap));
   if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
   const g = cv.getContext('2d'); g.clearRect(0, 0, W, Hh);
-  const src = cfg.fuente, ar = W / Hh, sw = Math.min(src.width, src.height * ar), sh = sw / ar;
   const crudo = lienzo('crudo|' + cfg.clave + '|' + W + 'x' + Hh, W, Hh);
-  if (!crudo.dataset.listo) { crudo.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, Hh); crudo.dataset.listo = '1'; }
+  if (!crudo.dataset.listo) { const src = cfg.fuente(), ar = W / Hh, sw = Math.min(src.width, src.height * ar), sh = sw / ar; crudo.getContext('2d').drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, W, Hh); crudo.dataset.listo = '1'; }
   const final = lienzo('final|' + cfg.clave + '|' + W + 'x' + Hh + '|' + JSON.stringify(cfg.color), W, Hh);
   if (!final.dataset.listo) { const fg = final.getContext('2d'); fg.drawImage(crudo, 0, 0); const im = fg.getImageData(0, 0, W, Hh); aplicarColor(im.data, cfg.color); fg.putImageData(im, 0, 0); final.dataset.listo = '1'; }
   g.fillStyle = '#EEF2F6'; g.fillRect(0, 0, W, Hh);

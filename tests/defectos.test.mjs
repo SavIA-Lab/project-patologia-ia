@@ -72,18 +72,20 @@ for (const [n, id, label] of [[1, 'field-map', 'M0'], [2, 'scanner', 'M1'], [3, 
     for (const [width, height] of [[1440, 900], [768, 1024]]) for (const lang of ['es', 'en']) {
       const { page, log } = await openPage(browser, srv.url, { width, height, lang });
       await goStage(page, n); await settle(page, 150);
-      const count = await page.$$eval('.pred-opt', els => els.length);
-      assert.ok(count >= 2, `${label}: no hay opciones de predicción`);
-      for (let i = 0; i < count; i++) {
-        await clickLibre(page, `.pred-opt[data-value="${i}"]`);
-        const fb = await page.evaluate(k => {
-          const f = document.querySelector('[id$="-pred-fb"]'), r = f.getBoundingClientRect(), o = document.querySelectorAll('.pred-opt')[k];
+      // cada pregunta del módulo por separado (M2 tiene dos desde la v2.0b3)
+      const cajas = await page.$$eval('.predice, .sec:has(> .pred-opts)', els => els.map((e, k) => { e.dataset.caja = k; return e.querySelectorAll('.pred-opt').length; }));
+      assert.ok(cajas.length >= 1 && cajas.every(c => c >= 2), `${label}: no hay opciones de predicción`);
+      for (const [q, count] of cajas.entries()) for (let i = 0; i < count; i++) {
+        const cual = `${label}/${lang}/${width}/pregunta ${q + 1}`, caja = `[data-caja="${q}"]`;
+        await clickLibre(page, `${caja} .pred-opt[data-value="${i}"]`);
+        const fb = await page.evaluate((c, k) => {
+          const e = document.querySelector(c), f = e.querySelector('[id$="-pred-fb"]'), r = f.getBoundingClientRect(), o = e.querySelectorAll('.pred-opt')[k];
           return { shown: f.checkVisibility({ visibilityProperty: true }) && getComputedStyle(f).display !== 'none', text: f.textContent.trim(), inside: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, pressed: o.getAttribute('aria-pressed') };
-        }, i);
-        assert.equal(fb.pressed, 'true', `${label}/${lang}/${width}: la opción ${i} no queda marcada`);
-        assert.ok(fb.shown, `${label}/${lang}/${width}: la opción ${i} no produce un mensaje visible`);
-        assert.ok(fb.text.length > 15, `${label}/${lang}/${width}: mensaje vacío en la opción ${i}`);
-        assert.ok(fb.inside, `${label}/${lang}/${width}: el mensaje de la opción ${i} queda fuera de la ventana`);
+        }, caja, i);
+        assert.equal(fb.pressed, 'true', `${cual}: la opción ${i} no queda marcada`);
+        assert.ok(fb.shown, `${cual}: la opción ${i} no produce un mensaje visible`);
+        assert.ok(fb.text.length > 15, `${cual}: mensaje vacío en la opción ${i}`);
+        assert.ok(fb.inside, `${cual}: el mensaje de la opción ${i} queda fuera de la ventana`);
       }
       noErrors(log, `predicción ${label} ${lang}`); await page.close();
     }

@@ -130,6 +130,23 @@ function initThree(host, initialPreset) {
   textureRefs.label = labelTexture;
 }
 
+/* Préstamo del lienzo (v2.0b3). La aplicación tiene un solo renderizador; un módulo 2D puede pedir su lienzo para dibujar una escena propia dentro de un banco
+ * (M2). Mientras está prestado, los controles de cámara de las etapas 3D no actúan. Quien lo pide lo devuelve al salir del módulo. */
+let casa = null;
+export const lienzoPrestado = () => !!casa;
+export function prestarLienzo(host, { aria = '' } = {}) {
+  const cv = renderer.domElement; if (!casa) casa = cv.parentNode;
+  controls.enabled = false; host.prepend(cv);
+  cv.style.touchAction = 'pan-y';   // en tabletas, arrastrar en vertical sobre la escena desplaza la página (D49); en horizontal, la gira
+  if (aria) cv.setAttribute('aria-label', aria);
+  return cv;
+}
+export function devolverLienzo() {
+  if (!casa) return;
+  const cv = renderer.domElement; casa.appendChild(cv); casa = null;
+  cv.style.touchAction = 'none'; cv.style.cursor = ''; cv.setAttribute('aria-label', t('app.canvasLabel')); controls.enabled = true;
+}
+
 /** Grupo raíz de un módulo (se crea al cargarlo; invisible hasta que se activa) */
 function getStageGroup(id) {
   if (!stageGroups[id]) { stageGroups[id] = new THREE.Group(); stageGroups[id].visible = false; scene.add(stageGroups[id]); }
@@ -193,6 +210,6 @@ function makeBeacon(color) {
   return b;
 }
 
-export { THREE, pointer, camTween, stageGroups, getStageGroup, relabelSprites, initThree, uvToWorld, disposeObjectTree, clearChildren, roundRectPath,
+export { THREE, OrbitControls, pointer, camTween, stageGroups, getStageGroup, relabelSprites, initThree, uvToWorld, disposeObjectTree, clearChildren, roundRectPath,
   makeTextSprite, setSpriteText, makeFrameMesh, getSharedGeo, glowCircleTexture, stagePreset, flyTo, flyToPreset, flyToUV, stepCamTween,
   makeSlideAssembly, makeBeacon };
