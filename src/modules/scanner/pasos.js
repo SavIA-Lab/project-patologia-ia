@@ -1,7 +1,8 @@
 /* M1 · "Cómo escanea": un paso, una figura, y la imagen que se va generando.
  * Seis pasos (la serpentina y la captura de campos con solapamiento van juntas porque son un mismo movimiento de la platina):
  * objetivo y apertura, cámara e iluminación, mapa de enfoque, captura en serpentina, costura y calibración de color.
- * El control de progreso (0 a 1) recorre los pasos; cada uno ocupa un tramo de ese intervalo (UMBRAL).
+ * La lista de pasos, el control de progreso (0 a 1) y el pie son del componente ProcesoPasos (src/ui/proceso-pasos.js); aquí están las figuras,
+ * el tramo de cada paso (UMBRAL) y la imagen que se genera.
  * Las figuras son SVG planos en la paleta del proyecto. Todo es ilustrativo: las proporciones no son las de un equipo.
  * La imagen generada usa la textura sintética de la modalidad: los campos capturados se ven con viñeteo y diferencias de brillo (costuras),
  * la costura los une y el color del perfil se aplica al final. Procedencia: procesamiento real de imagen sobre una imagen sintética. */
@@ -14,12 +15,6 @@ export const UMBRAL = [0, 0.08, 0.16, 0.30, 0.80, 0.92, 1];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const H = '#4C3A7A', E = '#C95B82', T = '#0F766E', A = '#D97706', C = '#BE123C', Ht = '#EDE9F6', Et = '#FBE7EE', Tt = '#D5EFEC', Gs = '#94A3B8', Gl = '#E2E8F0', Gt = '#475569';
 
-/** Paso activo y avance dentro de él (0 a 1) para un progreso dado */
-export function pasoDe(p) {
-  const q = clamp(p, 0, 1);
-  for (let i = 0; i < PASOS.length; i++) if (q < UMBRAL[i + 1]) return { i, id: PASOS[i], local: (q - UMBRAL[i]) / (UMBRAL[i + 1] - UMBRAL[i]) };
-  return { i: PASOS.length - 1, id: PASOS[PASOS.length - 1], local: 1 };
-}
 const orden = (i, nx) => { const r = Math.floor(i / nx), c = i % nx; return { r, c: r % 2 ? nx - 1 - c : c }; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tx = (x, y, s, o = '') => `<text x="${x}" y="${y}" font-size="9" fill="${Gt}" ${o}>${esc(s)}</text>`;

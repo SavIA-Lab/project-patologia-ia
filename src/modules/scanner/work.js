@@ -19,7 +19,8 @@ import { codigoModulo, codigoActualiza } from '../../ui/codigo.js';
 import { setText } from '../../ui/dom.js';
 import * as SIM from './sim.js';
 import { compresionHTML, compresionLive, CROP, razonMedida, enMedida } from './compresion.js';
-import { PASOS, UMBRAL, pasoDe, figuraSVG, dibujarGenerada, resetGenerada } from './pasos.js';
+import { procesoPasos } from '../../ui/proceso-pasos.js';
+import { PASOS, UMBRAL, figuraSVG, dibujarGenerada, resetGenerada } from './pasos.js';
 
 FMT['m1.progress'] = v => fmt.pct(v, 0);
 FMT['m1.relief'] = v => fmt.num(v, 1);
@@ -62,6 +63,21 @@ function sampleHTML() {
     </div></section>`;
 }
 
+/** "Cómo escanea": seis pasos con su figura y la imagen que se va generando (componente ProcesoPasos del marco) */
+const proceso = procesoPasos({
+  id: 'm1', path: 'm1.progress', pasos: PASOS.map((id, i) => ({ id, inicio: UMBRAL[i] })),
+  textos: { progreso: () => t('m1.ctl.progress'), lista: () => t('m1.scan.title'), nombre: id => t(`m1.step.${id}.t`), corto: id => t(`m1.step.${id}.s`), cuenta: (n, total) => t('m1.step.of', { n, total }) },
+  figura: figuraSVG,
+  pie: (id, n, total) => `<b>${t('m1.step.of', { n, total })}. ${t(`m1.step.${id}.t`)}.</b> ${tr(`m1.step.${id}.d`)}`,
+  derivada: { aria: () => t('m1.gen.aria'), ancho: 360, alto: 360, dibujar: imagenGenerada }
+});
+/** Dibuja la imagen generada hasta `prog` y devuelve su pie: campos capturados, costura, color o tamaño final */
+function imagenGenerada(cv, prog, { campos }) {
+  const a = m1().area, p = perfil(), c = campos;
+  const r = dibujarGenerada(cv, { progress: prog, nx: c.nx, ny: c.ny, modo: c.modo, overlap: p.overlap, color: p.color, aspecto: a.w / a.h, fuente: baseCanvas, clave: `${state.modality}|${(a.w / a.h).toFixed(3)}` });
+  return prog < UMBRAL[3] ? t('m1.gen.wait') : r.cp < 1 ? t('m1.gen.capt', { done: nI(Math.floor(r.cp * c.campos)), n: nI(c.campos) }) : r.sp < 1 ? t('m1.gen.stitch', { pct: fmt.pct(r.sp, 0) }) : r.cc < 1 ? t('m1.gen.color') : t('m1.gen.done', { x: nI(c.imagenPx.x), y: nI(c.imagenPx.y) });
+}
+
 function scanHTML() {
   const controls = `<h4>${t('m1.ctl.title')}</h4>
     ${grupo(t('m1.ctl.family'), { key: 'm1fam', topic: 'types' }, segBtns('m1.family', FAMS.map(f => [f, t(`m1.fam.${f}`)])).replace('class="seg-sm"', 'class="seg-sm seg2"') + '<figure id="m1-famfig" class="fam-fig"></figure>', 'w2-grp-col')}
@@ -71,16 +87,8 @@ function scanHTML() {
     <button type="button" class="btn btn-sm m1-mpp-reset" data-action="m1-reset-mpp">${t('m1.ctl.mppReset')}</button>
     <div class="w2-info" id="m1-mpp-note"></div>
     ${errBox('m1-err-ctl')}`;
-  const lista = PASOS.map((id, i) => `<li><button type="button" class="m1-step" id="m1-st-${id}" data-set="m1.progress" data-value="${UMBRAL[i]}" data-num="1"><span class="n">${i + 1}</span><span class="l" title="${t(`m1.step.${id}.t`)}">${t(`m1.step.${id}.s`)}</span></button></li>`).join('');
-  const sim = `<label class="w2-field banco-prog"><span>${t('m1.ctl.progress')} <b data-valfor="m1.progress"></b> <span class="m1-now" id="m1-step-now"></span></span><input type="range" min="0" max="1" step="0.01" data-slider="m1.progress" data-scale="1" aria-label="${t('m1.ctl.progress')}"></label>
-    <ol class="m1-steps" aria-label="${t('m1.scan.title')}">${lista}</ol>
-    <div class="m1-simrow">
-      <div class="m1-figstep" id="m1-fig"></div>
-      <figure class="m1-gen"><canvas id="m1-gen" class="w2-canvas" data-fit width="360" height="360" role="img" aria-label="${t('m1.gen.aria')}"></canvas><figcaption id="m1-gen-cap"></figcaption></figure>
-      <p class="m1-figcap" id="m1-fig-cap" aria-live="polite"></p>
-    </div>`;
   const live = cifras([{ id: 'm1-k-mpp', label: t('m1.k.mpp'), prov: 'sim' }, { id: 'm1-k-size', label: t('m1.k.size'), prov: 'exact' }, { id: 'm1-k-time', label: t('m1.k.time'), prov: 'sim' }], t('m1.k.note'));
-  return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim, live });
+  return banco({ id: 'm1-sec-scan', title: t('m1.scan.title'), topic: 'types', help: 'm1scan', layout: 'side', cls: 'w2-wide', predict: predice({ id: 'scanner', path: 'm1.pred' }), controls, sim: proceso.html(), live });
 }
 
 function outHTML() {
@@ -173,21 +181,7 @@ function liveSample() {
   g.fillStyle = '#334155'; g.font = '13px sans-serif'; g.fillText(`${fmt.num(a.w, 1)} × ${fmt.num(a.h, 1)} mm`, x0, HV + 19); // rótulo en su propia franja, bajo el vidrio: no toca el borde discontinuo
 }
 
-function liveScan(c, p) {
-  const fig = document.getElementById('m1-fig'); if (!fig) return;
-  const prog = m1().progress, { i, id, local } = pasoDe(prog);
-  const cfg = { objective: p.objective, modo: c.modo, frame: p.frame, focusPoints: p.focusPoints, overlap: p.overlap, nx: c.nx, ny: c.ny, color: p.color };
-  const svg = figuraSVG(id, local, cfg);
-  if (fig.dataset.k !== svg) { fig.innerHTML = svg; fig.dataset.k = svg; }
-  const cap = `<b>${t('m1.step.of', { n: i + 1, total: PASOS.length })}. ${t(`m1.step.${id}.t`)}.</b> ${tr(`m1.step.${id}.d`)}`;
-  const capEl = document.getElementById('m1-fig-cap'); if (capEl && capEl.dataset.k !== cap) { capEl.innerHTML = cap; capEl.dataset.k = cap; }
-  setText('m1-step-now', `· ${t('m1.step.of', { n: i + 1, total: PASOS.length })}`);
-  PASOS.forEach((pid, k) => { const b = document.getElementById(`m1-st-${pid}`); if (b) { b.classList.toggle('cur', k === i); if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); } });
-  const a = m1().area, cv = document.getElementById('m1-gen');
-  const r = dibujarGenerada(cv, { progress: prog, nx: c.nx, ny: c.ny, modo: c.modo, overlap: p.overlap, color: p.color, aspecto: a.w / a.h, fuente: baseCanvas, clave: `${state.modality}|${(a.w / a.h).toFixed(3)}` });
-  const txt = prog < UMBRAL[3] ? t('m1.gen.wait') : r.cp < 1 ? t('m1.gen.capt', { done: nI(Math.floor(r.cp * c.campos)), n: nI(c.campos) }) : r.sp < 1 ? t('m1.gen.stitch', { pct: fmt.pct(r.sp, 0) }) : r.cc < 1 ? t('m1.gen.color') : t('m1.gen.done', { x: nI(c.imagenPx.x), y: nI(c.imagenPx.y) });
-  setText('m1-gen-cap', txt);
-}
+const liveScan = (c, p) => proceso.live(m1().progress, { objective: p.objective, modo: c.modo, frame: p.frame, focusPoints: p.focusPoints, overlap: p.overlap, nx: c.nx, ny: c.ny, color: p.color, campos: c });
 
 function liveOut() {
   let o = null, c = null, err = null;
