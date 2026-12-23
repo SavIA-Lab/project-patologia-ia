@@ -1482,6 +1482,7 @@
   "m2.view.reset": "Reset view",
   "m2.scene.aria": "3D pyramid of the slide. Drag to rotate it. Click a level or use the arrow keys to move the reading region. The figures are below the scene.",
   "m2.scene.scale": "The size of each level is not to scale.",
+  "m2.scene.scaleShort": "Levels not to scale",
   "m2.scene.invalid": "Check the values marked. The scene keeps the last valid pyramid.",
   "m2.scene.pick": "Read the region at level {n}",
   "m2.scene.outside": "The region goes beyond the slide.",

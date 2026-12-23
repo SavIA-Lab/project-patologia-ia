@@ -724,7 +724,10 @@ details.sec-d li{margin:3px 0}
 .m2e-pie{position:absolute;left:8px;bottom:6px;margin:0;font-size:11px;line-height:1.3;color:var(--ink2);z-index:2;pointer-events:none;max-width:calc(100% - 200px)}
 .m2e-pie .sim-tag{margin:0 4px 0 0;padding:0 6px;font-size:10px}
 .m2-escena.baja .m2e-vistas{flex-direction:column;align-items:stretch;width:118px}
-.m2-escena.baja .m2e-pie span:last-child{display:none}
+.m2e-corta,.m2-escena.baja .m2e-larga{display:none}
+/* en columna, bajo los botones de vista: la etiqueta y, en la línea siguiente, el aviso corto */
+.m2-escena.baja .m2e-pie{max-width:124px}
+.m2-escena.baja .m2e-corta{display:block;margin-top:2px}
 .m2e-inval{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:8px 12px;border-radius:8px;background:#FFF1F2;border:1px solid #FECDD3;color:#881337;font-size:12.5px;z-index:3;text-align:center}
 .m2e-flechas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .m2e-flechas path{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -756,7 +759,7 @@ details.sec-d li{margin:3px 0}
 .w2-table.ill th{text-transform:none}
 .w2-table caption{text-align:left;font-size:12px;font-weight:700;color:var(--ink);padding:4px 0}
 @media (max-width:980px){.m2-escena{height:300px}}
-@media (max-width:560px){.m2-escena{height:240px}.m2e-pie span:last-child{display:none}.m2e-vistas,.m2e-pie{max-width:calc(100% - 16px)}}
+@media (max-width:560px){.m2-escena{height:240px}.m2e-larga{display:none}.m2e-corta{display:inline}.m2e-vistas,.m2e-pie{max-width:calc(100% - 16px)}}
 
 /* ---------- Índice de secciones (src/ui/indice.js): tira fija bajo las pestañas ---------- */
 #viewport.con-indice{--idx-h:26px}

@@ -1482,6 +1482,7 @@
   "m2.view.reset": "Restablecer vista",
   "m2.scene.aria": "Pirámide de la lámina en 3D. Arrastra para girarla. Haz clic en un nivel o usa las flechas para mover la región de lectura. Las cifras están debajo de la escena.",
   "m2.scene.scale": "El tamaño de cada nivel no está a escala.",
+  "m2.scene.scaleShort": "Niveles no a escala",
   "m2.scene.invalid": "Revisa los valores marcados. La escena conserva la última pirámide válida.",
   "m2.scene.pick": "Leer la región en el nivel {n}",
   "m2.scene.outside": "La región se sale de la lámina.",

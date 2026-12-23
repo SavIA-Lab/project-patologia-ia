@@ -220,6 +220,22 @@ test('B6 · a 1351 x 520 la escena, su franja y el grupo de controles entero se 
   }
 });
 
+/** Aviso de escala que ve la persona: su texto, si cabe entero en la escena y si algo lo tapa o lo cruza */
+const avisoEscala = page => page.evaluate(() => {
+  const E = document.getElementById('m2-escena').getBoundingClientRect(), e = [...document.querySelectorAll('.m2e-pie .m2e-larga, .m2e-pie .m2e-corta')].filter(x => x.offsetParent && getComputedStyle(x).visibility === 'visible');
+  if (e.length !== 1) return { n: e.length }; const r = e[0].getBoundingClientRect();
+  const choca = [...document.querySelectorAll('.m2e-vistas button, .m2e-lbl, .m2e-pie .sim-tag')].filter(x => x.offsetParent).some(x => { const q = x.getBoundingClientRect(); return q.left < r.right && r.left < q.right && q.top < r.bottom - 1 && r.top < q.bottom - 1; });
+  return { n: 1, texto: e[0].textContent, dentro: r.top >= E.top && r.bottom <= E.bottom && r.left >= E.left && r.right <= E.right && r.width > 40, choca };
+});
+test('B6b · el aviso de que los niveles no están a escala se ve en todas las ventanas, también a 1351 x 520 (ES y EN, Apoyo abierto y plegado) y a 390 px', async () => {
+  for (const lang of LANGS) for (const [w, h, plegado] of [[...VISOR, false], [...VISOR, true], [1440, 900, false], [768, 1024, false], [390, 844, false]]) {
+    const { page, log } = await abrir(w, h, lang); if (plegado) await plegarApoyo(page);
+    const a = await avisoEscala(page); assert.ok(a.n === 1 && a.dentro && !a.choca, `${lang} ${w}x${h} plegado=${plegado}: ${JSON.stringify(a)}`); assert.match(a.texto, lang === 'es' ? /no( está)? a escala/ : /not to scale/);
+    if (h === 520 && !plegado && lang === 'es') { await page.addStyleTag({ content: '.m2e-corta{display:none!important}' }); assert.equal((await avisoEscala(page)).n, 0, 'control negativo: sin la versión corta debe señalarlo'); }
+    noErrors(log, `aviso ${lang} ${w}`); await page.close();
+  }
+});
+
 /* ---------------------------------------------------------------- Vistas y teclado */
 test('B7 · vistas fijas y restablecer con el teclado; arrastrar gira con límites; ningún rótulo tapa a otro ni los botones de vista la pirámide; sin animación si se pide movimiento reducido', async () => {
   const { page, log } = await abrir(); await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);

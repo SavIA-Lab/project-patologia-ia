@@ -71,7 +71,7 @@ function pyramidHTML() {
       <div class="m2e-vistas" role="group" aria-label="${t('m2.view.aria')}">${vistas}<button type="button" class="btn btn-sm" data-action="m2-vista" data-v="reset">${t('m2.view.reset')}</button></div>
       <svg class="m2e-flechas" aria-hidden="true"></svg>
       <div class="m2e-capa" hidden><svg aria-hidden="true"></svg><div class="m2e-col" role="group" aria-label="${t('m2.reg.level')}"></div></div>
-      <p class="m2e-pie"><span class="sim-tag">${t('common.simulated')}</span> <span>${t('m2.scene.scale')}</span></p>
+      <p class="m2e-pie"><span class="sim-tag">${t('common.simulated')}</span> <span class="m2e-larga">${t('m2.scene.scale')}</span><span class="m2e-corta">${t('m2.scene.scaleShort')}</span></p>
       <p class="m2e-inval" id="m2-inval" hidden>${t('m2.scene.invalid')}</p></div>`;
   const live = `${cifras([{ id: 'm2e-k-nivel', label: t('m2.k.level') }, { id: 'm2e-k-mpp', label: t('m2.k.levelMpp'), prov: 'exact' }, { id: 'm2e-k-px', label: t('m2.k.read'), prov: 'exact' }, { id: 'm2e-k-fov', label: t('m2.k.covers'), prov: 'exact' }, { id: 'm2e-k-ext', label: t('m2.k.ext'), prov: 'exact' }])}
     <p class="m2e-niveles mono" id="m2e-niveles" hidden></p>
