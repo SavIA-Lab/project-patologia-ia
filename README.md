@@ -6,6 +6,10 @@ Curso interactivo y abierto sobre IA en patología y citología digital, para qu
 
 **Sitio / Site:** <https://savia-lab.github.io/project-patologia-ia/> 
 
+Curso de formación de la Cátedra Internacional en IA Fiable y Reto Demográfico (DemIA) de la Universidad de Salamanca, en colaboración con SavIA Lab. Producto de la tesis doctoral en curso del autor, Doctorado en Ingeniería Informática, Universidad de Salamanca. Directora de tesis: Dra. Ana Belén Gil González, codirectora de la Cátedra DemIA.
+
+*Training course of the DemIA International Chair in Trustworthy AI and the Demographic Challenge, University of Salamanca, in collaboration with SavIA Lab. An output of the author’s ongoing doctoral thesis, PhD in Computer Engineering, University of Salamanca. Thesis supervisor: Dr. Ana Belén Gil González, Co-Director of the DemIA Chair.*
+
 > © 2026 Andrés Felipe Cardona-Mendoza. Todos los derechos reservados. Uso libre del sitio publicado para aprender y enseñar; no se permite copiar, modificar ni redistribuir el código ni los contenidos sin autorización escrita.
 >
 > © 2026 Andrés Felipe Cardona-Mendoza. All rights reserved. The published site may be used freely for learning and teaching; copying, modifying or redistributing the code or the contents without written permission is not allowed.
