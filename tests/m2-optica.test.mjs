@@ -129,7 +129,7 @@ test('N1 · las cifras pegadas a las imágenes siguen al MPP elegido; la predicc
     assert.equal(await page.$eval('#m2-nuc-tabla', e => e.open), false); await pulsar(page, '#m2-nuc-tabla summary'); assert.equal(await page.$$eval('#m2-nuc-out dt', e => e.filter(x => x.checkVisibility()).length), 7);
     // barra de escala: su largo es el que dice, sobre el campo de la vista (38,4 µm entre el zoom), y se distingue del fondo
     for (const zoom of [1, 2, 8]) { await setState(page, 'm2.nuc.zoom', zoom); await settle(page, 150);
-      for (const b of await page.$$eval('.m2-barra', e => e.map(x => ({ w: x.getBoundingClientRect().width / x.parentElement.getBoundingClientRect().width, t: x.innerText })))) assert.ok(Math.abs(b.w * 38.4 / zoom - num(b.t, lang)) < 0.06, `zoom ${zoom}: ${JSON.stringify(b)}`); }
+      for (const b of await page.$$eval('#m2-sec-nucleus .m2-barra', e => e.map(x => ({ w: x.getBoundingClientRect().width / x.parentElement.getBoundingClientRect().width, t: x.innerText })))) assert.ok(Math.abs(b.w * 38.4 / zoom - num(b.t, lang)) < 0.06, `zoom ${zoom}: ${JSON.stringify(b)}`); }
     // un valor no válido no deja cifras viejas
     await setState(page, 'm2.nuc.mpp', 0.01); await settle(page, 150); assert.ok(await visible(page, '#m2-err-nuc')); assert.equal(await k('diam'), '-'); assert.equal(await page.$$eval('#m2-sec-nucleus .banco-live .prov', e => e.filter(x => x.offsetParent).length), 0);
     noErrors(log, `núcleo ${lang}`); await page.close();
