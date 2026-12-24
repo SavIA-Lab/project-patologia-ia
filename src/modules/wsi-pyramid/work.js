@@ -6,7 +6,7 @@ import * as P from '../../engine/patch-math.js';
 import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
-import { card, field, grupo, segBtns, errBox, showErr, kv, table, put, eq, section } from '../../ui/work2d.js';
+import { card, field, grupo, segBtns, errBox, showErr, kv, table, claseTh, put, eq, section } from '../../ui/work2d.js';
 import { ayuda } from '../../ui/ayuda.js';
 import { banco, cifras, tituloApoyo } from '../../ui/banco.js';
 import { predice, prediceLive } from '../../ui/predice.js';
@@ -81,7 +81,7 @@ function pyramidHTML() {
 }
 /** Los mismos números de la escena, en dos tablas: lectura exacta y alternativa de texto. Plegada. */
 function tablaHTML() {
-  const ds = m2().pyr.ds, th = xs => `<tr>${xs.map(([k, n]) => `<th${n ? ' class="n"' : ''}>${t(k)}</th>`).join('')}</tr>`, td = (id, n = true) => `<td${n ? ' class="n"' : ''} id="${id}"></td>`;
+  const ds = m2().pyr.ds, th = xs => `<tr>${xs.map(([k, n]) => `<th${claseTh(t(k), n)}>${t(k)}</th>`).join('')}</tr>`, td = (id, n = true) => `<td${n ? ' class="n"' : ''} id="${id}"></td>`;
   return section('m2-tabla', t('m2.tab.title'), `
     <div class="w2-scroll"><table class="w2-table"><caption>${t('m2.tab.levels')}</caption><thead>${th([['m2.reg.cLevel'], ['m2.pyr.colDs', 1], ['m2.pyr.colMppX', 1], ['m2.pyr.colMppY', 1], ['m2.pyr.colDims', 1], ['m2.pyr.colSize', 1]])}</thead>
       <tbody>${ds.map((_, k) => `<tr id="m2-pr-${k}">${td(`m2-pr-l-${k}`, false)}${['ds', 'mx', 'my', 'd', 's'].map(c => td(`m2-pr-${c}-${k}`)).join('')}</tr>`).join('')}</tbody></table></div>

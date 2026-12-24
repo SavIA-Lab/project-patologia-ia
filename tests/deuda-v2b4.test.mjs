@@ -29,3 +29,37 @@ test('D1 · en M1 la página no cambia de alto cuando llega el resultado de la c
     noErrors(log, tag); await page.close();
   }
 });
+
+/** Textos visibles con "µ" (o la letra griega "μ") bajo mayúsculas automáticas: `text-transform` la convierte en "Μ" y "µm" se lee "MM" */
+const microMayus = page => page.evaluate(() => {
+  const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let vistos = 0;
+  while (w.nextNode()) {
+    const n = w.currentNode, e = n.parentElement; if (!/[\u00B5\u03BC]/.test(n.nodeValue) || !e || /^(SCRIPT|STYLE)$/.test(e.tagName) || !e.checkVisibility()) continue;
+    vistos++; if (/uppercase|capitalize/.test(getComputedStyle(e).textTransform)) out.push(`${e.tagName.toLowerCase()}.${e.className}: "${n.nodeValue.trim().slice(0, 60)}"`);
+  }
+  return { out, vistos };
+});
+test('D2 · ningún texto visible con "µ" queda en mayúsculas automáticas, en los siete módulos, el Apoyo, las ayudas y el quiz (ES y EN, 3 modalidades)', async () => {
+  for (const lang of ['es', 'en']) {
+    const { page, log } = await openPage(browser, srv.url, { width: 1440, height: 900, lang }); let vistos = 0;
+    const mirar = async tag => { const r = await microMayus(page); vistos += r.vistos; assert.deepEqual(r.out, [], `${lang}/${tag}: "µ" en mayúsculas automáticas`); };
+    for (const m of ['he', 'pap', 'ihc']) {
+      await setState(page, 'modality', m);
+      for (let n = 1; n <= 7; n++) {
+        await goStage(page, n); await page.evaluate(() => document.querySelectorAll('#work2d details').forEach(d => { d.open = true; })); await settle(page, 150); await mirar(`${m}/módulo ${n}`);
+        if (m !== 'he' || n > 3) continue;
+        for (const id of await page.$$eval('#apoyo-topic option', o => o.map(x => x.value))) { await page.evaluate(i => window.__pdia.ui.abrirTema(i), id); await mirar(`módulo ${n}, tema ${id}`); }
+        for (let k = 0, t = await page.$$eval('#work2d .help', e => e.length); k < t; k++) { await page.evaluate(i => document.querySelectorAll('#work2d .help')[i].click(), k); await mirar(`módulo ${n}, ayuda ${k}`); }
+        await page.keyboard.press('Escape');
+      }
+    }
+    // con los campos de M2 en error, los avisos también se leen
+    await goStage(page, 3); await setState(page, 'm2.nuc.mpp', 0.01); await setState(page, 'm2.mppSource', 'manual'); await settle(page, 200); await mirar('M2 con un valor no válido');
+    await page.click('#btn-quiz'); await settle(page, 200); await mirar('quiz'); await page.keyboard.press('Escape');
+    assert.ok(vistos > 300, `${lang}: el recorrido apenas encontró textos con "µ" (${vistos})`);
+    // control negativo: una cabecera de tabla con la unidad y sin la regla debe señalarse
+    await page.evaluate(() => { const t = document.createElement('table'); t.className = 'w2-table'; t.innerHTML = '<thead><tr><th>MPP (µm/px)</th></tr></thead>'; document.querySelector('#work2d').prepend(t); });
+    assert.equal((await microMayus(page)).out.length, 1, 'control negativo: "µm" bajo mayúsculas automáticas debe señalarse');
+    noErrors(log, `micras ${lang}`); await page.close();
+  }
+});

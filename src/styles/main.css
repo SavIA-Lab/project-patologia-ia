@@ -757,7 +757,7 @@ details.sec-d li{margin:3px 0}
 #m2-sec-pyramid .w2-kv{margin:4px 0;gap:1px 8px}
 #m2-tabla{margin:0 0 12px}
 /* en mayúsculas, "µm" se lee "MM": los encabezados con unidad quedan como se escriben */
-.w2-table.ill th{text-transform:none}
+.w2-table th.u{text-transform:none}
 .w2-table caption{text-align:left;font-size:12px;font-weight:700;color:var(--ink);padding:4px 0}
 @media (max-width:980px){.m2-escena{height:300px}}
 @media (max-width:560px){.m2-escena{height:240px}.m2e-larga{display:none}.m2e-corta{display:inline}.m2e-vistas,.m2e-pie{max-width:calc(100% - 16px)}}

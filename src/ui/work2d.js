@@ -23,7 +23,9 @@ export const errMsg = e => (e instanceof PatchMathError ? t(`err.${e.code}`, { f
 /** Muestra el error del motor (o lo borra) y devuelve true si lo hubo */
 export function showErr(id, e) { const el = document.getElementById(id); if (el) el.textContent = e ? errMsg(e) : ''; return !!e; }
 export const kv = rows => `<dl class="w2-kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
-export const table = (head, rows, cls = '') => `<div class="w2-scroll"><table class="w2-table ${cls}"><thead><tr>${head.map(h => `<th${h.n ? ' class="n"' : ''}>${h.t ?? h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.hl ? ' class="hl"' : ''}>${(r.cells || r).map((c, i) => `<td${head[i] && head[i].n ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+/** Clase de una celda de cabecera: "n" si la columna es numérica y "u" si lleva "µ". Las cabeceras van en mayúsculas automáticas y "µm" se leería "MM": con "u" quedan como se escriben. */
+export const claseTh = (txt, n) => { const c = [n ? 'n' : '', /[\u00B5\u03BC]/.test(txt) ? 'u' : ''].filter(Boolean).join(' '); return c ? ` class="${c}"` : ''; };
+export const table = (head, rows, cls = '') => `<div class="w2-scroll"><table class="w2-table ${cls}"><thead><tr>${head.map(h => `<th${claseTh(h.t ?? h, h.n)}>${h.t ?? h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.hl ? ' class="hl"' : ''}>${(r.cells || r).map((c, i) => `<td${head[i] && head[i].n ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 export const section = (id, title, body, open = false) => `<details class="sec-d" id="${id}"${open ? ' open' : ''}><summary>${title}</summary><div class="sec-b">${body}</div></details>`;
 export const ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
 export const ol = items => `<ol>${items.map(i => `<li>${i}</li>`).join('')}</ol>`;
