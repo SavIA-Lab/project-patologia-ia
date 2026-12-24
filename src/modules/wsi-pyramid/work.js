@@ -130,7 +130,7 @@ export function formatsBody() {
   return `<p class="w2-sub">${tr('m2.fmt.sub')}</p>${fichas}<div class="w2-warn">${t('m2.fmt.warn')}</div>`;
 }
 function formatsHTML() {
-  return `<section class="w2-card w2-wide" id="m2-sec-formats" aria-labelledby="m2-sec-formats-h" data-apoyo="formats">${tituloApoyo('m2-sec-formats', t('m2.fmt.title'), 'formats')}
+  return `<section class="w2-card w2-wide" id="m2-sec-formats" aria-labelledby="m2-sec-formats-h" data-apoyo="formats">${tituloApoyo('m2-sec-formats', t('m2.size.title'), 'formats')}
     <h4>${t('m2.fmt.sizeTitle')}</h4><div id="m2-size-out"></div>
     <div class="w2-sub">${prov('exact')} ${t('m2.prov.size')}</div></section>`;
 }
