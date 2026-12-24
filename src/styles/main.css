@@ -797,6 +797,10 @@ details.sec-d li{margin:3px 0}
 .banco-live .kpi.on .kpi-l{color:var(--hema);font-weight:700}
 .m1-cp figcaption{font-size:11.5px;line-height:1.45;color:var(--ink2);margin-top:4px}
 .m1-q{padding:4px 0 0}
+/* Sitio reservado para un resultado que tarda: las dos capas ocupan la misma celda y la del tamaño final no se ve */
+.m1-hueco{display:inline-grid}
+.m1-hueco>*{grid-area:1/1}
+.m1-hueco>[aria-hidden]{visibility:hidden}
 @media (max-width:560px){.m1-cps{grid-template-columns:minmax(0,1fr)}}
 
 /* v2.0b2 paso 4: artefactos, caso de fallo y perfil */

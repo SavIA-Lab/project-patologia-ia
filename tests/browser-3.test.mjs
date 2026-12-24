@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { startServer, launch, openPage, goStage, settle, setState, OUT } from './lib/harness.mjs';
+import { startServer, launch, openPage, goStage, settle, setState, altoEstable, OUT } from './lib/harness.mjs';
 
 let srv, browser;
 before(async () => { mkdirSync(OUT, { recursive: true }); srv = await startServer(); browser = await launch(); });
@@ -156,7 +156,8 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
       for (const modality of MODS) {
         await setState(page, 'modality', modality);
         for (const n of TWO_D) {
-          await goStage(page, n); await settle(page, 200);
+          // la compresión de M1 llega tarde y puede cambiar el alto: con la página aún moviéndose, el final al que se desplaza la prueba deja de serlo
+          await goStage(page, n); await settle(page, 200); await altoEstable(page);
           for (const pos of ['inicio', 'final']) {
             if (width < 980) {
               /* D49: bajo 980 px el Taller fluye en la página y la barra es `sticky` abajo de la ventana: siempre a la vista mientras el Taller se recorre y,
@@ -175,7 +176,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
                 const c = document.querySelector('#cam-center'); if (getComputedStyle(c).display !== 'none' || c.getBoundingClientRect().width) bad.push('"Centrar cámara" visible sin escena 3D');
                 return bad.slice(0, 5);
               }, pos === 'final');
-              assert.deepEqual(rn, [], `${width}px ${lang}/${modality}/módulo ${n}/${pos}`);
+              assert.deepEqual(rn, [], `${width}px ${lang}/${modality}/M${n - 1}/${pos}`);
               continue;
             }
             const r = await page.evaluate(async (atEnd) => {
@@ -200,7 +201,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
               if (cs.display !== 'none' || c.getBoundingClientRect().width) bad.push('"Centrar cámara" visible sin escena 3D');
               return bad.slice(0, 5);
             }, pos === 'final');
-            assert.deepEqual(r, [], `${width}px ${lang}/${modality}/módulo ${n}/${pos}`);
+            assert.deepEqual(r, [], `${width}px ${lang}/${modality}/M${n - 1}/${pos}`);
           }
         }
       }
