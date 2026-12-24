@@ -269,7 +269,7 @@ Pensado para que otros profesores de la región y de otros países lo adopten, e
 - [ ] Pruebas automáticas e integración continua
 - [ ] Despliegue en GitHub Pages con flujo de Actions, README con aviso de derechos, `CITATION.cff`
 
-### v2.0b · Motor, M0, M1, M2 (repartida en v2.0b1 a v2.0b4)
+### v2.0b · Motor, M0, M1, M2 (repartida en v2.0b1 a v2.0b5)
 - [x] Motor matemático de la ruta P con pruebas
 - [x] M0, M1, M2 (con submódulos A, B y parte de L), cada uno en ES y EN (primera versión, unida a `main`)
 - [x] Deuda de la ruta P: niveles de pirámide, MPP fijo de 0.25 µm/px a 40×, perfiles de escáner sin marcas
@@ -277,8 +277,10 @@ Pensado para que otros profesores de la región y de otros países lo adopten, e
 - [x] **v2.0b2:** M1 rehecho (ilustración por paso, imagen que crece con el progreso del escaneo, compresión visible, ayudas en los controles, familias y artefactos en el apoyo, caso de fallo visual), portada de M0 y pantallas anchas
 - [x] **v2.0b2.1:** ajustes de la revisión sobre M1 en producción (portada, dibujos de familias, costura, compresión, planos Z, simulador fijo, controles compactos)
 - [x] **v2.0b2.2:** corrección corta: formato numérico `es-CO`, un solo recorrido en M0, fila de compresión, archivos de citación
-- [ ] **v2.0b3:** M2 con pirámide 3D como eje (calibración, pirámide configurable y región sobre la escena); índice fijo de secciones, componente de proceso por pasos, silueta del tejido a escala, controles compactos y ajuste de alto en el marco, pruebas en fragmentos paralelos
+- [x] **v2.0b3:** M2 con pirámide 3D como eje (calibración, pirámide configurable y región sobre la escena); índice fijo de secciones, componente de proceso por pasos, silueta del tejido a escala, controles compactos y ajuste de alto en el marco, pruebas en fragmentos paralelos
+- [x] **v2.0b3.1:** marco académico, financiación y afiliaciones en "Acerca de", README y `CITATION.cff`
 - [ ] **v2.0b4:** M2, parche simulado, núcleo a distintos MPP, límite óptico y aliasing, caso de fallo, formatos y código
+- [ ] **v2.0b5:** pasada de pulido antes de la etiqueta `v2.0b`: artefactos de M1 en un solo recorte con antes y después, consecuencia del fallo en M0 y detalles de las salidas de M1
 
 ### v2.0c · M3 y diseño de parches
 - [ ] M3 con submódulos C, I, parte de L y calculadoras 1 a 6
