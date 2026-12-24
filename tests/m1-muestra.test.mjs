@@ -21,8 +21,9 @@ const medirSilueta = (page, dx = 0) => page.evaluate(d => {
   for (let i = 0; i < m.length; i++) if (m[i] === 1) { let t = 0; pila.push(i); m[i] = 2; while (pila.length) { const j = pila.pop(); t++; for (const v of [j - 1, j + 1, j - W, j + W]) if (m[v] === 1) { m[v] = 2; pila.push(v); } } if (t > 12) piezas++; mayor = Math.max(mayor, t); }
   return { parte: n / (62 * e * 25 * e), piezas, mayor: mayor / Math.max(1, n), mm: [x0, y0, x1, y1].map(v => v / e), color: s.map(v => Math.round(v / Math.max(1, n))) };
 }, dx);
-/* El tejido mide 20 x 10 mm (antes 40 x 20): ocupa la cuarta parte del vidrio que ocupaba, y los mínimos de superficie bajan en esa misma proporción (0,2 a 0,05 y 0,06 a 0,015) */
-const enTamano = s => s.mm[2] - s.mm[0] <= 20.2 && s.mm[3] - s.mm[1] <= 10.2 && s.mm[2] - s.mm[0] > 13;
+/* El corte mide 20 x 10 mm y el extendido, 40 x 20 (muestra.js). El corte ocupa la cuarta parte de lo que ocuparía a 40 x 20: su mínimo de superficie es 0,05 en lugar de 0,2 */
+const MM = { he: [20, 10], pap: [40, 20], ihc: [20, 10] };
+const enTamano = (s, m) => { const w = s.mm[2] - s.mm[0], h = s.mm[3] - s.mm[1]; return w <= MM[m][0] + 0.2 && h <= MM[m][1] + 0.2 && w > MM[m][0] * 0.65; };
 const enVidrio = s => s.mm[0] >= 13.2 && s.mm[2] <= 74.8 && s.mm[1] >= 0.4 && s.mm[3] <= 24.6;
 
 test('C1 · hay silueta en biopsia (una pieza compacta) y en citología (células sueltas), dentro del portaobjetos, distinta en cada modalidad y con el mismo tamaño aunque cambie el área', async () => {
@@ -32,12 +33,13 @@ test('C1 · hay silueta en biopsia (una pieza compacta) y en citología (célula
     await setState(page, 'm1.area.w', 1); await setState(page, 'm1.area.h', 1);
     for (const m of MODALIDADES) {
       await setState(page, 'modality', m); await settle(page, 500); const s = r[m] = await medirSilueta(page);
-      assert.ok(s.parte > 0.015, `${m}: sin silueta (${JSON.stringify(s)})`); assert.ok(enTamano(s), `${m}: la silueta no mide lo previsto: ${s.mm}`); assert.ok(enVidrio(s), `${m}: la silueta se sale del portaobjetos: ${s.mm}`);
+      assert.ok(s.parte > (m === 'pap' ? 0.06 : 0.05), `${m}: sin silueta (${JSON.stringify(s)})`); assert.ok(enTamano(s, m), `${m}: la silueta no mide lo previsto: ${s.mm}`); assert.ok(enVidrio(s), `${m}: la silueta se sale del portaobjetos: ${s.mm}`);
       if (m === 'pap') assert.ok(s.piezas > 60 && s.mayor < 0.9, `el extendido no se ve como células sueltas: ${JSON.stringify(s)}`); else assert.ok(s.mayor > 0.97 && s.parte > 0.05, `${m}: el corte no es una pieza compacta: ${JSON.stringify(s)}`);
       const aria = await page.$eval('#m1-slide', c => c.getAttribute('aria-label')); assert.match(aria, lang === 'es' ? (m === 'pap' ? /extendido/ : /corte/) : (m === 'pap' ? /smear/ : /section/));
       assert.match(await page.$eval('#m1-sec-sample', e => e.innerText), lang === 'es' ? /simulado/i : /simulated/i);
     }
     const d = (a, b) => Math.hypot(...a.color.map((x, k) => x - b.color[k])); assert.ok(d(r.he, r.ihc) > 25 && d(r.he, r.pap) > 25 && d(r.pap, r.ihc) > 12, `modalidades iguales: ${JSON.stringify(Object.values(r).map(x => x.color))}`);
+    assert.ok(!enTamano(r.pap, 'he') && !enTamano(r.he, 'pap'), 'control negativo: el corte y el extendido no miden lo mismo');
     assert.ok(!enVidrio(await medirSilueta(page, 25)), 'control negativo: una silueta corrida 25 mm fuera del portaobjetos debe señalarse');
     // el tejido no cambia de tamaño con el área: solo cambia el recuadro
     await setState(page, 'm1.area.w', 6); await setState(page, 'm1.area.h', 3); await settle(page, 300); const s2 = await medirSilueta(page);
