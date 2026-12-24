@@ -19,12 +19,16 @@ export function renderAbout() {
     <div class="sec"><h3>${t('about.authorHead')}</h3>
       <p>${t('about.author')}</p>
       <p>${t('about.affiliation')}</p></div>
+    <div class="sec"><h3>${t('about.contextHead')}</h3>
+      <p>${t('about.context.course')}</p>
+      <p>${t('about.context.thesis')}</p></div>
     <div class="sec"><h3>${t('about.toolHead')}</h3><p>${t('about.tool')}</p></div>
     <div class="sec"><h3>${t('about.realHead')}</h3>
       <div class="about-cols">
         <div><h4>${t('about.isReal')}</h4><ul>${REAL.map(i => `<li>${t('about.real.' + i)}</li>`).join('')}</ul></div>
         <div><h4>${t('about.isNotReal')}</h4><ul>${NOT_REAL.map(i => `<li>${t('about.notReal.' + i)}</li>`).join('')}</ul></div>
       </div></div>
+    <div class="sec"><h3>${t('about.fundingHead')}</h3><p>${t('about.funding')}</p></div>
     <div class="sec"><h3>${t('about.rightsHead')}</h3><p>${t('about.rights')}</p>
       <p><a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">${t('about.repo')}</a></p></div>
     <div class="quiz-nav"><span></span><button type="button" class="btn btn-hema" data-about="close">${t('about.close')}</button></div>

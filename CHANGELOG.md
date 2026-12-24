@@ -2,6 +2,20 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b3.1 - Marco académico / Academic context (2026-12-23)
+
+### Añadido / Added
+- «Acerca de» y README: secciones «Marco académico» (curso de formación de la Cátedra DemIA, en colaboración con SavIA Lab, y producto de la tesis doctoral en curso del autor) y «Financiación», en español e inglés.
+
+### Cambiado / Changed
+- Afiliaciones: Grupo BISITE primero, después SavIA Lab-INMUBO, en «Acerca de», README y `CITATION.cff`.
+- La línea de derechos de «Acerca de» y del README nombra solo al autor.
+- `CITATION.cff`: el resumen menciona la Cátedra DemIA; la versión y la fecha no cambian.
+- README: «Qué es» describe el estado de la versión 2.0b.
+
+### Pruebas / Tests
+- La prueba de «Acerca de» comprueba el orden de las secciones y de las afiliaciones, la Cátedra, la referencia de la financiación, la línea de derechos y que nada se desborde a 768 y 1440 px.
+
 ## v2.0b3 - M2 con la pirámide 3D, marco y silueta de la muestra / M2 with the 3D pyramid, frame and sample outline (2026-12-23)
 
 ### Añadido / Added
