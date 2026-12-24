@@ -3,11 +3,13 @@
  * Hay una sola correspondencia entre milímetros y textura, para que lo que queda dentro del recuadro sea lo que después se escanea: la textura base (2:1) ocupa
  * TEJIDO_MM sobre el vidrio, centrada en CENTRO_MM, y el área que escribe la persona es un recuadro centrado en el mismo punto. La silueta es la única fuente de los
  * dos dibujos (el vidrio y la imagen que genera el escaneo).
+ * 20 x 10 mm es una elección del dibujo, no una cifra de referencia: cabe en un casete histológico estándar, que por dentro mide unos 30 x 26 mm
+ * (Ted Pella, https://tedpella.com/embedding_html/Cellpath_Tissue_Processing_Cassettes.aspx). El área por defecto, 15 x 15 mm, es más alta que el tejido.
  * Lo que está a escala es el vidrio, la silueta y el recuadro. Las células no: a esa escala un núcleo real no se vería, y el pie de la figura lo dice. */
 import { evaluateBiologicalSignals } from '../../engine/bio.js';
 import { clamp, smoothstep, vnoise, makeCanvas } from '../../engine/util.js';
 
-export const VIDRIO_MM = { w: 75, h: 25 }, TEJIDO_MM = { w: 40, h: 20 }, CENTRO_MM = { x: 43.5, y: 12.5 };
+export const VIDRIO_MM = { w: 75, h: 25 }, TEJIDO_MM = { w: 20, h: 10 }, CENTRO_MM = { x: 43.5, y: 12.5 };
 /** Área mayor que se dibuja; los cálculos usan siempre el valor escrito */
 export const AREA_MAX = { w: 48, h: 22 };
 const ETIQUETA_MM = { x: 1, y: 1.5, w: 11, h: 22 }, PIE_MM = 3.25, FONDO = '#F8F8FB', VIDRIO = '#EEF2F6';
