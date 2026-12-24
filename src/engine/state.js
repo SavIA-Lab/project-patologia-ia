@@ -17,9 +17,9 @@ export const state = {
     pyr: { ds: [1, 4, 16, 32], w0: 120000, h0: 80000 },
     sel: { x: 60000, y: 40000, mode: 'fov', fovUm: 224, px: 256, level: 1 },
     fail: { mppA: 0.25, mppB: 0.5, px: 224 },
-    optics: { lambdaNm: 550, na: 0.75 }, alias: { periodUm: 0.8 },
+    optics: { lambdaNm: 550, na: 0.75 }, alias: { periodUm: 0.4 },
     cfg: { level: 0, ext: 640, tile: null, enc: 224, stride: 640, border: 'descartar' },
-    grupo: 'pyr', pred: -1, predPir: -1, format: 'svs', snippet: 'inspect'
+    grupo: 'pyr', pred: -1, predPir: -1, predAlias: -1, format: 'svs', snippet: 'inspect'
   },
   patchSize: 224, discardBg: true, explode: 0,
   artifacts: { blur: false, folds: false, ink: false, bubbles: false },

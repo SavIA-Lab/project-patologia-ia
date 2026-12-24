@@ -8,13 +8,15 @@ export default {
   prerequisites: ['field-map'],
   minutes: 60,
   /* Secciones del Taller, en orden: las usa el índice fijo (src/ui/indice.js) */
-  sections: ['m2-sec-pyramid', 'm2-sec-optics', 'm2-sec-nucleus', 'm2-sec-patch', 'm2-sec-fail', 'm2-sec-formats'],
+  sections: ['m2-sec-pyramid', 'm2-sec-optics', 'm2-sec-alias', 'm2-sec-nucleus', 'm2-sec-patch', 'm2-sec-fail', 'm2-sec-formats'],
   topics: [
     { id: 'pyr', title: 'm2.topic.pyr', body: 'm2.topic.pyr.body', section: 'm2-sec-pyramid' },
     { id: 'mag', title: 'm2.topic.mag', body: null, section: '' },
+    { id: 'optics', title: 'm2.topic.optics', body: 'm2.topic.optics.body', section: 'm2-sec-optics' },
+    { id: 'alias', title: 'm2.topic.alias', body: 'm2.topic.alias.body', section: 'm2-sec-alias' },
     { id: 'formats', title: 'm2.fmt.title', body: null, section: 'm2-sec-formats' }
   ],
-  teacher: { steps: 5, disc: 4, err: 4 },
+  teacher: { steps: 6, disc: 4, err: 4 },
   questions: [
     { id: 'q1', correct: 1, jump: 'wsi-pyramid', anchor: 'm2-sec-pyramid' },
     { id: 'm2q1', correct: 1, jump: 'wsi-pyramid', anchor: 'm2-sec-fail' },
@@ -23,6 +25,6 @@ export default {
     { id: 'm2q4', correct: 3, jump: 'wsi-pyramid', anchor: 'm2-sec-pyramid' },
     { id: 'm2q5', correct: 1, jump: 'wsi-pyramid', anchor: 'm2-sec-patch' }
   ],
-  references: ['openslide-paper', 'openslide-props', 'openslide-python', 'openslide-formats', 'dicom-wsi', 'ome-tiff', 'nyquist', 'shannon', 'abbe'],
+  references: ['openslide-paper', 'openslide-props', 'openslide-python', 'openslide-formats', 'dicom-wsi', 'ome-tiff', 'nyquist', 'shannon', 'abbe', 'inmersion'],
   camera: { pos: [0.4, 7.6, 11.8], target: [0.4, 1.8, 0], half: 6.2 }
 };

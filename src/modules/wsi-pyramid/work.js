@@ -1,5 +1,5 @@
 /* M2 · espacio de trabajo: primero el banco de la pirámide (escena 3D, escena.js) con tres grupos de controles: calibración (A), niveles (B) y región de lectura (B).
- * Después, límite óptico y aliasing (A), núcleo a distintos MPP (A), configuración del parche (patchConfig), caso de fallo de dos escáneres y formatos.
+ * Después, límite óptico y aliasing (A, optica.js), núcleo a distintos MPP (A), configuración del parche (patchConfig), caso de fallo de dos escáneres y formatos.
  * Todas las cifras salen de src/engine/patch-math.js. La estructura se dibuja una vez (html) y los valores se actualizan (live). */
 import { state, pipeline } from '../../engine/state.js';
 import * as P from '../../engine/patch-math.js';
@@ -17,6 +17,7 @@ import { FuenteNucleo, FIELD_UM, SRC_MPP, MPP_MIN, dibujarRecorte, dibujarBarra,
 import { FMT } from '../../ui/widgets.js';
 import { setState } from '../../app/controller.js';
 import { crearEscena, VISTAS } from './escena.js';
+import { opticaHTML, aliasHTML, opticaLive, aliasLive } from './optica.js';
 
 const n3 = v => fmt.num(v, 3), n2 = v => fmt.num(v, 2), nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.round(v));
 FMT['m2.nuc.zoom'] = v => fmt.num(v, 0) + '×'; FMT['m2.nuc.chrom'] = v => fmt.num(v, 2); FMT['m2.nuc.irreg'] = v => fmt.num(v, 2);
@@ -89,20 +90,6 @@ function tablaHTML() {
       <tbody>${ds.map((_, k) => `<tr id="m2-rg-${k}">${td(`m2-rg-l-${k}`, false)}${['m', 's', 'f', 'e', 'p'].map(c => td(`m2-rg-${c}-${k}`)).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="w2-info">${tr('m2.pyr.note')}</div>
     <div class="w2-sub">${prov('exact')} ${t('m2.prov.pyr')}</div>`);
-}
-/** Límite óptico y aliasing: sin cambios de contenido (se rehacen en la v2.0b4). El MPP y sus derivados pasaron al banco de la pirámide. */
-function opticsHTML() {
-  return card('m2-sec-optics', t('m2.opt.title'), `
-    <h4>${t('m2.optics.title')}</h4>
-    <div class="w2-row w2-row-s">${field('m2.optics.lambdaNm', t('m2.optics.lambda'), 'nm', { min: 1 })}${field('m2.optics.na', t('m2.optics.na'), '', { min: 0.01 })}</div>
-    ${errBox('m2-err-optics')}<div id="m2-optics-out"></div>
-    <h4>${t('m2.alias.title')}</h4>
-    <p class="w2-sub">${tr('m2.alias.sub')}</p>
-    <div id="m2-nyq"></div>
-    <div class="w2-row w2-row-s">${field('m2.alias.periodUm', t('m2.alias.period'), 'µm', { min: 0.01 })}</div>
-    <canvas id="m2-alias" class="w2-canvas" width="440" height="120" role="img" aria-label="${t('m2.alias.aria')}"></canvas>
-    <div id="m2-alias-out"></div>
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.calib')}</div>`, '', 'w2-wide compacto');
 }
 /** Tema "MPP y aumento nominal" del Apoyo: la tabla ilustrativa, que antes estaba en el Taller */
 export function magBody() {
@@ -211,7 +198,7 @@ const codeHTML = () => {
     extra: `<div class="w2-sub">${prov('spec')} ${t('m2.code.verified', { date: VERIFIED_ON })}</div><div class="w2-warn">${t('m2.code.caveat')}</div><p class="w2-sub">${tr('m2.equiv.sub')}</p>` });
 };
 export function workHTML() {
-  return `${pyramidHTML()}<div class="w2-grid">${opticsHTML()}${nucleusHTML()}</div><div class="w2-grid">${patchHTML()}</div><div class="w2-grid">${failHTML()}${formatsHTML()}</div>${codeHTML()}`;
+  return `${pyramidHTML()}<div class="w2-grid">${opticaHTML()}${aliasHTML()}${nucleusHTML()}</div><div class="w2-grid">${patchHTML()}</div><div class="w2-grid">${failHTML()}${formatsHTML()}</div>${codeHTML()}`;
 }
 
 /* ---------------------------------------------------------------- actualización en vivo */
@@ -223,46 +210,13 @@ function liveCalib() {
   const prof = state.scannerProfile;
   sc.innerHTML = prof.mpp && prof.mpp.x ? `${t('m2.calib.scannerNote', { x: nA(prof.mpp.x), y: nA(prof.mpp.y), src: t(`m2.calib.src.${prof.mppSource}`) })} <button type="button" class="btn btn-sm" data-jump="scanner">${t('m2.calib.goM1')}</button>` : t('m2.calib.scannerMissing');
   const mpp = safe('m2-err-mpp', () => P.mppPorEje(mppNativo(), 'mppWsi'));
-  if (!mpp) { put('m2-derived', ''); put('m2-nyq', ''); put('m2-optics-out', ''); return; }
-  const ppi = P.mppAPpi(mpp), nyq = P.periodoMinimoResoluble(mpp), fs = P.frecuenciaNyquist(mpp);
+  opticaLive(mpp); aliasLive(mpp);
+  if (!mpp) { put('m2-derived', ''); return; }
+  const ppi = P.mppAPpi(mpp);
   put('m2-derived', kv([
     [t('m2.calib.pxPerMm'), pv(`${nI(1000 / mpp.x)} × ${nI(1000 / mpp.y)} px/mm`, 'exact')],
     [t('m2.calib.ppi'), pv(`${nI(ppi.x)} × ${nI(ppi.y)} PPI`, 'exact')],
     [t('m2.calib.aniso'), mpp.x === mpp.y ? t('m2.calib.isoYes') : `<span class="pill warn">${t('m2.calib.isoNo')}</span>`]
-  ]));
-  put('m2-nyq', kv([
-    [t('m2.calib.nyqPeriod'), pv(`${n3(nyq.x)} × ${n3(nyq.y)} µm`, 'exact')],
-    [t('m2.calib.nyqFreq'), pv(`${n2(fs.x)} × ${n2(fs.y)} ${t('m2.calib.cyclesUm')}`, 'exact')]
-  ]));
-  // límites ópticos
-  const o = m2().optics, op = safe('m2-err-optics', () => { const ab = P.limiteAbbe(o.lambdaNm, o.na), ra = P.limiteRayleigh(o.lambdaNm, o.na); return { ab, ra, ny: P.mppMaximoNyquist(ab), cmp: P.muestreoFrenteAlLimite(mpp.x, ab) }; });
-  put('m2-optics-out', op ? kv([
-    [t('m2.optics.abbe'), pv(`${n3(op.ab)} µm`, 'exact')], [t('m2.optics.rayleigh'), pv(`${n3(op.ra)} µm`, 'exact')],
-    [t('m2.optics.maxMpp'), pv(`${n3(op.ny)} µm/px`, 'exact')],
-    [t('m2.optics.verdict'), op.cmp.cumpleNyquist ? `<span class="pill ok">${t('m2.optics.ok')}</span>` : `<span class="pill warn">${t('m2.optics.under')}</span>`]
-  ]) + `<p class="w2-sub">${t('m2.optics.caveat')}</p>` : '');
-  liveAlias(mpp);
-}
-
-function liveAlias(mpp) {
-  const cv = document.getElementById('m2-alias'); if (!cv) return;
-  const per = m2().alias.periodUm, ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
-  ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  if (!(per > 0) || !mpp) { put('m2-alias-out', ''); return; }
-  const span = Math.max(per * 6, mpp.x * 14), f = 1 / per, fs = 1 / mpp.x, fa = Math.abs(f - Math.round(f / fs) * fs);
-  const X = u => 8 + (u / span) * (W - 16), Y = v => H - 14 - v * (H - 34);
-  ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, Y(0)); ctx.lineTo(W - 8, Y(0)); ctx.stroke();
-  ctx.strokeStyle = '#4C3A7A'; ctx.lineWidth = 1.5; ctx.beginPath();
-  for (let i = 0; i <= 400; i++) { const u = i / 400 * span, v = 0.5 + 0.5 * Math.sin(2 * Math.PI * u / per); if (i) ctx.lineTo(X(u), Y(v)); else ctx.moveTo(X(u), Y(v)); }
-  ctx.stroke();
-  ctx.fillStyle = '#BE123C'; const pts = [];
-  for (let k = 0; (k + 0.5) * mpp.x < span; k++) { const u = (k + 0.5) * mpp.x, v = 0.5 + 0.5 * Math.sin(2 * Math.PI * u / per); pts.push([u, v]); ctx.beginPath(); ctx.arc(X(u), Y(v), 3, 0, 6.283); ctx.fill(); }
-  ctx.strokeStyle = '#BE123C'; ctx.lineWidth = 1; ctx.beginPath(); pts.forEach(([u, v], i) => { if (i) ctx.lineTo(X(u), Y(v)); else ctx.moveTo(X(u), Y(v)); }); ctx.stroke();
-  const alias = f > fs / 2;
-  put('m2-alias-out', kv([
-    [t('m2.alias.f'), pv(`${n3(f)} ${t('m2.calib.cyclesUm')}`, 'exact')], [t('m2.alias.fs'), pv(`${n3(fs)} ${t('m2.alias.samplesUm')}`, 'exact')],
-    [t('m2.alias.apparent'), pv(alias ? `${n3(fa)} ${t('m2.calib.cyclesUm')} (${n3(fa > 0 ? 1 / fa : Infinity)} µm)` : t('m2.alias.none'), 'exact')],
-    [t('m2.alias.verdict'), alias ? `<span class="pill warn">${t('m2.alias.yes')}</span>` : `<span class="pill ok">${t('m2.alias.no')}</span>`]
   ]));
 }
 

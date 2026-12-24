@@ -27,7 +27,8 @@ let observador = null, pendiente = 0;
 /* Ajuste al alto disponible (revisión del 2026-12-13): en escritorio, si un simulador fijo no cabe en el área útil del Taller, sus figuras
  * marcadas con `data-fit` se reducen (hasta FIT_MIN px de alto) y, si sobra sitio, crecen (hasta FIT_MAX). El valor va en `--fit-h` del simulador.
  * En un banco "top" (M0) lo que debe caber es el cuerpo entero, diagrama y controles, porque nada queda fijo. Una figura puede pedir otro intervalo
- * de alto con `data-fit="min-max"`.
+ * de alto con `data-fit="min-max"`. Un banco con la clase `entero` descuenta también su cabecera: el simulador cabe completo con el título del banco a la vista,
+ * que es donde dejan la página el índice y los enlaces.
  * Se aplica en el cuadro siguiente para no encadenar avisos del ResizeObserver. Bajo 980 px no actúa: allí el Taller fluye en la página (D49). */
 export const FIT_MIN = 120, FIT_MAX = 380;
 const AJUSTABLES = '.banco-side .banco-simwrap, .banco-top .banco-body';
@@ -41,7 +42,9 @@ function ajustarFiguras(w) {
     const filas = new Set(figs.map(f => Math.round(f.getBoundingClientRect().top / 8))).size;
     const top = parseFloat(getComputedStyle(s).top) || 0;
     const [min, max] = (figs[0].dataset.fit || `${FIT_MIN}-${FIT_MAX}`).split('-').map(Number);
-    const h = Math.round(Math.max(min, Math.min(max, actual + (util - top - s.offsetHeight) / filas)));
+    const b = s.closest('.entero'), cabecera = b ? s.getBoundingClientRect().top - b.getBoundingClientRect().top : 0;
+    // el simulador puede estar corrido por ser fijo: la cabecera mide, como mucho, lo que ocupa su barra y el margen del cuerpo
+    const h = Math.round(Math.max(min, Math.min(max, actual + (util - top - (b ? Math.min(cabecera, b.querySelector('.banco-h').offsetHeight + 12) : 0) - s.offsetHeight) / filas)));
     const prev = parseFloat(s.style.getPropertyValue('--fit-h')) || 0;
     if (Math.abs(prev - h) > 1) s.style.setProperty('--fit-h', `${h}px`);
   }

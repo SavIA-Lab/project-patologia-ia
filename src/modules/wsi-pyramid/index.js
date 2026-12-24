@@ -9,7 +9,8 @@ import { refrescarTema } from '../../ui/apoyo.js';
 import meta from './meta.js';
 import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody, magBody, escena } from './work.js';
 import { FuenteNucleo, FIELD_UM } from './nucleus.js';
-
+import { periodoEjemplo } from './optica.js';
+import { irASeccion } from '../../ui/indice.js';
 
 /** Acciones de los botones del módulo. Devuelven true si hay que volver a dibujar la estructura. */
 const actions = {
@@ -31,6 +32,10 @@ const actions = {
     return true;
   },
   'm2-vista'(el) { escena().vista(el.dataset.v === 'reset' ? 'oblicua' : el.dataset.v); return false; },
+  /** Los dos ejemplos de aliasing se calculan con el MPP en uso, para que cada botón cumpla lo que dice con cualquier lámina */
+  'm2-alias-ej'(el) { let m = null; try { m = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { return false; } setState('m2.alias.periodUm', periodoEjemplo(el.dataset.v, m.x)); return false; },
+  /** El MPP se cambia en el banco de la pirámide: lleva allí con sus controles de calibración abiertos */
+  'm2-ir-mpp'() { setState('m2.grupo', 'calib'); irASeccion('m2-sec-pyramid'); return false; },
   'm2-cfg-export'() {
     const err = document.getElementById('m2-err-json'); if (err) err.textContent = '';
     try {

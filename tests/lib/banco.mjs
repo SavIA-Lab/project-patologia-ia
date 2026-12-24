@@ -57,3 +57,16 @@ export async function proximidad(page, id, tag) {
   }
   return { side, gap };
 }
+
+/** ¿Hay una posición de desplazamiento en la que el simulador entero y todos los controles del banco `id` se ven a la vez? Empieza con el banco arriba y baja solo lo que falte
+ * para el último de los dos. `css` permite deshacer una corrección (control negativo). La predicción no cuenta: se lee al entrar y va antes. */
+export async function juntos(page, id, css = '') {
+  await page.evaluate(c => { const s = document.createElement('style'); s.id = 'neg-juntos'; s.textContent = c; document.head.appendChild(s); }, css); await settle(page, 350);
+  await llevarAlInicio(page, id);
+  const medir = async () => { const a = await areaVisible(page); return { a, ...(await page.evaluate(i => { const r = s => { const q = document.querySelector(`#${i} ${s}`).getBoundingClientRect(); return [q.top, q.bottom]; }; return { sim: r('.banco-simwrap'), ctl: r('.banco-controls') }; }, id)) }; };
+  const m = await medir(), falta = Math.max(m.sim[1], m.ctl[1]) - m.a.bottom + 2;
+  if (falta > 0) { await page.evaluate((d, n) => { if (n) window.scrollBy(0, d); else document.getElementById('work2d').scrollTop += d; }, falta, m.a.narrow); await settle(page, 300); }
+  const f = await medir(), dentro = ([y0, y1]) => y0 >= f.a.top - 1 && y1 <= f.a.bottom + 1;
+  await page.evaluate(() => document.getElementById('neg-juntos').remove());
+  return { ok: dentro(f.sim) && dentro(f.ctl), sim: [f.sim[0] - f.a.top, f.a.bottom - f.sim[1]].map(Math.round), ctl: [f.ctl[0] - f.a.top, f.a.bottom - f.ctl[1]].map(Math.round), bajado: Math.max(0, Math.round(falta)) };
+}
