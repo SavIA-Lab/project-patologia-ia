@@ -29,6 +29,23 @@ const sleepClick = async (page, sel, ms = 120) => { await page.$eval(sel, el => 
 const num = s => parseFloat(String(s).replace(',', '.'));
 
 
+const ABOUT_HEADS = {
+  es: ['Autoría', 'Marco académico', 'Herramienta', 'Qué es y qué no es real', 'Financiación', 'Derechos y uso'],
+  en: ['Authorship', 'Academic context', 'Tool', 'What is real and what is not', 'Funding', 'Rights and use']
+};
+/* Elementos de la tarjeta que se salen de ella por los lados, o desplazamiento horizontal de la tarjeta o de la página */
+const desbordes = page => page.$eval('#about-modal .about-card', card => {
+  const c = card.getBoundingClientRect(), out = [];
+  if (card.scrollWidth > card.clientWidth + 1) out.push('tarjeta con desplazamiento horizontal');
+  if (c.left < 0 || c.right > innerWidth + 1) out.push('tarjeta fuera de la ventana');
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('página con desplazamiento horizontal');
+  for (const el of card.querySelectorAll('*')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.left < c.left - 1 || r.right > c.right + 1 || el.scrollWidth > el.clientWidth + 1 && el.clientWidth)) out.push(el.tagName + ' ' + el.textContent.slice(0, 30));
+  }
+  return out;
+});
+
 test('pantalla "Acerca de": autoría, herramienta, etiqueta simulado y qué es real', async () => {
   for (const lang of ['es', 'en']) {
     const { page, log } = await openPage(browser, srv.url, { lang });
@@ -38,6 +55,23 @@ test('pantalla "Acerca de": autoría, herramienta, etiqueta simulado y qué es r
     assert.ok(/simulad|simulated/i.test(text));
     assert.ok(await page.$('#about-modal .logo-slot'), 'falta el espacio del logo de SavIA');
     assert.ok(await page.$eval('#about-modal .about-card', el => el.querySelectorAll('img').length === 0), 'no debe haber logos de universidades');
+    /* Marco académico (D62): orden de las secciones y de las afiliaciones, Cátedra, financiación y titular de los derechos */
+    const heads = await page.$$eval('#about-modal .about-card h3', hs => hs.map(h => h.textContent.trim()));
+    assert.deepEqual(heads, ABOUT_HEADS[lang], `${lang}: orden de las secciones`);
+    const parrafos = await page.$$eval('#about-modal .about-card p', ps => ps.map(p => p.textContent.trim()));
+    const aff = parrafos.find(p => /^(Afiliaciones|Affiliations):/.test(p)), derechos = parrafos.find(p => p.startsWith('©'));
+    assert.ok(aff && aff.includes('BISITE') && aff.includes('SavIA Lab-INMUBO'), `${lang}: afiliaciones incompletas`);
+    assert.ok(aff.indexOf('BISITE') < aff.indexOf('SavIA Lab-INMUBO'), `${lang}: BISITE debe ir antes que SavIA Lab-INMUBO`);
+    for (const must of ['DemIA', 'TSI-100933-2023-0001']) assert.ok(text.includes(must), `${lang}: falta "${must}"`);
+    assert.ok(derechos && !derechos.includes('El Bosque'), `${lang}: la línea de derechos no debe nombrar "El Bosque"`);
+    for (const [w, h] of [[768, 1024], [1440, 900]]) {
+      await page.setViewport({ width: w, height: h }); await settle(page, 150);
+      assert.deepEqual(await desbordes(page), [], `${lang} ${w}px: desbordes en "Acerca de"`);
+      /* control del detector: un bloque más ancho que la tarjeta tiene que aparecer */
+      await page.$eval('#about-modal .about-card', c => { const d = document.createElement('div'); d.id = 'ancho-de-prueba'; d.style.cssText = 'width:2000px;height:2px'; c.appendChild(d); });
+      assert.notDeepEqual(await desbordes(page), [], `${lang} ${w}px: el detector de desbordes no detecta nada`);
+      await page.$eval('#ancho-de-prueba', d => d.remove());
+    }
     await page.keyboard.press('Escape'); await settle(page, 100);
     assert.ok(!(await page.$eval('#about-modal', el => el.classList.contains('show'))));
     noErrors(log, `about ${lang}`); await page.close();
