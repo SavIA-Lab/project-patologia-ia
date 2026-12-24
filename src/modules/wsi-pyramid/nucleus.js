@@ -146,10 +146,11 @@ export function dibujarRecorte(cv, datos, n, zoom, { pixelado = true, rejilla = 
   return { side, pxScreen };
 }
 
-/** Barra de escala: elige un largo "redondo" en µm que ocupe cerca de un cuarto del lado, la dibuja y devuelve su rótulo numérico */
+/** Largo "redondo" en µm para una barra de escala que ocupe cerca de un cuarto del lado */
+export function largoBarra(campoUm) { const nice = [0.5, 1, 2, 5, 10, 20, 50, 100, 200]; let um = nice[0]; for (const v of nice) if (v <= campoUm / 4 * 1.3) um = v; return um; }
+/** Barra de escala dibujada en el lienzo; devuelve su largo en µm */
 export function dibujarBarra(cv, campoUm, texto) {
-  const ctx = cv.getContext('2d'), W = cv.width, nice = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
-  const target = campoUm / 4; let barUm = nice[0]; for (const v of nice) if (v <= target * 1.3) barUm = v;
+  const ctx = cv.getContext('2d'), W = cv.width, barUm = largoBarra(campoUm);
   const len = barUm / campoUm * W;
   ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(8, W - 30, Math.max(len + 16, 64), 22);
   ctx.fillStyle = '#0F172A'; ctx.fillRect(14, W - 18, len, 4);

@@ -513,7 +513,6 @@ details.sec-d li{margin:3px 0}
   .banco-side .banco-sim{padding:6px}
   /* el simulador fijo no pasa de unos dos quintos de la altura útil, para que los controles queden a la vista debajo */
   .banco-sim .w2-figs canvas{max-width:165px}
-  .banco-sim .w2-figs #m2-strip canvas,.banco-sim #m2-strip canvas{max-width:110px}
 }
 
 /* Fichas de familia de escáner (tema del Apoyo) */
@@ -783,6 +782,28 @@ details.sec-d li{margin:3px 0}
 .m2-veredicto.w2-warn,.m2-veredicto.w2-info{margin-top:5px;padding:4px 9px}
 #m2-sec-optics .kpis,#m2-sec-alias .kpis{gap:2px 14px}
 #m2-sec-optics .kpi-v,#m2-sec-alias .kpi-v{font-size:12.5px}
+/* núcleo a distintos MPP: las tres imágenes crecen hasta 320 px y se reducen con el alto; la barra de escala es HTML */
+.banco-sim .m2-nucs canvas{width:min(100%,var(--fit-h,248px));max-width:320px;aspect-ratio:1}
+.m2-lienzo{position:relative;width:min(100%,var(--fit-h,248px));max-width:320px;margin:0 auto}
+.banco-sim .m2-nucs .m2-lienzo canvas{width:100%}
+.m2-barra{position:absolute;left:10px;bottom:9px;min-width:0;line-height:1;isolation:isolate}
+.m2-barra::before{content:"";position:absolute;z-index:-1;left:-5px;right:-5px;top:-3px;bottom:-5px;min-width:46px;background:rgba(255,255,255,.88);border-radius:4px}
+.m2-barra::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ink)}
+.m2-barra b{display:block;font:600 11px 'JetBrains Mono',ui-monospace,monospace;color:var(--ink);white-space:nowrap;padding-bottom:5px}
+.m2-desl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:3px 0;align-items:end}
+.m2-desl .w2-field>span{font-size:11px;line-height:1.2}
+.m2-tira{margin-top:12px}
+.w2-card.m2-tira h4{margin:0 0 8px}
+.m2-tira .sim-tag{margin:0 0 0 6px}
+#m2-strip{display:grid;grid-template-columns:repeat(5,minmax(0,168px));gap:12px}
+#m2-strip canvas{width:100%}
+#m2-strip figure.on canvas{border-color:var(--hema);box-shadow:0 0 0 2px #DDD6FE}
+.m2-elegido{font-size:10.5px;font-weight:700;color:var(--hema)}
+#m2-nuc-tabla{margin:12px 0 0}
+#m2-sec-nucleus .kpis{gap:2px 14px}
+#m2-sec-nucleus .kpi-v{font-size:12.5px}
+#m2-sec-nucleus.inval .m2-nucs{opacity:.35}
+#m2-sec-nucleus.inval .banco-live .prov{display:none}
 .inval .m2f{opacity:.35}
 #m2-sec-optics.inval .banco-live .prov,#m2-sec-alias.inval .banco-live .prov{display:none}
 @media (max-width:560px){.m2f{grid-template-columns:minmax(0,1fr);gap:3px}.m2f-ley ul{display:flex;flex-wrap:wrap;gap:2px 12px}}

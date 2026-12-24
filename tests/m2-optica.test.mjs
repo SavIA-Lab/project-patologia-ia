@@ -110,14 +110,50 @@ test('O5 · predicción del aliasing, enlace al MPP de la pirámide y explicaci�
   }
 });
 
-const BANCOS = [['m2-sec-optics', '.m2f-tira{height:150px!important}'], ['m2-sec-alias', '.m2f-onda{height:330px!important}']];
+/* ---------------------------------------------------------------- El mismo núcleo a distintos MPP */
+test('N1 · las cifras pegadas a las imágenes siguen al MPP elegido; la predicción se comprueba en el banco; la comparación tiene nombre propio y ayuda; la tira y la tabla van debajo, la tabla plegada', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await abrir(1440, 900, lang), k = id => texto(page, `#m2n-k-${id}`);
+    const cifras = async mpp => { const n = P.pixelesNucleo(9, mpp); assert.ok(Math.abs(num(await k('diam'), lang) - n.x) < 0.051, `${mpp}: ${await k('diam')}`); assert.ok(Math.abs(num(await k('area'), lang) - n.areaPx) < 0.51); assert.ok(Math.abs(num(await k('min'), lang) - 2 * mpp) < 1e-3); return num(await k('dif'), lang); };
+    // al entrar se ve el dato de la pregunta (36 px a 0,25 µm/px), no la respuesta
+    const d0 = await cifras(0.25); assert.equal(num(await k('diam'), lang), 36);
+    await pulsar(page, '#wsi-pyramid-pred .pred-opt:nth-of-type(2)'); assert.ok(await visible(page, '#wsi-pyramid-pred-fb .pred-check'));
+    await pulsar(page, '#m2-sec-nucleus [data-set="m2.nuc.mpp"][data-value="0.5"]'); const d1 = await cifras(0.5); assert.equal(num(await k('diam'), lang), 18); assert.ok(d1 > d0, 'con más MPP la imagen debe alejarse más de la fuente');
+    // la tercera imagen: rótulo que se entiende solo y "?"
+    const g = await page.$eval('#m2-sec-nucleus [data-help="m2tercera"]', e => e.closest('.w2-grp').innerText); assert.match(g, lang === 'es' ? /^Comparación con la fuente/ : /^Comparison with the source/); assert.ok(!/tercera imagen|third image/i.test(await texto(page, '#work2d')));
+    const huella = () => page.$eval('#m2-nuc-third', c => { const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < p.length; i += 61) h = (h * 31 + p[i]) >>> 0; return h; });
+    const vistas = []; for (const v of ['resampled', 'upsampled', 'difference']) { await pulsar(page, `#m2-sec-nucleus [data-set="m2.nuc.view"][data-value="${v}"]`); vistas.push(await huella()); } assert.equal(new Set(vistas).size, 3, 'los tres modos deben dar imágenes distintas');
+    // orden: banco, tira y tabla; la tabla está plegada y al abrirla están todas las cifras
+    const y = await page.evaluate(() => ['m2-sec-nucleus', 'm2-strip', 'm2-nuc-tabla'].map(i => document.getElementById(i).getBoundingClientRect()).map(r => [r.top, r.bottom])); assert.ok(y[0][1] <= y[1][0] && y[1][1] <= y[2][0], JSON.stringify(y));
+    assert.equal(await page.$$eval('#m2-strip figure', e => e.length), 5); assert.equal(await page.$eval('#m2-strip figure.on', e => [...e.parentElement.children].indexOf(e)), 2);
+    assert.equal(await page.$eval('#m2-nuc-tabla', e => e.open), false); await pulsar(page, '#m2-nuc-tabla summary'); assert.equal(await page.$$eval('#m2-nuc-out dt', e => e.filter(x => x.checkVisibility()).length), 7);
+    // barra de escala: su largo es el que dice, sobre el campo de la vista (38,4 µm entre el zoom), y se distingue del fondo
+    for (const zoom of [1, 2, 8]) { await setState(page, 'm2.nuc.zoom', zoom); await settle(page, 150);
+      for (const b of await page.$$eval('.m2-barra', e => e.map(x => ({ w: x.getBoundingClientRect().width / x.parentElement.getBoundingClientRect().width, t: x.innerText })))) assert.ok(Math.abs(b.w * 38.4 / zoom - num(b.t, lang)) < 0.06, `zoom ${zoom}: ${JSON.stringify(b)}`); }
+    // un valor no válido no deja cifras viejas
+    await setState(page, 'm2.nuc.mpp', 0.01); await settle(page, 150); assert.ok(await visible(page, '#m2-err-nuc')); assert.equal(await k('diam'), '-'); assert.equal(await page.$$eval('#m2-sec-nucleus .banco-live .prov', e => e.filter(x => x.offsetParent).length), 0);
+    noErrors(log, `núcleo ${lang}`); await page.close();
+  }
+});
+test('N2 · las tres imágenes salen de la misma fuente en las tres modalidades y crecen con la ventana hasta 320 px', async () => {
+  const lados = {};
+  for (const [w, h] of [[1351, 520], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    const { page, log } = await abrir(w, h); lados[w] = await page.$$eval('.m2-nucs canvas', e => e.map(c => Math.round(c.getBoundingClientRect().width))); assert.equal(new Set(lados[w]).size, 1, `tamaños distintos: ${lados[w]}`);
+    if (w === 1440) { const ids = []; for (const m of ['he', 'pap', 'ihc']) { await setState(page, 'modality', m); await settle(page, 300); ids.push(await page.evaluate(() => window.__pdia.loaded.get('wsi-pyramid').api.huellaFuente().huella)); assert.equal(await page.$$eval('.m2-nucs canvas', e => e.length), 3); } assert.equal(new Set(ids).size, 3); }
+    noErrors(log, `tamaño ${w}`); await page.close();
+  }
+  assert.ok(lados[1351][0] >= 110 && lados[2560][0] > lados[1440][0] && lados[2560][0] <= 320, JSON.stringify(lados));
+});
+
+const BANCOS = [['m2-sec-optics', '.m2f-tira{height:150px!important}'], ['m2-sec-alias', '.m2f-onda{height:330px!important}'], ['m2-sec-nucleus', '#m2-sec-nucleus .banco-simwrap{min-height:523px}']];   // 523 px medía el simulador del núcleo en la v2.0b3
 test('O6 · en cada banco la figura y todos sus controles se ven a la vez a 1351 x 520, 1440 x 900 y 768 x 1024 (ES y EN, Apoyo abierto y plegado, con avisos)', async () => {
   for (const [w, h] of VENTANAS) for (const lang of LANGS) {
     const { page, log } = await abrir(w, h, lang); await setState(page, 'm2.optics.na', 1.52);   // con el aviso más largo a la vista
     for (const plegado of w > 980 ? [false, true] : [false]) {
       if (plegado) { await page.evaluate(() => window.__pdia.ui.plegarApoyo(true)); await settle(page, 400); }
       for (const [id, css] of BANCOS) {
-        const r = await juntos(page, id); assert.ok(r.ok, `${id} ${w}/${lang} plegado=${plegado}: ${JSON.stringify(r)}`); await proximidad(page, id, `${id}/${w}/${lang}`);
+        const r = await juntos(page, id); assert.ok(r.ok, `${id} ${w}/${lang} plegado=${plegado}: ${JSON.stringify(r)}`); // a 520 px de alto la predicción ocupa la primera pantalla y los controles se alcanzan bajando, con la figura fija (como en la pirámide)
+        if (h > 520) await proximidad(page, id, `${id}/${w}/${lang}`);
         if (h === 520 && lang === 'es' && !plegado) { const n = await juntos(page, id, css); assert.ok(!n.ok, `control negativo ${id}: sin el ajuste de alto debe señalarse (${JSON.stringify(n)})`); }
       }
     }

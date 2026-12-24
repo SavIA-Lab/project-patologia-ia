@@ -13,13 +13,13 @@ import { predice, prediceLive } from '../../ui/predice.js';
 import { codigoModulo, codigoActualiza, codigoLive } from '../../ui/codigo.js';
 import { setText } from '../../ui/dom.js';
 import { SNIPPETS, VERIFIED_ON } from './snippets.js';
-import { FuenteNucleo, FIELD_UM, SRC_MPP, MPP_MIN, dibujarRecorte, dibujarBarra, escenaCelulas, dibujarEscena, remuestrearArea } from './nucleus.js';
+import { FuenteNucleo, FIELD_UM, SRC_MPP, MPP_MIN, dibujarRecorte, dibujarBarra, largoBarra, escenaCelulas, dibujarEscena, remuestrearArea } from './nucleus.js';
 import { FMT } from '../../ui/widgets.js';
 import { setState } from '../../app/controller.js';
 import { crearEscena, VISTAS } from './escena.js';
 import { opticaHTML, aliasHTML, opticaLive, aliasLive } from './optica.js';
 
-const n3 = v => fmt.num(v, 3), n2 = v => fmt.num(v, 2), nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.round(v));
+const n3 = v => fmt.num(v, 3), nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.round(v));
 FMT['m2.nuc.zoom'] = v => fmt.num(v, 0) + '×'; FMT['m2.nuc.chrom'] = v => fmt.num(v, 2); FMT['m2.nuc.irreg'] = v => fmt.num(v, 2);
 const bytesTxt = b => (b >= 1e12 ? fmt.num(b / 1e12, 2) + ' TB' : b >= 1e9 ? fmt.num(b / 1e9, 2) + ' GB' : b >= 1e6 ? fmt.num(b / 1e6, 1) + ' MB' : fmt.int(b) + ' B');
 const m2 = () => state.m2;
@@ -41,7 +41,7 @@ export function fuenteActual() {
 export const resetFuente = () => { fuente = null; };
 
 /* ---------------------------------------------------------------- estructura */
-const MPP_PRESETS = [0.125, 0.25, 0.5, 1, 2];
+const MPP_PRESETS = [0.125, 0.25, 0.5, 1, 2], LADO_FIG = 320;
 
 /* ---------- banco de la pirámide ---------- */
 const GRUPOS = ['calib', 'pyr', 'reg'], PRED_PIR_CORRECT = 1;
@@ -102,30 +102,24 @@ function cercana(mpp) {
   return gap < 1e-9 ? t('m2.ill.same', { mpp: nA(mpp.x), mag: near.aumento }) : t('m2.ill.nearest', { mpp: nA(mpp.x), near: nA(near.mpp), mag: near.aumento });
 }
 
+/** El mismo núcleo a distintos MPP. En el banco, lo que se mira y se toca a la vez: tres imágenes, sus cifras y los controles. Debajo, la tira de cinco MPP y, plegada, la tabla. */
 function nucleusHTML() {
-  const controls = `<p class="w2-sub">${tr('m2.nuc.sub')} <span class="sim-tag">${t('m2.nuc.simTag')}</span></p>
-    <div class="w2-row w2-row-s">
-      ${field('m2.nuc.diam', t('m2.nuc.diam'), 'µm', { min: 1 })}${field('m2.nuc.cell', t('m2.nuc.cell'), 'µm', { min: 2 })}${field('m2.nuc.mpp', t('m2.nuc.mpp'), 'µm/px', { min: MPP_MIN })}${field('m2.nuc.seed', t('m2.nuc.seed'), '', { step: 1, min: 1 })}
-    </div>
-    ${grupo(t('m2.nuc.presets'), null, segBtns('m2.nuc.mpp', MPP_PRESETS.map(v => [v, nA(v)]), true), 'w2-grp-col')}
-    <div class="w2-row">
-      <label class="w2-field"><span>${t('m2.nuc.zoom')} <b data-valfor="m2.nuc.zoom"></b></span><input type="range" min="1" max="8" step="1" data-slider="m2.nuc.zoom" data-scale="1" aria-label="${t('m2.nuc.zoom')}"></label>
-      <label class="w2-field"><span>${t('m2.nuc.chrom')} <b data-valfor="m2.nuc.chrom"></b></span><input type="range" min="0" max="1" step="0.05" data-slider="m2.nuc.chrom" data-scale="1" aria-label="${t('m2.nuc.chrom')}"></label>
-      <label class="w2-field"><span>${t('m2.nuc.irreg')} <b data-valfor="m2.nuc.irreg"></b></span><input type="range" min="0" max="1" step="0.05" data-slider="m2.nuc.irreg" data-scale="1" aria-label="${t('m2.nuc.irreg')}"></label>
-    </div>
-    ${grupo(t('m2.nuc.third'), null, segBtns('m2.nuc.view', [['resampled', t('m2.nuc.viewRes')], ['upsampled', t('m2.nuc.viewUp')], ['difference', t('m2.nuc.viewDiff')]]), 'w2-grp-col')}
+  const desl = (k, min, max, step) => `<label class="w2-field"><span>${t(`m2.nuc.${k}`)} <b data-valfor="m2.nuc.${k}"></b></span><input type="range" min="${min}" max="${max}" step="${step}" data-slider="m2.nuc.${k}" data-scale="1" aria-label="${t(`m2.nuc.${k}`)}"></label>`;
+  const controls = `${grupo(t('m2.nuc.presets'), null, segBtns('m2.nuc.mpp', MPP_PRESETS.map(v => [v, nA(v)]), true), 'w2-grp-col')}
+    <div class="w2-row w2-row-s">${field('m2.nuc.mpp', t('m2.nuc.mpp'), 'µm/px', { min: MPP_MIN })}${field('m2.nuc.diam', t('m2.nuc.diam'), 'µm', { min: 1 })}${field('m2.nuc.cell', t('m2.nuc.cell'), 'µm', { min: 2 })}${field('m2.nuc.seed', t('m2.nuc.seed'), '', { step: 1, min: 1 })}</div>
+    <div class="m2-desl">${desl('zoom', 1, 8, 1)}${desl('chrom', 0, 1, 0.05)}${desl('irreg', 0, 1, 0.05)}</div>
+    ${grupo(t('m2.nuc.third'), { key: 'm2tercera', topic: 'resample' }, segBtns('m2.nuc.view', [['resampled', t('m2.nuc.viewRes')], ['upsampled', t('m2.nuc.viewUp')], ['difference', t('m2.nuc.viewDiff')]]), 'w2-grp-col')}
     ${errBox('m2-err-nuc')}`;
-  const sim = `<div class="w2-figs">
-      <figure><canvas id="m2-nuc-src" class="w2-canvas" width="248" height="248" role="img" aria-label="${t('m2.nuc.aSrc')}"></canvas><figcaption id="m2-cap-src"></figcaption></figure>
-      <figure><canvas id="m2-nuc-res" class="w2-canvas px" width="248" height="248" role="img" aria-label="${t('m2.nuc.aRes')}"></canvas><figcaption id="m2-cap-res"></figcaption></figure>
-      <figure><canvas id="m2-nuc-third" class="w2-canvas px" width="248" height="248" role="img" aria-label="${t('m2.nuc.aThird')}"></canvas><figcaption id="m2-cap-third"></figcaption></figure>
-    </div>
-    <h4>${t('m2.nuc.strip')}</h4>
-    <div class="w2-figs" id="m2-strip">${MPP_PRESETS.map((v, i) => `<figure><canvas id="m2-strip-${i}" class="w2-canvas px" width="112" height="112" role="img" aria-label="${t('m2.nuc.aStrip', { mpp: nA(v) })}"></canvas><figcaption id="m2-strip-cap-${i}"></figcaption></figure>`).join('')}</div>`;
-  const live = cifras([{ id: 'm2-k-mpp', label: t('m2.k.mpp'), prov: 'exact' }, { id: 'm2-k-fov', label: t('m2.k.fov'), prov: 'exact' }, { id: 'm2-k-nuc', label: t('m2.k.nuc'), prov: 'exact' }], t('m2.k.note'));
-  return `<div class="w2-wide" id="m2-sec-nucleus-wrap">${banco({ id: 'm2-sec-nucleus', title: t('m2.nuc.title'), help: 'm2nuc', layout: 'side', cls: 'compacto', predict: predice({ id: 'wsi-pyramid', path: 'm2.pred' }), controls, sim, live })}
-    <div class="w2-card" style="margin-top:12px"><div id="m2-nuc-out"></div><div class="w2-warn">${t('m2.nuc.warn')}</div></div></div>`;
+  const fig = (id, cap, aria) => `<figure><div class="m2-lienzo"><canvas id="${id}" class="w2-canvas" data-fit="110-320" width="${LADO_FIG}" height="${LADO_FIG}" role="img" aria-label="${aria}"></canvas><span class="m2-barra" aria-hidden="true"><b></b></span></div><figcaption id="${cap}"></figcaption></figure>`;
+  const sim = `<div class="w2-figs m2-nucs">${fig('m2-nuc-src', 'm2-cap-src', t('m2.nuc.aSrc'))}${fig('m2-nuc-res', 'm2-cap-res', t('m2.nuc.aRes'))}${fig('m2-nuc-third', 'm2-cap-third', t('m2.nuc.aThird'))}</div>`;
+  const live = cifras([{ id: 'm2n-k-diam', label: t('m2.nuc.kDiam'), prov: 'exact' }, { id: 'm2n-k-area', label: t('m2.nuc.kArea'), prov: 'exact' }, { id: 'm2n-k-min', label: t('m2.nuc.kMin'), prov: 'exact' }, { id: 'm2n-k-dif', label: t('m2.nuc.kDiff'), prov: 'image' }]);
+  return `<div class="w2-wide" id="m2-sec-nucleus-wrap">${banco({ id: 'm2-sec-nucleus', title: t('m2.nuc.title'), topic: 'resample', help: 'm2nuc', layout: 'side', cls: 'compacto entero', predict: predice({ id: 'wsi-pyramid', path: 'm2.pred' }), controls, sim, live })}
+    <div class="w2-card m2-tira"><h4 id="m2-strip-h">${t('m2.nuc.strip')} <span class="sim-tag">${t('m2.nuc.simTag')}</span></h4>
+      <div class="w2-figs" id="m2-strip" role="group" aria-labelledby="m2-strip-h">${MPP_PRESETS.map((v, i) => `<figure><canvas id="m2-strip-${i}" class="w2-canvas px" width="168" height="168" role="img" aria-label="${t('m2.nuc.aStrip', { mpp: nA(v) })}"></canvas><figcaption id="m2-strip-cap-${i}"></figcaption></figure>`).join('')}</div>
+      ${section('m2-nuc-tabla', t('m2.nuc.table'), '<div id="m2-nuc-out"></div>')}</div></div>`;
 }
+/** Barra de escala como HTML sobre la imagen: su texto mide lo mismo con cualquier tamaño de figura */
+function ponerBarra(cv, campoUm) { const b = cv.parentElement.querySelector('.m2-barra'), um = largoBarra(campoUm); b.style.width = `${(um / campoUm * 100).toFixed(2)}%`; b.firstElementChild.textContent = `${fmt.auto(um)} µm`; }
 
 function patchHTML() {
   const ds = m2().pyr.ds;
@@ -223,37 +217,36 @@ function liveCalib() {
 function liveNucleus() {
   const n = m2().nuc, err = !(n.mpp >= MPP_MIN) || !(n.diam > 0) || !(n.cell > 0) || !(n.seed > 0);
   const e = document.getElementById('m2-err-nuc'); if (e) e.textContent = err ? t('m2.nuc.errInput', { min: nA(MPP_MIN) }) : '';
-  if (err) { put('m2-nuc-out', ''); return; }
-  const f = fuenteActual(), zoom = n.zoom, campo = FIELD_UM / zoom, mpp = n.mpp;
+  document.getElementById('m2-sec-nucleus').classList.toggle('inval', err);
+  if (err) { put('m2-nuc-out', ''); ['diam', 'area', 'min', 'dif'].forEach(k => setText(`m2n-k-${k}`, '-')); return; }
+  const f = fuenteActual(), zoom = n.zoom, campo = FIELD_UM / zoom, mpp = n.mpp, L = LADO_FIG;
   const m = f.muestreada(mpp), src = document.getElementById('m2-nuc-src'), res = document.getElementById('m2-nuc-res'), third = document.getElementById('m2-nuc-third');
-  const sctx = src.getContext('2d'); sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
-  const sw = SRC_PXSIDE(zoom), sx0 = Math.floor((768 - sw) / 2); sctx.clearRect(0, 0, 248, 248); sctx.drawImage(f.canvas, sx0, sx0, sw, sw, 0, 0, 248, 248);
-  const g = dibujarRecorte(res, m.data, m.n, zoom, { pixelado: true, rejilla: true });
-  const bar = txt => u => `${fmt.auto(u)} µm`;
-  dibujarBarra(src, campo, bar()); dibujarBarra(res, campo, bar());
+  const sw = SRC_PXSIDE(zoom), sx0 = Math.floor((768 - sw) / 2);
+  /** Recorte central de una imagen de 768 px (la fuente o algo de su tamaño), con el zoom de la vista */
+  const recorte = (cv, im) => { const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, L, L); g.drawImage(im, sx0, sx0, sw, sw, 0, 0, L, L); };
+  const lienzo = d => { const c = document.createElement('canvas'); c.width = 768; c.height = 768; c.getContext('2d').putImageData(d, 0, 0); return c; };
+  recorte(src, f.canvas); dibujarRecorte(res, m.data, m.n, zoom, { pixelado: true, rejilla: true });
   const diff = f.diferencia(mpp);
-  const tctx = third.getContext('2d');
-  if (n.view === 'resampled') { dibujarRecorte(third, m.data, m.n, zoom, { pixelado: false }); }
-  else if (n.view === 'upsampled') { const c2 = document.createElement('canvas'); c2.width = 768; c2.height = 768; c2.getContext('2d').putImageData(diff.reampliada, 0, 0); tctx.imageSmoothingEnabled = true; tctx.clearRect(0, 0, 248, 248); tctx.drawImage(c2, sx0, sx0, sw, sw, 0, 0, 248, 248); }
-  else { const c2 = document.createElement('canvas'); c2.width = 768; c2.height = 768; c2.getContext('2d').putImageData(diff.mapa, 0, 0); tctx.imageSmoothingEnabled = true; tctx.clearRect(0, 0, 248, 248); tctx.drawImage(c2, sx0, sx0, sw, sw, 0, 0, 248, 248); }
-  dibujarBarra(third, campo, bar());
+  if (n.view === 'resampled') dibujarRecorte(third, m.data, m.n, zoom, { pixelado: false }); else recorte(third, lienzo(n.view === 'upsampled' ? diff.reampliada : diff.mapa));
+  [src, res, third].forEach(cv => ponerBarra(cv, campo));
   put('m2-cap-src', `${t('m2.nuc.capSrc', { mpp: nA(SRC_MPP), px: 768 })} ${prov('sim')}`);
   put('m2-cap-res', `${t('m2.nuc.capRes', { mpp: nA(m.mppReal), px: m.n })} ${prov('image')}`);
   put('m2-cap-third', `${t(`m2.nuc.cap.${n.view}`)} ${prov('image')}`);
-  // tira con la misma fuente a otros MPP
+  // tira con la misma fuente a otros MPP; la del MPP elegido va marcada
   MPP_PRESETS.forEach((v, i) => {
-    const cv = document.getElementById(`m2-strip-${i}`), mm = f.muestreada(v); dibujarRecorte(cv, mm.data, mm.n, zoom, { pixelado: true });
-    const px = P.pixelesNucleo(n.diam, v).x; put(`m2-strip-cap-${i}`, `${nA(v)} µm/px · ${nI(mm.n)} px<br>${t('m2.nuc.nucPx', { n: fmt.num(px, 1) })}`);
+    const cv = document.getElementById(`m2-strip-${i}`), mm = f.muestreada(v); dibujarRecorte(cv, mm.data, mm.n, zoom, { pixelado: true }); cv.closest('figure').classList.toggle('on', v === mpp);
+    const px = P.pixelesNucleo(n.diam, v).x; put(`m2-strip-cap-${i}`, `<b>${nA(v)} µm/px</b>${v === mpp ? ` <span class="m2-elegido">${t('m2.nuc.chosen')}</span>` : ''}<br>${t('m2.nuc.nucPx', { n: fmt.num(px, 1) })}`);
   });
-  // cifras exactas
+  // cifras exactas: las cuatro que cambian con el MPP, pegadas a las imágenes; todas, en la tabla
   const nuc = P.pixelesNucleo(n.diam, mpp), cel = P.pixelesNucleo(n.cell, mpp), gran = P.pixelesNucleo(0.5, mpp), per = P.periodoMinimoResoluble(mpp);
+  setText('m2n-k-diam', `${fmt.auto(Math.round(nuc.x * 10) / 10)} px`); setText('m2n-k-area', `${nI(nuc.areaPx)} px`); setText('m2n-k-min', `${nA(per.x)} µm`); setText('m2n-k-dif', `${fmt.num(diff.media, 2)} / 255`);
   put('m2-nuc-out', kv([
     [t('m2.nuc.oPhys'), pv(`${nA(n.diam)} µm ${t('m2.nuc.nucleus')} · ${nA(n.cell)} µm ${t('m2.nuc.cellW')}`, 'exact')],
     [t('m2.nuc.oNucPx'), pv(`${fmt.num(nuc.x, 1)} px ${t('m2.nuc.diameter')} · ${nI(nuc.areaPx)} px ${t('m2.nuc.area')}`, 'exact')],
     [t('m2.nuc.oCellPx'), pv(`${fmt.num(cel.x, 1)} px`, 'exact')],
     [t('m2.nuc.oGranule'), pv(`${fmt.num(gran.x, 2)} px`, 'exact')],
     [t('m2.nuc.oNyq'), pv(`${n3(per.x)} µm`, 'exact')],
-    [t('m2.nuc.oField'), pv(`${nA(campo)} µm · ${t('m2.nuc.oPxScreen', { px: fmt.num(g.pxScreen, 1) })}`, 'exact')],
+    [t('m2.nuc.oField'), pv(`${nA(campo)} µm`, 'exact')],
     [t('m2.nuc.oDiff'), pv(`${fmt.num(diff.media, 2)} / 255`, 'image')]
   ]));
 }
@@ -393,25 +386,15 @@ function liveFail() {
   ]));
 }
 
-/** Cifras en vivo (franja del banco del núcleo), predicción y fragmentos de código */
-function liveCifras() {
+/** Predicciones y fragmentos de código */
+function livePredYCodigo() {
   prediceLive('wsi-pyramid', m2().pred, PRED_CORRECT); prediceLive('m2-pyramid', m2().predPir, PRED_PIR_CORRECT);
-  let mpp = null; try { mpp = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { mpp = null; }
-  if (mpp) {
-    const lv = Math.min(m2().cfg.level, m2().pyr.ds.length - 1), ds = m2().pyr.ds[lv];
-    let ex = null; try { ex = P.mppExtraccion(mpp, ds); } catch (e) { ex = null; }
-    setText('m2-k-mpp', ex ? `${nA(ex.x)}${ex.x === ex.y ? '' : ' × ' + nA(ex.y)} µm/px` : '-');
-    const f = ex ? P.fov(m2().cfg.ext, ex) : null;
-    setText('m2-k-fov', f ? `${fmt.auto(Math.round(f.x * 10) / 10)} µm` : '-');
-    let np = null; try { np = P.pixelesNucleo(m2().nuc.diam, mpp); } catch (e) { np = null; }
-    setText('m2-k-nuc', np ? `${fmt.auto(Math.round(np.x * 10) / 10)} px` : '-');
-  } else { setText('m2-k-mpp', '-'); setText('m2-k-fov', '-'); setText('m2-k-nuc', '-'); }
   const d = datosCodigo(); for (const id of [...SNIPPET_IDS, 'cfg']) codigoActualiza('m2-sec-code', id, { code: d[id].code, note: d[id].note });
   codigoLive('m2-sec-code', SNIPPET_IDS.includes(m2().snippet) || m2().snippet === 'cfg' ? m2().snippet : 'inspect');
 }
 
 export function workLive() {
-  liveCifras();
+  livePredYCodigo();
   liveCalib(); liveNucleus();
   const pir = livePyramid(); liveRegion(pir); liveCfg(pir); liveFormats(pir); liveFail();
 }

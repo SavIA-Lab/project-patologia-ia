@@ -13,7 +13,7 @@ export const state = {
   m1: { area: { w: 15, h: 15 }, pred: -1, family: 'high-volume', objective: 40, scanMode: 'area', zPlanes: 1, zStepUm: 1, relief: 4, focusPoints: 25, compression: 'none', jpegQ: 25, mppEdited: false, progress: 0.6, seams: false, banding: false, strips: false, cast: false },
   m2: {
     mppSource: 'scanner', mpp: { x: 0.25, y: 0.25 }, objective: 40,
-    nuc: { diam: 9, cell: 22, mpp: 0.5, zoom: 2, chrom: 0.5, irreg: 0.3, seed: 7, view: 'resampled' },
+    nuc: { diam: 9, cell: 22, mpp: 0.25, zoom: 2, chrom: 0.5, irreg: 0.3, seed: 7, view: 'resampled' },
     pyr: { ds: [1, 4, 16, 32], w0: 120000, h0: 80000 },
     sel: { x: 60000, y: 40000, mode: 'fov', fovUm: 224, px: 256, level: 1 },
     fail: { mppA: 0.25, mppB: 0.5, px: 224 },
