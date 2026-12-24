@@ -166,6 +166,34 @@ export function muestreoFrenteAlLimite(mpp, limiteUm) {
   const rx = l / m.x, ry = l / m.y;
   return { x: rx, y: ry, cumpleNyquist: rx >= 2 && ry >= 2, submuestreado: rx < 2 || ry < 2 };
 }
+/* Apertura numérica posible según el medio. NA = n · sen(α), así que nunca alcanza el índice n del medio que hay entre la muestra y el objetivo.
+ * Valores de Abramowitz y Davidson, "Immersion Media", Molecular Expressions (Florida State University): un objetivo seco llega en la práctica a 0,95 y el aceite de
+ * inmersión habitual tiene un índice medio de 1,515. https://micro.magnet.fsu.edu/primer/anatomy/immersion.html */
+export const NA_MAX_SECO = 0.95, INDICE_ACEITE = 1.515;
+/** Aviso para una NA escrita a mano: null, "inmersion" (no se alcanza en aire) o "aceite" (llega al índice del aceite habitual o lo supera). No bloquea ningún cálculo. */
+export function avisoNA(na) {
+  const v = positivo(na, 'na');
+  return v >= INDICE_ACEITE ? 'aceite' : v > NA_MAX_SECO ? 'inmersion' : null;
+}
+
+/** Muestreo puntual de un patrón sinusoidal de periodo `periodoUm` con un píxel cada `mpp` µm (un eje; muestras en el centro de cada píxel).
+ * Si la frecuencia del patrón supera la mitad de la de muestreo, las muestras coinciden con las de otra onda más lenta: la aparente. Frecuencias en ciclos o muestras por µm.
+ * `periodoAparente` es Infinity cuando todas las muestras valen lo mismo; sin aliasing es el periodo real. */
+export function aliasingDe(periodoUm, mpp) {
+  const T = positivo(periodoUm, 'periodoUm'), m = mppEscalar(mpp, 'mpp'), f = 1 / T, fs = 1 / m, k = f <= fs / 2 * (1 + 1e-12) ? 0 : Math.round(f / fs);
+  let fa = f - k * fs; if (Math.abs(fa) < fs * 1e-9) fa = 0;
+  return { frecuencia: f, frecuenciaMuestreo: fs, periodoMinimo: 2 * m, hayAliasing: k > 0, frecuenciaAparente: Math.abs(fa), periodoAparente: fa === 0 ? Infinity : 1 / Math.abs(fa), firmada: fa, vueltas: k };
+}
+/** Las dos ondas (valores de 0 a 1 en función de la posición en µm) y la posición de la muestra i. En cada muestra las dos valen lo mismo. */
+export function ondasDe(periodoUm, mpp) {
+  const a = aliasingDe(periodoUm, mpp), s = a.vueltas % 2 ? -1 : 1;
+  return { real: u => 0.5 + 0.5 * Math.sin(2 * Math.PI * a.frecuencia * u), aparente: u => 0.5 + 0.5 * s * Math.sin(2 * Math.PI * a.firmada * u), muestra: i => (i + 0.5) * mpp };
+}
+/** Valor medio, entre `a` y `b` µm, de un patrón sinusoidal de 0 a 1 con periodo `periodoUm` y su máximo en `periodoUm` / 4: lo que registra un píxel que cubre ese tramo */
+export function mediaPatron(periodoUm, a, b) {
+  const w = 2 * Math.PI / positivo(periodoUm, 'periodoUm'), F = u => Math.sin(w * u - Math.PI / 2) / w;
+  return 0.5 + 0.5 * (F(b) - F(a)) / positivo(b - a, 'tramo');
+}
 /** Píxeles por pulgada en el plano de la muestra para un MPP dado (1 pulgada = 25 400 µm). */
 export function mppAPpi(mpp) { const m = mppPorEje(mpp, 'mpp'); return { x: 25400 / m.x, y: 25400 / m.y }; }
 /** MPP a partir de píxeles por metro (por ejemplo, la cabecera pHYs de un PNG). Solo convierte unidades: no valida la calibración. */

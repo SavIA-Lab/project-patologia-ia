@@ -361,6 +361,36 @@ test('patchConfig: importación rechaza JSON roto, esquema o versión ajenos y c
   throwsCode(() => M.exportarPatchConfig({ ...base(), mppOriginal: null }), 'MPP_AUSENTE');
 });
 
+/* ---------------------------------------------------------------- óptica y aliasing (v2.0b4) */
+
+test('aviso de NA: ninguno hasta 0,95; inmersión por encima; aceite desde 1,515; nunca bloquea el cálculo', () => {
+  for (const [na, esperado] of [[0.1, null], [0.75, null], [0.95, null], [0.951, 'inmersion'], [1, 'inmersion'], [1.4, 'inmersion'], [1.514, 'inmersion'], [1.515, 'aceite'], [1.52, 'aceite'], [3, 'aceite']]) {
+    assert.equal(M.avisoNA(na), esperado, `NA ${na}`); assert.ok(M.limiteAbbe(550, na) > 0);
+  }
+  throwsCode(() => M.avisoNA(0), 'VALOR_INVALIDO', 'na'); throwsCode(() => M.avisoNA(null), 'TAMANO_AUSENTE', 'na');
+});
+test('aliasing: 0,4 µm con 0,25 µm/px se ve como 0,667 µm; 0,8 µm no cambia; justo en 2 muestras por periodo no hay aliasing', () => {
+  const a = M.aliasingDe(0.4, 0.25); assert.equal(a.hayAliasing, true); close(a.periodoMinimo, 0.5); close(a.frecuencia, 2.5); close(a.frecuenciaMuestreo, 4); close(a.frecuenciaAparente, 1.5); close(a.periodoAparente, 2 / 3);
+  const b = M.aliasingDe(0.8, 0.25); assert.equal(b.hayAliasing, false); close(b.periodoAparente, 0.8);
+  assert.equal(M.aliasingDe(0.5, 0.25).hayAliasing, false); assert.equal(M.aliasingDe(0.499, 0.25).hayAliasing, true);
+  assert.equal(M.aliasingDe(0.25, 0.25).periodoAparente, Infinity); assert.equal(M.aliasingDe(0.125, 0.25).periodoAparente, Infinity);
+  // un ejemplo a 1,6 y a 3,2 veces el MPP da siempre "con" y "sin" aliasing
+  for (const m of [0.1, 0.25, 0.5, 2, 7.3]) { assert.ok(M.aliasingDe(1.6 * m, m).hayAliasing); assert.ok(!M.aliasingDe(3.2 * m, m).hayAliasing); }
+  throwsCode(() => M.aliasingDe(0, 0.25), 'VALOR_INVALIDO', 'periodoUm'); throwsCode(() => M.aliasingDe(0.4, null), 'MPP_AUSENTE', 'mpp');
+});
+test('la onda aparente pasa por todas las muestras de la real, y nunca es más rápida que el límite de muestreo', () => {
+  for (const [T, m] of [[0.4, 0.25], [0.3, 0.25], [0.17, 0.25], [0.8, 0.25], [0.26, 0.25], [0.11, 0.5], [0.5, 0.25]]) {
+    const o = M.ondasDe(T, m), a = M.aliasingDe(T, m); assert.ok(a.frecuenciaAparente <= a.frecuenciaMuestreo / 2 + 1e-9);
+    for (let i = 0; i < 40; i++) close(o.real(o.muestra(i)), o.aparente(o.muestra(i)), 1e-8, `T ${T}, MPP ${m}, muestra ${i}`);
+    if (a.hayAliasing) assert.ok(Math.max(...Array.from({ length: 400 }, (_, i) => Math.abs(o.real(i * m / 37) - o.aparente(i * m / 37)))) > 0.3, 'con aliasing las dos ondas deben separarse entre muestras');
+  }
+});
+test('media del patrón en un píxel: coincide con la integral numérica; con píxeles de medio periodo alterna y con uno de un periodo es gris', () => {
+  const onda = (T, u) => 0.5 + 0.5 * Math.sin(2 * Math.PI * u / T);
+  for (const [T, a, b] of [[0.37, 0, 0.25], [0.37, 0.25, 0.5], [1, 0.1, 3.7]]) { let s = 0; const N = 20000; for (let i = 0; i < N; i++) s += onda(T, a + (i + 0.5) / N * (b - a)); close(M.mediaPatron(T, a, b), s / N, 1e-6); }
+  close(M.mediaPatron(1, 0, 0.5), 0.5 + 1 / Math.PI); close(M.mediaPatron(1, 0.5, 1), 0.5 - 1 / Math.PI); close(M.mediaPatron(1, 0, 1), 0.5);
+});
+
 /* ---------------------------------------------------------------- pureza del archivo */
 
 test('patch-math.js no importa DOM, three ni el estado, y no usa APIs del navegador', () => {
