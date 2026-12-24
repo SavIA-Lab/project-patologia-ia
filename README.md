@@ -6,7 +6,7 @@ Curso interactivo y abierto sobre IA en patología y citología digital, para qu
 
 **Sitio / Site:** <https://savia-lab.github.io/project-patologia-ia/> 
 
-> © 2026 Andrés Felipe Cardona-Mendoza, SavIA Lab-INMUBO, Universidad El Bosque. Todos los derechos reservados. Uso libre del sitio publicado para aprender y enseñar; no se permite copiar, modificar ni redistribuir el código ni los contenidos sin autorización escrita.
+> © 2026 Andrés Felipe Cardona-Mendoza. Todos los derechos reservados. Uso libre del sitio publicado para aprender y enseñar; no se permite copiar, modificar ni redistribuir el código ni los contenidos sin autorización escrita.
 >
 > All rights reserved. The published site is free to use for learning and teaching; copying, modifying or redistributing the code or content is not permitted without written authorization.
 
@@ -18,7 +18,7 @@ Curso interactivo y abierto sobre IA en patología y citología digital, para qu
 
 Un recorrido en 3D por el camino de una imagen de patología digital hasta la decisión de un modelo: lámina escaneada y pirámide multiescala, control de calidad y teselado, codificador y cambio de dominio, aprendizaje de múltiples instancias, explicabilidad y umbral clínico. Funciona en el navegador, con español e inglés, sin servidor y sin datos de pacientes.
 
-La versión 2.0a (fase «Cimientos») reorganiza la versión 3.0, que era un solo archivo HTML, en un proyecto modular. Los cinco bloques de la v3.0 son módulos provisionales; los módulos nuevos llegan en fases posteriores (ver [ROADMAP.md](ROADMAP.md)).
+La versión 2.0b está en curso. Ya están rehechos el módulo 0 (Inicio), el módulo 1 (escáner) y, en parte, el módulo 2 (pirámide). Las cuatro etapas siguientes vienen de la v3.0 y son provisionales hasta las fases posteriores (ver [ROADMAP.md](ROADMAP.md)).
 
 ### Qué no es
 
@@ -73,7 +73,17 @@ Ver [CITATION.cff](CITATION.cff).
 
 ### Autoría y herramientas
 
-Autor y director: Andrés Felipe Cardona-Mendoza (SavIA Lab-INMUBO, Universidad El Bosque, Colombia; Grupo BISITE, Universidad de Salamanca, España). Desarrollado con Claude Sonnet 5.5 (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Autor y director: Andrés Felipe Cardona-Mendoza (Grupo BISITE, Universidad de Salamanca, España; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Desarrollado con Claude Sonnet 5.5 (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Marco académico
+
+Curso de formación de la Cátedra Internacional en IA Fiable y Reto Demográfico (DemIA) de la Universidad de Salamanca, en colaboración con SavIA Lab.
+
+Producto de la tesis doctoral en curso del autor, Doctorado en Ingeniería Informática, Universidad de Salamanca. Directora de tesis: Dra. Ana Belén Gil González, codirectora de la Cátedra DemIA.
+
+### Financiación
+
+La Cátedra DemIA está financiada por la Secretaría de Estado de Digitalización e Inteligencia Artificial (referencia TSI-100933-2023-0001), en el marco del Plan de Recuperación, Transformación y Resiliencia, con fondos de la Unión Europea - NextGenerationEU.
 
 ---
 
@@ -83,7 +93,7 @@ Autor y director: Andrés Felipe Cardona-Mendoza (SavIA Lab-INMUBO, Universidad 
 
 A 3D walk through the path from a digital pathology image to a model decision: scanned slide and multi-scale pyramid, quality control and tiling, encoder and domain shift, multiple-instance learning, explainability and clinical threshold. It runs in the browser in Spanish and English, with no server and no patient data.
 
-Version 2.0a ("Foundations") rebuilds v3.0, a single HTML file, as a modular project. The five v3.0 blocks are provisional modules; new modules arrive in later phases (see [ROADMAP.md](ROADMAP.md)).
+Version 2.0b is in progress. Module 0 (Home), module 1 (scanner) and part of module 2 (pyramid) have been rebuilt. The four later stages come from v3.0 and remain provisional until later phases (see [ROADMAP.md](ROADMAP.md)).
 
 ### What it is not
 
@@ -126,4 +136,14 @@ See [CITATION.cff](CITATION.cff).
 
 ### Authorship and tools
 
-Author and director: Andrés Felipe Cardona-Mendoza (SavIA Lab-INMUBO, Universidad El Bosque, Colombia; BISITE Research Group, Universidad de Salamanca, Spain). Developed using Claude Sonnet 5.5 (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Author and director: Andrés Felipe Cardona-Mendoza (BISITE Research Group, Universidad de Salamanca, Spain; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Developed using Claude Sonnet 5.5 (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Academic context
+
+Training course of the DemIA International Chair in Trustworthy AI and the Demographic Challenge, University of Salamanca, in collaboration with SavIA Lab.
+
+An output of the author’s ongoing doctoral thesis, PhD in Computer Engineering, University of Salamanca. Thesis supervisor: Dr. Ana Belén Gil González, Co-Director of the DemIA Chair.
+
+### Funding
+
+The DemIA Chair is funded by the State Secretariat for Digitalisation and Artificial Intelligence (reference TSI-100933-2023-0001), within the Recovery, Transformation and Resilience Plan, with European Union - NextGenerationEU funds.

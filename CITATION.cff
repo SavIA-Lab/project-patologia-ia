@@ -6,11 +6,11 @@ version: "2.0b3"
 date-released: "2026-12-23"
 url: "https://savia-lab.github.io/project-patologia-ia/"
 repository-code: "https://github.com/SavIA-Lab/project-patologia-ia"
-abstract: "Curso interactivo y abierto sobre IA en patología y citología digital, con datos sintéticos, en español e inglés. / Open interactive course on AI in digital pathology and cytology, with synthetic data, in Spanish and English."
+abstract: "Curso interactivo y abierto sobre IA en patología y citología digital, con datos sintéticos, en español e inglés. / Open interactive course on AI in digital pathology and cytology, with synthetic data, in Spanish and English. Curso de formación de la Cátedra DemIA (Universidad de Salamanca), en colaboración con SavIA Lab. / Training course of the DemIA Chair (University of Salamanca), in collaboration with SavIA Lab."
 authors:
   - family-names: "Cardona-Mendoza"
     given-names: "Andrés Felipe"
-    affiliation: "SavIA Lab-INMUBO, Universidad El Bosque; Grupo BISITE, Universidad de Salamanca"
+    affiliation: "Grupo BISITE, Universidad de Salamanca; SavIA Lab-INMUBO, Universidad El Bosque"
     orcid: "https://orcid.org/0000-0002-6697-5471"
 keywords:
   - digital pathology
