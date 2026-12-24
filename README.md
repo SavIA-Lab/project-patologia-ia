@@ -83,7 +83,7 @@ Producto de la tesis doctoral en curso del autor, Doctorado en Ingeniería Infor
 
 ### Financiación
 
-La Cátedra DemIA está financiada por la Secretaría de Estado de Digitalización e Inteligencia Artificial (referencia TSI-100933-2023-0001), en el marco del Plan de Recuperación, Transformación y Resiliencia, con fondos de la Unión Europea - NextGenerationEU.
+La Cátedra DemIA cuenta con el apoyo del Ministerio para la Transformación Digital y de la Función Pública de España, a través de la convocatoria de cátedras universidad-empresa (Cátedras ENIA 2022), ayuda TSI-100933-2023-0001, cofinanciada por la Unión Europea - NextGenerationEU/PRTR.
 
 ---
 
@@ -146,4 +146,4 @@ An output of the author’s ongoing doctoral thesis, PhD in Computer Engineering
 
 ### Funding
 
-The DemIA Chair is funded by the State Secretariat for Digitalisation and Artificial Intelligence (reference TSI-100933-2023-0001), within the Recovery, Transformation and Resilience Plan, with European Union - NextGenerationEU funds.
+The DemIA Chair is supported by the Spanish Ministry for Digital Transformation and Public Service through the University-Enterprise Chair Call (Cátedras ENIA 2022), grant TSI-100933-2023-0001, co-funded by the European Union - NextGenerationEU/PRTR.
