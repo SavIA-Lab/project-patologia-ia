@@ -361,6 +361,14 @@ test('patchConfig: importación rechaza JSON roto, esquema o versión ajenos y c
   throwsCode(() => M.exportarPatchConfig({ ...base(), mppOriginal: null }), 'MPP_AUSENTE');
 });
 
+test('ventanasDe: el número de ventanas es el de numeroTiles y lo que cubren y rellenan coincide, con las tres políticas', () => {
+  for (const pol of ['descartar', 'rellenar', 'ultima-ventana']) for (const [W, P, S] of [[2000, 640, 640], [2000, 640, 320], [2000, 640, 960], [1920, 640, 640], [640, 640, 100], [500, 640, 640], [1001, 7, 3], [1500, 200, 450]]) {
+    const v = M.ventanasDe(W, P, S, pol), t = M.numeroTiles(W, W, P, S, pol), tag = `${pol} ${W}/${P}/${S}`; assert.equal(v.n, t.nx, tag);
+    const cub = new Uint8Array(W); let fuera = 0; for (let k = 0; k < v.n; k++) { const a = v.inicio(k); assert.ok(a >= 0 && (k === 0 || a > v.inicio(k - 1)), tag); for (let i = a; i < a + P; i++) if (i < W) cub[i] = 1; fuera = Math.max(fuera, a + P - W); }
+    assert.equal(W - cub.reduce((x, y) => x + y, 0), t.pxSinCubrir.x, tag); assert.equal(pol === 'rellenar' ? fuera : 0, t.pxRelleno.x, tag); if (pol !== 'rellenar') assert.ok(fuera <= 0, `${tag}: una ventana se sale`);
+  }
+});
+
 /* ---------------------------------------------------------------- óptica y aliasing (v2.0b4) */
 
 test('aviso de NA: ninguno hasta 0,95; inmersión por encima; aceite desde 1,515; nunca bloquea el cálculo', () => {

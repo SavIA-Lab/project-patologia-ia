@@ -286,6 +286,14 @@ export function numeroTiles(W, H, P, S, politicaBorde = 'descartar', opciones = 
   };
 }
 
+/** Dónde empieza cada ventana de un eje, con las mismas reglas que `numeroTiles`: { n, inicio(k) } en píxeles de la región de longitud W.
+ * Con 'ultima-ventana', la última va pegada al borde; con 'rellenar', la última puede pasarse de él (lo que sobra es relleno). */
+export function ventanasDe(W, P, S, politicaBorde = 'descartar') {
+  const w = enteroPositivo(W, 'W'), p = enteroPositivo(P, 'P'), s = enteroPositivo(S, 'S', 'STRIDE_INVALIDO');
+  const n = ventanasEje(w, p, s, politicaBorde), pegada = politicaBorde === 'ultima-ventana' && n > 0 && (n - 1) * s + p > w;
+  return { n, inicio: k => (pegada && k === n - 1 ? w - p : k * s) };
+}
+
 /** Reducción de píxeles al pasar de un tamaño `origen` a `destino`: fracción de píxeles que se pierde y factor lineal por eje.
  *  Un valor negativo indica ampliación. La reducción de píxeles NO equivale a un porcentaje de información diagnóstica perdida. */
 export function reduccionPixeles(origen, destino) {
