@@ -1,22 +1,23 @@
 /* M2 · espacio de trabajo: primero el banco de la pirámide (escena 3D, escena.js) con tres grupos de controles: calibración (A), niveles (B) y región de lectura (B).
- * Después, límite óptico y aliasing (A, optica.js), núcleo a distintos MPP (A), configuración del parche (patchConfig), caso de fallo de dos escáneres y formatos.
+ * Después, límite óptico y aliasing (A, optica.js), núcleo a distintos MPP (A), configuración del parche y caso de fallo (parche.js) y tamaño del archivo.
  * Todas las cifras salen de src/engine/patch-math.js. La estructura se dibuja una vez (html) y los valores se actualizan (live). */
 import { state, pipeline } from '../../engine/state.js';
 import * as P from '../../engine/patch-math.js';
 import { t, fmt } from '../../i18n/index.js';
 import { tr } from '../../ui/glossary.js';
 import { prov, pv } from '../../ui/provenance.js';
-import { card, field, grupo, segBtns, errBox, showErr, kv, table, claseTh, put, eq, section } from '../../ui/work2d.js';
+import { field, grupo, segBtns, errBox, showErr, kv, table, claseTh, put, eq, section } from '../../ui/work2d.js';
 import { ayuda } from '../../ui/ayuda.js';
 import { banco, cifras, tituloApoyo } from '../../ui/banco.js';
 import { predice, prediceLive } from '../../ui/predice.js';
 import { codigoModulo, codigoActualiza, codigoLive } from '../../ui/codigo.js';
 import { setText } from '../../ui/dom.js';
 import { SNIPPETS, VERIFIED_ON } from './snippets.js';
-import { FuenteNucleo, FIELD_UM, SRC_MPP, MPP_MIN, dibujarRecorte, dibujarBarra, largoBarra, escenaCelulas, dibujarEscena, remuestrearArea } from './nucleus.js';
+import { FuenteNucleo, FIELD_UM, SRC_MPP, MPP_MIN, dibujarRecorte, largoBarra } from './nucleus.js';
 import { FMT } from '../../ui/widgets.js';
 import { setState } from '../../app/controller.js';
 import { crearEscena, VISTAS } from './escena.js';
+import { parcheHTML, falloHTML, parcheLive, falloLive } from './parche.js';
 import { opticaHTML, aliasHTML, opticaLive, aliasLive } from './optica.js';
 
 const n3 = v => fmt.num(v, 3), nA = v => fmt.auto(Math.round(v * 1e4) / 1e4), nI = v => fmt.int(Math.round(v));
@@ -121,26 +122,6 @@ function nucleusHTML() {
 /** Barra de escala como HTML sobre la imagen: su texto mide lo mismo con cualquier tamaño de figura */
 function ponerBarra(cv, campoUm) { const b = cv.parentElement.querySelector('.m2-barra'), um = largoBarra(campoUm); b.style.width = `${(um / campoUm * 100).toFixed(2)}%`; b.firstElementChild.textContent = `${fmt.auto(um)} µm`; }
 
-function patchHTML() {
-  const ds = m2().pyr.ds;
-  return card('m2-sec-patch', t('m2.cfg.title'), `
-    <p class="w2-sub">${tr('m2.cfg.sub')}</p>
-    ${grupo(t('m2.cfg.level'), null, segBtns('m2.cfg.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
-    <div class="w2-row w2-row-s">${field('m2.cfg.ext', t('m2.cfg.ext'), 'px', { step: 1, min: 1 })}${field('m2.cfg.tile', t('m2.cfg.tile'), 'px', { step: 1, min: 1 })}${field('m2.cfg.enc', t('m2.cfg.enc'), 'px', { step: 1, min: 1 })}${field('m2.cfg.stride', t('m2.cfg.stride'), 'px', { step: 1, min: 1 })}</div>
-    ${grupo(t('m2.cfg.border'), null, segBtns('m2.cfg.border', P.POLITICAS_BORDE.filter(p => p !== 'roi').map(p => [p, t(`m2.cfg.b.${p}`)])), 'w2-grp-col')}
-    ${errBox('m2-err-cfg')}
-    <div id="m2-cfg-out"></div>
-    <h4>${t('m2.cfg.chain')}</h4><div id="m2-cfg-chain" class="w2-sub"></div>
-    <h4>${t('m2.cfg.target')}</h4>
-    <div class="w2-row w2-row-s">${field('m2.cfgTargetMpp', t('m2.cfg.targetMpp'), 'µm/px', { min: 0.001 })}</div>
-    <div id="m2-target-out"></div>
-    <h4>${t('m2.cfg.json')}</h4>
-    <div class="w2-row"><button type="button" class="btn btn-sm" data-action="m2-cfg-export">${t('m2.cfg.export')}</button><button type="button" class="btn btn-sm" data-action="m2-cfg-import">${t('m2.cfg.import')}</button></div>
-    <textarea id="m2-cfg-json" class="w2-area" rows="8" spellcheck="false" aria-label="${t('m2.cfg.json')}"></textarea>
-    ${errBox('m2-err-json')}
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.cfg')}</div>`, '', 'w2-wide compacto');
-}
-
 const FORMATS = ['svs', 'ndpi', 'mrxs', 'tiff', 'ometiff', 'dicom'];
 /** Tema "Formatos de archivo" del Apoyo: antes era una tabla de seis columnas en el Taller. Una ficha por formato. */
 export function formatsBody() {
@@ -152,21 +133,6 @@ function formatsHTML() {
   return `<section class="w2-card w2-wide" id="m2-sec-formats" aria-labelledby="m2-sec-formats-h" data-apoyo="formats">${tituloApoyo('m2-sec-formats', t('m2.fmt.title'), 'formats')}
     <h4>${t('m2.fmt.sizeTitle')}</h4><div id="m2-size-out"></div>
     <div class="w2-sub">${prov('exact')} ${t('m2.prov.size')}</div></section>`;
-}
-
-function failHTML() {
-  return card('m2-sec-fail', t('m2.fail.title'), `
-    <p class="w2-sub">${tr('m2.fail.sub')}</p>
-    <div class="w2-row w2-row-s">${field('m2.fail.mppA', t('m2.fail.mppA'), 'µm/px', { min: 0.01 })}${field('m2.fail.mppB', t('m2.fail.mppB'), 'µm/px', { min: 0.01 })}${field('m2.fail.px', t('m2.fail.px'), 'px', { step: 1, min: 8 })}</div>
-    ${errBox('m2-err-fail')}
-    <div class="w2-figs">
-      <figure><canvas id="m2-fail-a" class="w2-canvas" width="224" height="224" role="img" aria-label="${t('m2.fail.aA')}"></canvas><figcaption id="m2-fail-ca"></figcaption></figure>
-      <figure><canvas id="m2-fail-b" class="w2-canvas" width="224" height="224" role="img" aria-label="${t('m2.fail.aB')}"></canvas><figcaption id="m2-fail-cb"></figcaption></figure>
-      <figure><canvas id="m2-fail-c" class="w2-canvas" width="224" height="224" role="img" aria-label="${t('m2.fail.aC')}"></canvas><figcaption id="m2-fail-cc"></figcaption></figure>
-    </div>
-    <div id="m2-fail-out"></div>
-    <div class="w2-warn">${t('m2.fail.warn')}</div>
-    <div class="w2-sub">${prov('exact')} ${t('m2.prov.fail')} ${prov('sim')} ${t('m2.prov.failSim')}</div>`, '', 'w2-wide compacto');
 }
 
 const SNIPPET_IDS = ['inspect', 'read', 'patch'], PRED_CORRECT = 1;
@@ -192,7 +158,7 @@ const codeHTML = () => {
     extra: `<div class="w2-sub">${prov('spec')} ${t('m2.code.verified', { date: VERIFIED_ON })}</div><div class="w2-warn">${t('m2.code.caveat')}</div><p class="w2-sub">${tr('m2.equiv.sub')}</p>` });
 };
 export function workHTML() {
-  return `${pyramidHTML()}<div class="w2-grid">${opticaHTML()}${aliasHTML()}${nucleusHTML()}</div><div class="w2-grid">${patchHTML()}</div><div class="w2-grid">${failHTML()}${formatsHTML()}</div>${codeHTML()}`;
+  return `${pyramidHTML()}<div class="w2-grid">${opticaHTML()}${aliasHTML()}${nucleusHTML()}</div><div class="w2-grid">${parcheHTML()}${falloHTML()}${formatsHTML()}</div>${codeHTML()}`;
 }
 
 /* ---------------------------------------------------------------- actualización en vivo */
@@ -308,6 +274,11 @@ function liveRegion(pir) {
 
 /* ---------- escena ---------- */
 let esc3d = null;
+/** Lleva la región al parche configurado: tamaño digital fijo, con sus píxeles y su nivel, en la posición que ya tenía (o la más cercana que no se salga de la lámina) */
+export function verParcheEnPiramide() {
+  const c = m2().cfg, lv = Math.min(c.level, m2().pyr.ds.length - 1), e = c.ext * m2().pyr.ds[lv];
+  setState('m2.sel.mode', 'px'); setState('m2.sel.px', c.ext); setState('m2.sel.level', lv); setState('m2.grupo', 'reg'); moverA(m2().sel.x, m2().sel.y, e, e);
+}
 /** Pone la región centrada en el punto (u, v) de la lámina, en fracciones, sin salirse por la izquierda ni por arriba */
 function centrarRegion(u, v) {
   const { w0, h0, ds } = m2().pyr, s = m2().sel, d = ds[Math.min(s.level, ds.length - 1)] || 1; let mpp; try { mpp = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { return; }
@@ -316,34 +287,6 @@ function centrarRegion(u, v) {
 }
 function moverA(x, y, ex = 1, ey = 1) { const { w0, h0 } = m2().pyr, c = (v, max) => Math.round(Math.min(Math.max(0, max), Math.max(0, v))); setState('m2.sel.x', c(x, w0 - ex)); setState('m2.sel.y', c(y, h0 - ey)); }
 export const escena = () => (esc3d ||= crearEscena({ alElegir: centrarRegion, alMover: (dx, dy) => { const paso = Math.max(1, Math.round(m2().pyr.w0 / 40)); moverA(m2().sel.x + dx * paso, m2().sel.y + dy * paso); } }));
-
-function liveCfg(pir) {
-  const c = m2().cfg;
-  if (!pir) { put('m2-cfg-out', ''); put('m2-cfg-chain', ''); put('m2-target-out', ''); return; }
-  const lv = Math.min(c.level, pir.length - 1);
-  const ev = safe('m2-err-cfg', () => P.evaluarPatchConfig({ mppOriginal: mppNativo(), nivel: lv, downsample: pir[lv].downsample, tamanoExtraccion: c.ext, tamanoTile: c.tile === null ? null : c.tile, entradaEncoder: c.enc, stride: c.stride, politicaBorde: c.border }));
-  if (!ev) { put('m2-cfg-out', ''); put('m2-cfg-chain', ''); put('m2-target-out', ''); return; }
-  const w = m2().pyr.w0 / pir[lv].downsample, h = m2().pyr.h0 / pir[lv].downsample;
-  const til = safe('m2-err-cfg', () => P.numeroTiles(Math.floor(w), Math.floor(h), c.ext, c.stride, c.border));
-  put('m2-cfg-out', kv([
-    [t('m2.cfg.oMppExt'), pv(`${n3(ev.mppExtraccion.x)} × ${n3(ev.mppExtraccion.y)} µm/px`, 'exact')],
-    [t('m2.cfg.oFov'), pv(`${fmt.num(ev.fov.x, 1)} × ${fmt.num(ev.fov.y, 1)} µm`, 'exact')],
-    [t('m2.cfg.oMppTile'), pv(`${n3(ev.mppTile.x)} × ${n3(ev.mppTile.y)} µm/px`, 'exact')],
-    [t('m2.cfg.oMppEnc'), pv(`${n3(ev.mppEncoder.x)} × ${n3(ev.mppEncoder.y)} µm/px`, 'exact')],
-    [t('m2.cfg.oResize'), pv(`${n3(ev.factorResize.extraccionAEncoder.x)} × ${n3(ev.factorResize.extraccionAEncoder.y)}`, 'exact')],
-    [t('m2.cfg.oPixels'), pv(`${nI(ev.reduccion.pixelesOrigen)} → ${nI(ev.reduccion.pixelesDestino)} (${fmt.num(ev.reduccion.reduccion * 100, 2)} %)`, 'exact')],
-    [t('m2.cfg.oOverlap'), pv(`${fmt.num(ev.overlap.x * 100, 1)} % × ${fmt.num(ev.overlap.y * 100, 1)} %`, 'exact')],
-    [t('m2.cfg.oTiles'), til ? pv(`${nI(til.total)} (${nI(til.nx)} × ${nI(til.ny)}) ${t('m2.cfg.theoretical')}`, 'exact') : '-']
-  ]) + (ev.advertencias.length ? `<div class="w2-warn">${ev.advertencias.map(a => t(`m2.cfg.w.${a}`)).join('<br>')}</div>` : '') + `<p class="w2-sub">${t('m2.cfg.reduceWarn')}</p>`);
-  put('m2-cfg-chain', `${t('m2.cfg.chainTxt', { l: lv, ds: nA(pir[lv].downsample), ext: c.ext, ex: n3(ev.mppExtraccion.x), tile: c.tile === null ? c.ext : c.tile, enc: c.enc, me: n3(ev.mppEncoder.x) })}`);
-  // tamaño de parche para un MPP objetivo
-  const tg = state.m2.cfgTargetMpp;
-  const r = tg === undefined || tg === null ? null : safe('m2-err-cfg', () => P.tamanoParcheParaMpp(c.enc, tg, P.mppExtraccion(mppNativo(), pir[lv].downsample)));
-  put('m2-target-out', r ? kv([
-    [t('m2.cfg.tExact'), pv(`${fmt.num(r.exacto.x, 2)} × ${fmt.num(r.exacto.y, 2)} px`, 'exact')], [t('m2.cfg.tRound'), pv(`${nI(r.redondeado.x)} × ${nI(r.redondeado.y)} px`, 'exact')],
-    [t('m2.cfg.tErr'), pv(`${fmt.num(r.errorMpp.x, 4)} µm/px (${fmt.num(r.errorRelativo.x * 100, 2)} %)`, 'exact')]
-  ]) : `<p class="w2-sub">${t('m2.cfg.targetHint')}</p>`);
-}
 
 function liveFormats(pir) {
   if (!pir) { put('m2-size-out', ''); return; }
@@ -357,35 +300,6 @@ function liveFormats(pir) {
   ]) + `<p class="w2-sub">${t('m2.fmt.sNote')}</p>`);
 }
 
-function liveFail() {
-  const f = m2().fail, mod = state.modality;
-  const r = safe('m2-err-fail', () => {
-    const a = P.fov(f.px, f.mppA), b = P.fov(f.px, f.mppB), fix = P.tamanoParcheParaMpp(f.px, f.mppB, f.mppA);
-    return { a, b, fix, na: P.pixelesNucleo(9, f.mppA), nb: P.pixelesNucleo(9, f.mppB) };
-  });
-  if (!r) { put('m2-fail-out', ''); return; }
-  const cells = escenaCelulas(), ca = document.getElementById('m2-fail-a'), cb = document.getElementById('m2-fail-b'), cc = document.getElementById('m2-fail-c');
-  const center = { x: 0, y: 0 };
-  dibujarEscena(ca, cells, f.mppA, f.px, center, mod); dibujarEscena(cb, cells, f.mppB, f.px, center, mod);
-  dibujarBarra(ca, r.a.x, u => `${fmt.auto(u)} µm`); dibujarBarra(cb, r.b.x, u => `${fmt.auto(u)} µm`);
-  // tercera imagen: la escena de A con el tamaño que cubre el mismo campo que B, remuestreada al tamaño de entrada por promedio de área
-  const big = document.createElement('canvas'), side = r.fix.redondeado.x;
-  if (side <= 2048) {
-    dibujarEscena(big, cells, f.mppA, side, center, mod);
-    const d = big.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, side, side);
-    const out = remuestrearArea(d, side, side, f.px, f.px); cc.width = f.px; cc.height = f.px; cc.getContext('2d').putImageData(out, 0, 0); dibujarBarra(cc, r.b.x, u => `${fmt.auto(u)} µm`);
-  }
-  put('m2-fail-ca', `${t('m2.fail.capA', { mpp: nA(f.mppA), px: f.px, fov: fmt.num(r.a.x, 1) })} ${prov('sim')}`);
-  put('m2-fail-cb', `${t('m2.fail.capB', { mpp: nA(f.mppB), px: f.px, fov: fmt.num(r.b.x, 1) })} ${prov('sim')}`);
-  put('m2-fail-cc', `${t('m2.fail.capC', { side: nI(r.fix.redondeado.x), px: f.px, fov: fmt.num(r.b.x, 1) })} ${prov('image')}`);
-  put('m2-fail-out', kv([
-    [t('m2.fail.oFovA'), pv(`${fmt.num(r.a.x, 1)} µm`, 'exact')], [t('m2.fail.oFovB'), pv(`${fmt.num(r.b.x, 1)} µm`, 'exact')],
-    [t('m2.fail.oRatio'), pv(`${fmt.num(r.b.x / r.a.x, 2)}×`, 'exact')],
-    [t('m2.fail.oNuc'), pv(`${fmt.num(r.na.x, 1)} px / ${fmt.num(r.nb.x, 1)} px`, 'exact')],
-    [t('m2.fail.oFix'), pv(`${nI(r.fix.redondeado.x)} px → ${nI(f.px)} px`, 'exact')]
-  ]));
-}
-
 /** Predicciones y fragmentos de código */
 function livePredYCodigo() {
   prediceLive('wsi-pyramid', m2().pred, PRED_CORRECT); prediceLive('m2-pyramid', m2().predPir, PRED_PIR_CORRECT);
@@ -396,7 +310,7 @@ function livePredYCodigo() {
 export function workLive() {
   livePredYCodigo();
   liveCalib(); liveNucleus();
-  const pir = livePyramid(); liveRegion(pir); liveCfg(pir); liveFormats(pir); liveFail();
+  const pir = livePyramid(); liveRegion(pir); parcheLive(pir, mppNativo()); liveFormats(pir); falloLive();
 }
 
 /** Después de dibujar la estructura: el lienzo de la escena vuelve a su sitio en el banco */

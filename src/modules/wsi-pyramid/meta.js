@@ -15,6 +15,8 @@ export default {
     { id: 'optics', title: 'm2.topic.optics', body: 'm2.topic.optics.body', section: 'm2-sec-optics' },
     { id: 'alias', title: 'm2.topic.alias', body: 'm2.topic.alias.body', section: 'm2-sec-alias' },
     { id: 'resample', title: 'm2.topic.resample', body: 'm2.topic.resample.body', section: 'm2-sec-nucleus' },
+    { id: 'patch', title: 'm2.topic.patch', body: 'm2.topic.patch.body', section: 'm2-sec-patch' },
+    { id: 'fail', title: 'm2.topic.fail', body: 'm2.topic.fail.body', section: 'm2-sec-fail' },
     { id: 'formats', title: 'm2.fmt.title', body: null, section: 'm2-sec-formats' }
   ],
   teacher: { steps: 6, disc: 4, err: 4 },

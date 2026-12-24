@@ -7,7 +7,7 @@ import { t } from '../../i18n/index.js';
 import { lgRow } from '../../ui/legend.js';
 import { refrescarTema } from '../../ui/apoyo.js';
 import meta from './meta.js';
-import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody, magBody, escena } from './work.js';
+import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody, magBody, escena, verParcheEnPiramide } from './work.js';
 import { FuenteNucleo, FIELD_UM } from './nucleus.js';
 import { periodoEjemplo } from './optica.js';
 import { irASeccion } from '../../ui/indice.js';
@@ -36,6 +36,8 @@ const actions = {
   'm2-alias-ej'(el) { let m = null; try { m = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { return false; } setState('m2.alias.periodUm', periodoEjemplo(el.dataset.v, m.x)); return false; },
   /** El MPP se cambia en el banco de la pirámide: lleva allí con sus controles de calibración abiertos */
   'm2-ir-mpp'() { setState('m2.grupo', 'calib'); irASeccion('m2-sec-pyramid'); return false; },
+  'm2-ver-pir'() { verParcheEnPiramide(); irASeccion('m2-sec-pyramid'); return false; },
+  'm2-usar-ext'(el) { setState('m2.cfg.ext', +el.dataset.v); return false; },
   'm2-cfg-export'() {
     const err = document.getElementById('m2-err-json'); if (err) err.textContent = '';
     try {
