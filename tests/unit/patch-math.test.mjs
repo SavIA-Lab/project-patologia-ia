@@ -385,6 +385,10 @@ test('la onda aparente pasa por todas las muestras de la real, y nunca es más r
     if (a.hayAliasing) assert.ok(Math.max(...Array.from({ length: 400 }, (_, i) => Math.abs(o.real(i * m / 37) - o.aparente(i * m / 37)))) > 0.3, 'con aliasing las dos ondas deben separarse entre muestras');
   }
 });
+test('en el límite exacto de dos muestras por periodo el resultado depende de la fase: las muestras dan todo el contraste o ninguno', () => {
+  const T = 0.5, m = 0.25, contraste = fase => { const v = Array.from({ length: 12 }, (_, i) => Math.sin(2 * Math.PI * (i * m + fase) / T)); return Math.max(...v) - Math.min(...v); };
+  assert.equal(M.aliasingDe(T, m).hayAliasing, false); close(contraste(m / 2), 2); close(contraste(0), 0, 1e-9);
+});
 test('media del patrón en un píxel: coincide con la integral numérica; con píxeles de medio periodo alterna y con uno de un periodo es gris', () => {
   const onda = (T, u) => 0.5 + 0.5 * Math.sin(2 * Math.PI * u / T);
   for (const [T, a, b] of [[0.37, 0, 0.25], [0.37, 0.25, 0.5], [1, 0.1, 3.7]]) { let s = 0; const N = 20000; for (let i = 0; i < N; i++) s += onda(T, a + (i + 0.5) / N * (b - a)); close(M.mediaPatron(T, a, b), s / N, 1e-6); }
