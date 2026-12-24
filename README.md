@@ -6,9 +6,13 @@ Curso interactivo y abierto sobre IA en patología y citología digital, para qu
 
 **Sitio / Site:** <https://savia-lab.github.io/project-patologia-ia/> 
 
+Curso de formación de la Cátedra Internacional en IA Fiable y Reto Demográfico (DemIA) de la Universidad de Salamanca, en colaboración con SavIA Lab. Producto de la tesis doctoral en curso del autor, Doctorado en Ingeniería Informática, Universidad de Salamanca. Directora de tesis: Dra. Ana Belén Gil González, codirectora de la Cátedra DemIA.
+
+*Training course of the DemIA International Chair in Trustworthy AI and the Demographic Challenge, University of Salamanca, in collaboration with SavIA Lab. An output of the author’s ongoing doctoral thesis, PhD in Computer Engineering, University of Salamanca. Thesis supervisor: Dr. Ana Belén Gil González, Co-Director of the DemIA Chair.*
+
 > © 2026 Andrés Felipe Cardona-Mendoza. Todos los derechos reservados. Uso libre del sitio publicado para aprender y enseñar; no se permite copiar, modificar ni redistribuir el código ni los contenidos sin autorización escrita.
 >
-> All rights reserved. The published site is free to use for learning and teaching; copying, modifying or redistributing the code or content is not permitted without written authorization.
+> © 2026 Andrés Felipe Cardona-Mendoza. All rights reserved. The published site may be used freely for learning and teaching; copying, modifying or redistributing the code or the contents without written permission is not allowed.
 
 ---
 
@@ -83,7 +87,7 @@ Producto de la tesis doctoral en curso del autor, Doctorado en Ingeniería Infor
 
 ### Financiación
 
-La Cátedra DemIA está financiada por la Secretaría de Estado de Digitalización e Inteligencia Artificial (referencia TSI-100933-2023-0001), en el marco del Plan de Recuperación, Transformación y Resiliencia, con fondos de la Unión Europea - NextGenerationEU.
+La Cátedra DemIA cuenta con el apoyo del Ministerio para la Transformación Digital y de la Función Pública de España, a través de la convocatoria de cátedras universidad-empresa (Cátedras ENIA 2022), ayuda TSI-100933-2023-0001, cofinanciada por la Unión Europea - NextGenerationEU/PRTR.
 
 ---
 
@@ -146,4 +150,4 @@ An output of the author’s ongoing doctoral thesis, PhD in Computer Engineering
 
 ### Funding
 
-The DemIA Chair is funded by the State Secretariat for Digitalisation and Artificial Intelligence (reference TSI-100933-2023-0001), within the Recovery, Transformation and Resilience Plan, with European Union - NextGenerationEU funds.
+The DemIA Chair is supported by the Spanish Ministry for Digital Transformation and Public Service through the University-Enterprise Chair Call (Cátedras ENIA 2022), grant TSI-100933-2023-0001, co-funded by the European Union - NextGenerationEU/PRTR.

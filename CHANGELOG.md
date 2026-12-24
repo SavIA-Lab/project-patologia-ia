@@ -9,7 +9,9 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 
 ### Cambiado / Changed
 - Afiliaciones: Grupo BISITE primero, después SavIA Lab-INMUBO, en «Acerca de», README y `CITATION.cff`.
-- La línea de derechos de «Acerca de» y del README nombra solo al autor.
+- La línea de derechos de «Acerca de» y del README, en español e inglés, nombra solo al autor.
+- `ROADMAP.md`: mismo orden de afiliaciones en la descripción de «Acerca de».
+- Financiación de la Cátedra DemIA: la redacción nombra el ministerio, la convocatoria Cátedras ENIA 2022 y la cofinanciación europea.
 - `CITATION.cff`: el resumen menciona la Cátedra DemIA; la versión y la fecha no cambian.
 - README: «Qué es» describe el estado de la versión 2.0b.
 
