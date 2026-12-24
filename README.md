@@ -8,7 +8,7 @@ Curso interactivo y abierto sobre IA en patología y citología digital, para qu
 
 > © 2026 Andrés Felipe Cardona-Mendoza. Todos los derechos reservados. Uso libre del sitio publicado para aprender y enseñar; no se permite copiar, modificar ni redistribuir el código ni los contenidos sin autorización escrita.
 >
-> All rights reserved. The published site is free to use for learning and teaching; copying, modifying or redistributing the code or content is not permitted without written authorization.
+> © 2026 Andrés Felipe Cardona-Mendoza. All rights reserved. The published site may be used freely for learning and teaching; copying, modifying or redistributing the code or the contents without written permission is not allowed.
 
 ---
 

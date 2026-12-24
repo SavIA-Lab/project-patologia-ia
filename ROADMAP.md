@@ -62,7 +62,7 @@ Destino: un curso interactivo, abierto y citable, publicado en GitHub (`SavIA-La
   - [ ] Glosario ES-EN como documento de control (`docs/glosario-es-en.md`) con la forma preferida de cada término.
   - [ ] Pruebas automáticas: (a) las dos lenguas tienen las mismas claves; (b) no hay cadenas fijas en la interfaz; (c) recorrido de todos los módulos en ES y en EN sin errores de consola; (d) revisión de desbordamiento en ancho de escritorio y de tablet, porque los textos miden distinto en cada idioma.
   - [ ] La lista de palabras prohibidas del proyecto aplica también a los textos en inglés.
-- [ ] Pantalla "Acerca de": autor Andrés Felipe Cardona-Mendoza, SavIA Lab-INMUBO, Universidad El Bosque (Colombia), y Grupo BISITE, Universidad de Salamanca (España); declara que la herramienta se desarrolló usando Claude Sonnet 5.5; logotipo de SavIA Lab (el de la herramienta se crea después); sin logotipos de universidades hasta tener autorización escrita.
+- [ ] Pantalla "Acerca de": autor Andrés Felipe Cardona-Mendoza, Grupo BISITE, Universidad de Salamanca (España), y SavIA Lab-INMUBO, Universidad El Bosque (Colombia); declara que la herramienta se desarrolló usando Claude Sonnet 5.5; logotipo de SavIA Lab (el de la herramienta se crea después); sin logotipos de universidades hasta tener autorización escrita.
 
 ## 5. Plantilla de módulo
 
