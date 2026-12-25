@@ -101,21 +101,20 @@ function outHTML() {
     <div class="w2-sub">${prov('exact')} ${t('m1.prov.exact')} ${prov('sim')} ${t('m1.prov.sim')}</div>`, '', 'w2-wide');
 }
 
-const ARTEFACTOS = ['seams', 'banding', 'strips', 'cast'];
+const ARTEFACTOS = ['seams', 'banding', 'strips', 'cast'], ANCHO_ART = 360;
+/** Un solo recorte, antes y después de los artefactos activos, con sus interruptores al lado. Las marcas van en un SVG encima: los lienzos solo guardan los píxeles procesados.
+ * Debajo, en su propia tarjeta, el corte con los planos Z, que explica el desenfoque. */
 function artHTML() {
-  /* Un artefacto, una figura: cada tarjeta lleva su recorte (limpio o con el artefacto), el interruptor que lo activa, una frase y su medida */
-  const tarjeta = k => `<article class="m1-art-card"><canvas id="m1-art-${k}" class="w2-canvas" width="216" height="144" role="img" aria-label="${t(`m1.art.aria.${k}`)}"></canvas>
-    <div class="m1-art-b">${tog(`m1.${k}`, t(`m1.art.${k}`), '')}<p class="w2-sub">${t(`m1.art.${k}.s`)}</p><div class="m1-art-m" id="m1-art-${k}-out"></div></div></article>`;
-  const z = `<article class="m1-art-card m1-art-z"><canvas id="m1-z" class="w2-canvas" width="480" height="300" role="img" aria-label="${t('m1.z.aria')}"></canvas>
+  const fig = k => `<figure class="m1-ad"><div class="m1-ad-l"><canvas id="m1-art-${k}" class="w2-canvas" data-fit="90-260" width="${ANCHO_ART}" height="204" role="img" aria-label="${t(`m1.art.aria.${k}`)}"></canvas><svg id="m1-art-${k}-m" preserveAspectRatio="none" aria-hidden="true"></svg></div><figcaption><b>${t(`m1.art.${k}`)}</b> <span id="m1-art-${k}-cap"></span></figcaption></figure>`;
+  const controls = ARTEFACTOS.map(k => tog(`m1.${k}`, t(`m1.art.${k}`), t(`m1.art.${k}.s`))).join('');
+  const live = `${cifras([{ id: 'm1a-k-seams', label: t('m1.art.kSeams'), prov: 'sim' }, { id: 'm1a-k-banding', label: t('m1.art.kBanding'), prov: 'sim' }, { id: 'm1a-k-strips', label: t('m1.art.oof'), prov: 'sim' }, { id: 'm1a-k-lap', label: t('m1.art.lap'), prov: 'image' }, { id: 'm1a-k-cast', label: t('m1.art.castVal'), prov: 'image' }])}
+    <p class="kpi-note" id="m1-art-nota" role="status"></p>`;
+  const z = `<div class="w2-card m1-art-card m1-art-z"><canvas id="m1-z" class="w2-canvas" width="480" height="300" role="img" aria-label="${t('m1.z.aria')}"></canvas>
     <div class="m1-art-b"><h4>${t('m1.z.title')} ${ayuda('m1depth', { topic: 'zdepth', label: t('m1.z.title') })}</h4><p class="w2-sub">${tr('m1.z.sub')}</p>
       <label class="w2-field banco-prog m1-q"><span class="w2-fl"><span class="w2-gl">${t('m1.z.reliefCtl')} <b data-valfor="m1.relief"></b> µm</span></span><input type="range" min="2" max="12" step="0.5" data-slider="m1.relief" data-scale="1" aria-label="${t('m1.z.reliefCtl')}"></label>
       <ul class="m1-z-leg"><li class="ok">${t('m1.z.leg.ok')}</li><li class="no">${t('m1.z.leg.no')}</li><li class="pl">${t('m1.z.leg.pl')}</li></ul>
-      <div id="m1-z-out"></div><button type="button" class="btn btn-sm" data-action="m1-goto-ctl">${t('m1.z.goto')}</button></div></article>`;
-  return `<section class="w2-card w2-wide m1-art" id="m1-sec-art" aria-labelledby="m1-sec-art-h" data-apoyo="art">
-    <header class="banco-h">${tituloApoyo('m1-sec-art', t('m1.art.title'), 'art')}${ayuda('m1art', { topic: 'art', label: t('m1.art.title') })}</header>
-    <div class="m1-art-body"><p class="w2-sub">${t('m1.art.sub')}</p>
-      <div class="m1-arts">${ARTEFACTOS.map(tarjeta).join('')}${z}</div>
-      <div class="w2-sub">${prov('image')} ${t('m1.prov.art')} ${prov('sim')} ${t('m1.prov.artSim')}</div></div></section>`;
+      <div id="m1-z-out"></div><button type="button" class="btn btn-sm" data-action="m1-goto-ctl">${t('m1.z.goto')}</button></div></div>`;
+  return `<div class="w2-wide" id="m1-sec-art-wrap">${banco({ id: 'm1-sec-art', title: t('m1.art.title'), topic: 'art', help: 'm1art', cls: 'compacto entero', controls, sim: `<div class="m1-ads">${fig('antes')}${fig('despues')}</div>`, live })}${z}</div>`;
 }
 
 /** Dibujo de una familia con su pie. Los campos salen de los valores por defecto de la familia. */
@@ -246,33 +245,25 @@ function liveZ() {
     + `<p class="w2-sub m1-z-note">${t(d.severidad > 0 ? 'm1.z.gapNote' : 'm1.z.okNote')}</p>`);
 }
 
+/** El recorte antes y después. Los artefactos activos se suman en el orden en que ocurren: captura y unión, enfoque y, al final, el color de todo el conjunto. */
 function liveArt() {
-  if (!document.getElementById('m1-art-seams')) return;
-  const p = perfil(), W = 216, rej = SIM.rejillaVista(p, W, 4, 3), src = recorte(rej.W, rej.H), R = m1().relief;
-  for (const k of ARTEFACTOS) {
-    const cv = document.getElementById(`m1-art-${k}`); if (!cv) continue;
-    const on = !!m1()[k], banderas = { seams: false, banding: false, strips: false, cast: false, [k]: on };
-    /* Si los planos ya cubren todo el relieve, el interruptor no tendría nada que mostrar: se enseña qué pasaría con un solo plano y se dice */
-    const hip = k === 'strips' && on && SIM.parametrosDesenfoque(p, R).radio < 1, pp = hip ? { ...p, zPlanes: 1 } : p;
-    const res = SIM.procesarArtefactos(src, pp, banderas, rej, SIM.SEMILLA, R);
-    if (cv.width !== res.width || cv.height !== res.height) { cv.width = res.width; cv.height = res.height; }
-    pintar(`m1-art-${k}`, res);
-    const g = cv.getContext('2d'); g.lineWidth = 1; g.strokeStyle = 'rgba(15,118,110,.5)';
-    for (const rc of rej.rects) g.strokeRect(rc.x + 0.5, rc.y + 0.5, rc.w - 1, rc.h - 1);
-    if (k === 'strips') { g.strokeStyle = '#BE123C'; g.lineWidth = 2; for (const i of res.afectados) { const rc = rej.rects[i]; g.strokeRect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2); } }
-    let out = `<span class="w2-sub">${t('m1.art.off')}</span>`;
-    if (on) {
-      if (k === 'strips') {
-        const buena = rej.rects.findIndex((_, i) => !res.afectados.includes(i)), mala = res.afectados[0];
-        out = `${hip ? `<span class="w2-sub">${t('m1.art.oofHypo')}</span><br>` : ''}${pv(`${nI(res.afectados.length)} / ${nI(rej.rects.length)}`, 'sim')} ${t('m1.art.oof')}`;
-        if (mala !== undefined && buena >= 0) out += `<br>${t('m1.art.lap')}: ${pv(`${nI(SIM.varianzaLaplaciano(res, rej.rects[buena]))} → ${nI(SIM.varianzaLaplaciano(res, rej.rects[mala]))}`, 'image')}`;
-        else out += `<br>${t('m1.art.oofNone')}`;
-      } else if (k === 'cast') { const a = SIM.mediaRGB(src), b = SIM.mediaRGB(res); out = `${t('m1.art.castVal')}: ${pv(`Δ RGB = ${nI(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]))}`, 'image')}`; }
-      else if (k === 'seams') out = `${pv(t('m1.art.seamsVal', { n: nI(rej.rects.length) }), 'sim')}`;
-      else out = `${pv(t(rej.linea ? 'm1.art.bandCols' : 'm1.art.bandRows'), 'sim')}`;
-    }
-    put(`m1-art-${k}-out`, out);
-  }
+  if (!document.getElementById('m1-art-antes')) return;
+  const p = perfil(), rej = SIM.rejillaVista(p, ANCHO_ART, 4, 3), src = recorte(rej.W, rej.H), R = m1().relief, on = Object.fromEntries(ARTEFACTOS.map(k => [k, !!m1()[k]]));
+  /* Si los planos ya cubren todo el relieve, el interruptor del desenfoque no tendría nada que mostrar: se enseña qué pasaría con un solo plano y se dice */
+  const hip = on.strips && SIM.parametrosDesenfoque(p, R).radio < 1, sinColor = SIM.procesarArtefactos(src, hip ? { ...p, zPlanes: 1 } : p, { ...on, cast: false }, rej, SIM.SEMILLA, R);
+  const res = { ...sinColor, data: new Uint8ClampedArray(sinColor.data) }; if (on.cast) SIM.aplicarColor(res.data, p.color);
+  pintar('m1-art-antes', src); pintar('m1-art-despues', res);
+  for (const k of ['antes', 'despues']) { document.getElementById(`m1-art-${k}`).parentElement.style.setProperty('--asp', (rej.W / rej.H).toFixed(4)); document.getElementById(`m1-art-${k}-m`).setAttribute('viewBox', `0 0 ${rej.W} ${rej.H}`); }
+  // antes: dónde empieza cada campo de captura; después: los campos que salieron desenfocados
+  const ini = eje => [...new Set(rej.rects.map(r => r[eje]))].filter(v => v > 0), d = [...ini('x').map(x => `M${x} 0V${rej.H}`), ...ini('y').map(y => `M0 ${y}H${rej.W}`)].join('');
+  put('m1-art-antes-m', `<path class="b" d="${d}"></path><path d="${d}"></path>`);
+  put('m1-art-despues-m', res.afectados.map(i => rej.rects[i]).map(r => `<rect x="${r.x + 1}" y="${r.y + 1}" width="${r.w - 2}" height="${r.h - 2}"></rect>`).join(''));
+  setText('m1-art-antes-cap', t(rej.linea ? 'm1.art.capStrips' : 'm1.art.capFields')); setText('m1-art-despues-cap', t(ARTEFACTOS.some(k => on[k]) ? 'm1.art.capOn' : 'm1.art.capNone'));
+  const buena = rej.rects.findIndex((_, i) => !res.afectados.includes(i)), mala = res.afectados[0], med = SIM.mediaRGB(res), med0 = SIM.mediaRGB(sinColor);
+  setText('m1a-k-seams', on.seams ? nI(rej.rects.length) : '-'); setText('m1a-k-banding', on.banding ? t(rej.linea ? 'm1.art.bandCols' : 'm1.art.bandRows') : '-'); setText('m1a-k-strips', on.strips ? `${nI(res.afectados.length)} / ${nI(rej.rects.length)}` : '-');
+  setText('m1a-k-lap', mala !== undefined && buena >= 0 ? `${nI(SIM.varianzaLaplaciano(res, rej.rects[buena]))} → ${nI(SIM.varianzaLaplaciano(res, rej.rects[mala]))}` : '-');
+  setText('m1a-k-cast', on.cast ? nI(Math.hypot(med[0] - med0[0], med[1] - med0[1], med[2] - med0[2])) : '-');
+  put('m1-art-nota', `<span class="sim-tag">${t('common.simulated')}</span> ${t(hip ? 'm1.art.oofHypo' : 'm1.art.note')}`);
 }
 
 /** Marca común de las dos imágenes del caso de fallo: el recuadro de 224 px (el que recibe un modelo) y la regla de 10 µm, a la misma escala física */
