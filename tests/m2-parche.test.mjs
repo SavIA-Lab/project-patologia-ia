@@ -17,8 +17,13 @@ const abrir = async (w = 1440, h = 900, lang = 'es') => { const r = await openPa
 const texto = (page, sel) => page.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').trim());
 const visible = (page, sel) => page.$eval(sel, e => e.checkVisibility() && e.getBoundingClientRect().height > 0);
 const pulsar = (page, sel) => page.evaluate(s => document.querySelector(s).click(), sel).then(() => settle(page, 250));
-const poner = async (page, o) => { for (const [k, v] of Object.entries(o)) await setState(page, k, v); await settle(page, 250); };
-const ini = { 'm2.cfg.level': 0, 'm2.cfg.ext': 640, 'm2.cfg.tile': null, 'm2.cfg.enc': 224, 'm2.cfg.stride': 640, 'm2.cfg.border': 'descartar' };
+/** Fija valores del estado. La extracción es un resultado: para tener una de N px se escribe el MPP objetivo que la produce, después de lo demás. */
+const poner = async (page, { 'm2.cfg.ext': ext, ...o }) => {
+  for (const [k, v] of Object.entries(o)) await setState(page, k, v);
+  if (ext) { await setState(page, 'm2.cfgTargetMpp', await page.evaluate(e => { const m = window.__pdia.state.m2; return e * m.mpp.x * m.pyr.ds[m.cfg.level] / m.cfg.enc; }, ext)); assert.equal(await page.evaluate(() => window.__pdia.state.m2.cfg.ext), ext); }
+  await settle(page, 250);
+};
+const ini = { 'm2.cfgMpp': 0.25, 'm2.cfg.level': 0, 'm2.cfg.ext': 640, 'm2.cfg.tile': null, 'm2.cfg.enc': 224, 'm2.cfg.stride': 640, 'm2.cfg.border': 'descartar' };
 
 /** Diferencia media por canal entre el lienzo `b` y el promedio de área del lienzo `a` al tamaño de `b`, calculado aquí y no con el código del curso. `dx` corre `a` (control negativo). */
 const vieneDe = (page, a, b, dx = 0) => page.evaluate((A, B, D) => {
@@ -33,7 +38,7 @@ const lados = page => page.evaluate(() => ['ext', 'tile', 'enc'].map(k => docume
 
 test('P1 · la cadena: 640 px a 0,25 µm/px y entrada de 224 dan 160 µm y 0,714 µm/px; el tile sale de la región extraída y la entrada del encoder, del tile', async () => {
   for (const lang of LANGS) {
-    const { page, log } = await abrir(1440, 900, lang), c = lang === 'es' ? ',' : '.', cap = k => texto(page, `#m2p-${k}-cap`);
+    const { page, log } = await abrir(1440, 900, lang), c = lang === 'es' ? ',' : '.'; await poner(page, ini); const cap = k => texto(page, `#m2p-${k}-cap`);
     assert.match(await cap('ext'), new RegExp(`640 × 640 px.*0\\${c}25 µm/px.*160 µm`)); assert.match(await cap('enc'), new RegExp(`224 × 224 px.*0\\${c}714 µm/px.*160 µm`)); assert.match(await cap('tile'), new RegExp(`640 × 640 px.*0\\${c}25 µm/px.*160 µm`));
     assert.deepEqual(await lados(page), [640, 640, 224], 'los lienzos guardan los píxeles de verdad');
     assert.ok(await vieneDe(page, 'm2p-ext', 'm2p-enc') < 0.6, 'la entrada del encoder no sale de la región extraída'); assert.ok(await vieneDe(page, 'm2p-ext', 'm2p-enc', 60) > 3, 'control negativo: con la región corrida debe señalarse');
@@ -86,17 +91,14 @@ test('P3 · las tres imágenes y la rejilla son la misma escena: cambiar el tama
   noErrors(log, 'escena común'); await page.close();
 });
 
-test('P4 · MPP objetivo con botón para aplicarlo; píxel no cuadrado por ejes; tamaños que no se dibujan con mensaje y cifras; valores no válidos sin cifras', async () => {
+test('P4 · píxel no cuadrado por ejes; tamaños que no se dibujan con mensaje y cifras; valores no válidos sin cifras', async () => {
   for (const lang of LANGS) {
     const { page, log } = await abrir(1440, 900, lang), c = lang === 'es' ? ',' : '.';
-    await poner(page, { 'm2.cfgTargetMpp': 0.5 }); assert.match(await texto(page, '#m2-target-out'), /448/); await pulsar(page, '#m2-target-out button'); assert.equal(await page.evaluate(() => window.__pdia.state.m2.cfg.ext), P.tamanoParcheParaMpp(224, 0.5, 0.25).redondeado.x); assert.match(await texto(page, '#m2p-enc-cap'), new RegExp(`0\\${c}5 µm/px`));
-    // junto al campo de extracción
-    const d = await page.evaluate(() => { const a = document.getElementById('f-m2-cfg-ext').getBoundingClientRect(), b = document.getElementById('f-m2-cfgTargetMpp').getBoundingClientRect(), o = document.getElementById('m2-target-out').getBoundingClientRect(); return [Math.abs(a.top - b.top), o.top - a.bottom]; }); assert.ok(d[0] < 2 && d[1] >= 0 && d[1] < 16, JSON.stringify(d));
     await poner(page, { ...ini, 'm2.mppSource': 'manual', 'm2.mpp': { x: 0.25, y: 0.3 } }); assert.match(await texto(page, '#m2p-ext-cap'), new RegExp(`0\\${c}25 × 0\\${c}3 µm/px.*160 × 192 µm`)); assert.match(await texto(page, '#m2p-avisos'), lang === 'es' ? /MPP en x/ : /MPP in x/); assert.ok(await visible(page, '#m2p-avisos'));
     await poner(page, { 'm2.mpp': { x: 0.25, y: 0.25 } }); assert.equal(await page.$eval('#m2p-avisos', e => e.hidden), true, 'control negativo: con píxel cuadrado no hay aviso');
     await poner(page, { 'm2.cfg.ext': 3000, 'm2.cfg.stride': 3000 }); for (const k of ['ext', 'tile', 'enc']) assert.match(await texto(page, `#m2p-${k}-no`), /2[.,]048/); assert.match(await texto(page, '#m2p-ext-cap'), /750 µm/); assert.ok((await rejilla(page)).parche > 0.005, 'la rejilla se sigue viendo');
     await poner(page, { ...ini, 'm2.cfg.enc': 4000 }); assert.equal(await page.$eval('#m2p-ext-no', e => e.hidden), true); assert.equal(await page.$eval('#m2p-enc-no', e => e.hidden), false);
-    for (const [k, v] of [['m2.cfg.ext', 0], ['m2.cfg.stride', null], ['m2.cfg.enc', 1.5]]) { await poner(page, { ...ini, [k]: v }); assert.ok(await visible(page, '#m2-err-cfg'), `${k}: sin mensaje`); assert.equal(await texto(page, '#m2p-k-n'), '-'); assert.equal(await page.$eval('#m2-ver-pir', e => e.disabled), true); assert.equal(await page.$$eval('#m2-sec-patch .banco-live .prov', e => e.filter(x => x.offsetParent).length), 0); }
+    for (const [k, v] of [['m2.cfgTargetMpp', 0], ['m2.cfgMpp', null], ['m2.cfg.stride', null], ['m2.cfg.tile', 0], ['m2.cfg.enc', 0.5]]) { await poner(page, ini); await poner(page, { [k]: v }); assert.ok(await visible(page, '#m2-err-cfg'), `${k}: sin mensaje`); assert.equal(await texto(page, '#m2p-k-n'), '-'); assert.equal(await page.$eval('#m2-calc-out', e => e.innerHTML), '', `${k}: queda un resultado viejo`); assert.ok(!/tamano|entradaEncoder|mppO/.test(await texto(page, '#m2-err-cfg')), 'el mensaje usa nombres internos'); assert.equal(await page.$eval('#m2-ver-pir', e => e.disabled), true); assert.equal(await page.$$eval('#m2-sec-patch .banco-live .prov', e => e.filter(x => x.offsetParent).length), 0); }
     // ningún parche entero en el nivel: se dice, y no se dibuja uno falso
     await poner(page, { ...ini, 'm2.cfg.level': 3, 'm2.cfg.ext': 5000, 'm2.cfg.stride': 5000 }); assert.match(await texto(page, '#m2p-rej-cap'), lang === 'es' ? /ningún parche/ : /No whole patch/); const v = await rejilla(page); assert.ok(v.parche < 0.0005 && !v.ley.parche, JSON.stringify(v));
     await poner(page, ini); assert.match(await texto(page, '#m2p-enc-cap'), /224 × 224/); assert.equal(await page.$eval('#m2-sec-patch', e => e.classList.contains('inval')), false);
@@ -116,6 +118,29 @@ test('P5 · "Ver en la pirámide" deja la región en tamaño digital fijo con lo
     assert.equal(await page.$eval('#m2-cfg-json-d', e => e.open), false); await pulsar(page, '#m2-cfg-json-d summary'); assert.ok((await texto(page, '#m2-cfg-json-d .w2-sub')).length > 30); await pulsar(page, '[data-action="m2-cfg-export"]');
     const j = await page.$eval('#m2-cfg-json', e => e.value); await poner(page, { 'm2.cfg.ext': 100, 'm2.cfg.level': 0 }); await pulsar(page, '[data-action="m2-cfg-import"]'); assert.deepEqual(await page.evaluate(() => { const c = window.__pdia.state.m2.cfg; return [c.level, c.ext, c.tile, c.enc, c.stride, c.border]; }), [2, 512, null, 224, 512, 'descartar']); assert.equal(JSON.parse(j).config.nivel, 2); assert.match(await texto(page, '#m2p-ext-cap'), /512 × 512/, 'tras importar la figura no se redibujó');
     noErrors(log, `pirámide ${w} ${lang}`); await page.close();
+  }
+});
+
+test('P6 · la calculadora: MPP original, MPP objetivo y tamaño del encoder dan el tamaño de extracción, y dice que es con resize', async () => {
+  for (const lang of LANGS) {
+    const { page, log } = await abrir(1440, 900, lang), n = () => texto(page, '#m2-calc-out .m2q-n'), todo = () => texto(page, '#m2-calc-out'), es = lang === 'es', ext = () => page.evaluate(() => window.__pdia.state.m2.cfg.ext);
+    // al entrar solo se piden tres datos, y el resultado está a la vista
+    assert.equal(await page.$$eval('#m2-sec-patch .banco-controls input', e => e.filter(x => x.offsetParent).length), 3); assert.equal(await n(), '448 × 448 px'); assert.match(await todo(), /resize/); assert.match(await todo(), /crop/); assert.match(await todo(), es ? /224 × 0,5 \/ 0,25 = 448/ : /224 × 0\.5 \/ 0\.25 = 448/);
+    for (const [mpp, obj, enc, modo] of [[0.25, 0.5, 256, 'down'], [0.2528, 0.5, 224, 'down'], [0.5, 0.5, 224, 'same'], [0.5, 0.25, 224, 'up'], [0.25, 1, 384, 'down']]) {
+      await poner(page, { 'm2.cfgMpp': mpp, 'm2.cfgTargetMpp': obj, 'm2.cfg.enc': enc }); const e = Math.round(enc * obj / mpp); assert.equal((await n()).replace(/[.,]/g, ''), `${e} × ${e} px`, `${mpp}/${obj}/${enc}`); assert.equal(await ext(), e); assert.equal(await page.$eval('#m2p-ext', c => c.width), e, 'la figura no sigue al resultado');
+      assert.match(await todo(), { down: es ? /redúcelos con resize/ : /resize them down/, same: es ? /No hace falta resize/ : /No resize needed/, up: es ? /amplíalos con resize.*no añade detalle/ : /resize them up.*adds no detail/ }[modo]);
+    }
+    // los botones de aumento aproximado escriben el MPP; el MPP original es el de la lámina en todo M2, en los dos sentidos
+    await pulsar(page, '[data-set="m2.cfgMpp"][data-value="0.25"]'); await pulsar(page, '[data-set="m2.cfgTargetMpp"][data-value="1"]'); await poner(page, { 'm2.cfg.enc': 224 }); assert.equal(await n(), '896 × 896 px'); assert.match(await texto(page, '[data-set="m2.cfgMpp"][data-value="0.25"]'), /^40×$/); assert.match(await texto(page, '#m2-sec-patch .m2q-f .w2-gl'), es ? /aprox/ : /Approx/);
+    await poner(page, { 'm2.cfgMpp': 0.5 }); assert.deepEqual(await page.evaluate(() => [window.__pdia.state.m2.mppSource, window.__pdia.state.m2.mpp.x, window.__pdia.state.m2.mpp.y]), ['manual', 0.5, 0.5]);
+    await poner(page, { 'm2.mpp.x': 0.25, 'm2.mpp.y': 0.25 }); assert.equal(await page.$eval('#f-m2-cfgMpp', e => e.value), '0.25'); assert.equal(await n(), '896 × 896 px');
+    // el stride sigue al parche mientras sean iguales, y deja de seguirlo si se cambia
+    const stride = () => page.evaluate(() => window.__pdia.state.m2.cfg.stride); assert.equal(await stride(), 896); await poner(page, { 'm2.cfg.stride': 200, 'm2.cfgTargetMpp': 0.5 }); assert.equal(await stride(), 200); assert.equal(await ext(), 448);
+    // en otro nivel se cuenta con el MPP de ese nivel, y se dice
+    await poner(page, { 'm2.cfg.level': 1, 'm2.cfgTargetMpp': 2 }); assert.equal(await n(), '448 × 448 px'); assert.match(await todo(), es ? /nivel 1 \(1 µm\/px\)/ : /level 1 \(1 µm\/px\)/);
+    // el error de la captura: un MPP escrito en el tamaño del encoder
+    await poner(page, { 'm2.cfg.enc': 0.5 }); assert.match(await texto(page, '#m2-err-cfg'), es ? /píxeles enteros.*campo 2/ : /whole number of pixels.*field 2/); await poner(page, { 'm2.cfg.enc': 224 }); assert.equal(await page.$eval('#m2-err-cfg', e => e.textContent), '', 'control negativo: con un tamaño válido no queda mensaje');
+    noErrors(log, `calculadora ${lang}`); await page.close();
   }
 });
 
@@ -154,13 +179,13 @@ test('F2 · "Tamaño del archivo" en el Taller y en el índice; "Formatos de arc
 
 const BANCOS = [['m2-sec-patch', '#m2-sec-patch .m2p-l{width:230px!important;max-width:none!important}'], ['m2-sec-fail', '#m2-sec-fail .banco-simwrap{min-height:420px}']];
 test('F3 · en los bancos del parche y del fallo la figura y todos los controles se ven a la vez a 1351 x 520, 1440 x 900 y 768 x 1024 (ES y EN, Apoyo abierto y plegado, con avisos), y nada se desborda', async () => {
-  for (const [w, h] of VENTANAS) for (const lang of LANGS) for (const conAviso of [false, true]) {
-    const { page, log } = await abrir(w, h, lang); if (conAviso) await poner(page, { 'm2.cfg.stride': 960, 'm2.cfg.tile': 448, 'm2.cfgTargetMpp': 0.5 });
+  for (const [w, h] of VENTANAS) for (const lang of LANGS) for (const [conAviso, vista] of [[false, 'calc'], [true, 'calc'], [true, 'rejilla']]) {
+    const { page, log } = await abrir(w, h, lang); await setState(page, 'm2.cfgVista', vista); if (conAviso) await poner(page, { 'm2.cfg.stride': 960, 'm2.cfg.tile': 300, 'm2.cfgTargetMpp': 0.5 });
     for (const plegado of w > 980 ? [false, true] : [false]) {
       if (plegado) { await page.evaluate(() => window.__pdia.ui.plegarApoyo(true)); await settle(page, 400); }
       for (const [id, css] of BANCOS) {
-        const r = await juntos(page, id), tag = `${id} ${w}/${lang} plegado=${plegado} aviso=${conAviso}`; assert.ok(r.ok, `${tag}: ${JSON.stringify(r)}`); if (h > 520) await proximidad(page, id, tag);
-        const sale = await page.evaluate(i => { const b = document.getElementById(i), R = b.getBoundingClientRect(); return [...b.querySelectorAll('figcaption *, .kpi, .m2p-ley li, .m2p-obj *, input, button')].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > R.right + 0.5 || q.left < R.left - 0.5); }).length + [...b.querySelectorAll('figure')].filter(f => [...f.querySelectorAll('figcaption *')].some(e => { const q = e.getBoundingClientRect(), F = f.getBoundingClientRect(); return q.right > F.right + 3 || q.left < F.left - 3; })).length; }, id); assert.equal(sale, 0, `${tag}: texto desbordado`);
+        const r = await juntos(page, id), tag = `${id} ${w}/${lang} plegado=${plegado} aviso=${conAviso} ${vista}`; assert.ok(r.ok, `${tag}: ${JSON.stringify(r)}`); if (h > 520) await proximidad(page, id, tag);
+        const sale = await page.evaluate(i => { const b = document.getElementById(i), R = b.getBoundingClientRect(); return [...b.querySelectorAll('figcaption *, .kpi, .m2p-ley li, .m2q-f, .m2q-r *, input, button')].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > R.right + 0.5 || q.left < R.left - 0.5); }).length + [...b.querySelectorAll('figure')].filter(f => [...f.querySelectorAll('figcaption *')].some(e => { const q = e.getBoundingClientRect(), F = f.getBoundingClientRect(); return q.right > F.right + 3 || q.left < F.left - 3; })).length; }, id); assert.equal(sale, 0, `${tag}: texto desbordado`);
         if (h === 520 && lang === 'es' && !plegado && !conAviso) { const n = await juntos(page, id, css); assert.ok(!n.ok, `control negativo ${id}: ${JSON.stringify(n)}`); }
       }
     }

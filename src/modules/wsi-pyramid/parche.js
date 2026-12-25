@@ -15,7 +15,7 @@ import { banco, cifras } from '../../ui/banco.js';
 import { setText } from '../../ui/dom.js';
 import { dibujarEscena, remuestrearLienzo, dibujarRecorte } from './nucleus.js';
 
-const n2 = v => fmt.num(v, 2), n3 = v => fmt.num(v, 3), n1 = v => fmt.auto(Math.round(v * 10) / 10), nI = v => fmt.int(Math.round(v)), nM = v => fmt.auto(Math.round(v * 1e3) / 1e3);
+const n2 = v => fmt.num(v, 2), n3 = v => fmt.num(v, 3), n1 = v => fmt.auto(Math.round(v * 10) / 10), nI = v => fmt.int(Math.round(v)), nM = v => fmt.auto(Math.round(v * 1e3) / 1e3), nA = v => fmt.auto(Math.round(v * 1e6) / 1e6);
 const par = (q, f, u) => `${q.x === q.y ? f(q.x) : `${f(q.x)} × ${f(q.y)}`}${u}`, cuadro = (a, b, u) => `${a} × ${b} ${u}`;
 const $ = id => document.getElementById(id);
 /** Mayor lado, en píxeles, que se dibuja; los cálculos no tienen ese límite */
@@ -29,16 +29,46 @@ const figura = (id, aria, { fit, extra = '' }) => `<figure class="m2p-fig"><div 
 const flecha = '<span class="m2p-flecha" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M1 8H14M9 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 const PASOS = ['ext', 'tile', 'enc'], LEYENDA = ['parche', 'vecino', 'solape', 'sin', 'relleno', 'borde'];
 
+/* ---------------------------------------------------------------- calculadora */
+const VISTAS_CTL = ['calc', 'rejilla'], entero = v => Number.isInteger(v) && v > 0;
+let mppVisto = null;
+/** El tamaño de extracción no se escribe: sale de la entrada del encoder, su MPP objetivo y el MPP al que se lee. Se llama al dibujar y tras cada cambio de estado.
+ * El campo "MPP original" sigue al MPP de la lámina si este cambia en otro sitio, y el stride sigue al parche mientras sean iguales. */
+export function recalcularExtraccion(nativo) {
+  const m = state.m2, c = m.cfg; if (!nativo) return;
+  if (nativo.x !== mppVisto) { mppVisto = nativo.x; m.cfgMpp = nativo.x; }
+  const ds = m.pyr.ds[Math.min(c.level, m.pyr.ds.length - 1)]; if (!entero(c.enc) || !(m.cfgTargetMpp > 0) || !(nativo.x * ds > 0)) return;
+  const ext = P.tamanoParcheParaMpp(c.enc, m.cfgTargetMpp, nativo.x * ds).redondeado.x; if (c.stride === c.ext) c.stride = ext; c.ext = ext;
+}
+/** MPP objetivo que corresponde a una extracción ya decidida (al importar), con los decimales justos para que la calculadora devuelva ese mismo tamaño */
+export function objetivoDe(ext, enc, mppExtr) {
+  const v = ext * mppExtr / enc; for (let d = 2; d <= 8; d++) { const r = Number(v.toFixed(d)); if (r > 0 && P.tamanoParcheParaMpp(enc, r, mppExtr).redondeado.x === ext) return r; } return v;
+}
+/** Qué dato falta o no sirve, dicho con el nombre que tiene en pantalla */
+function errorDeDatos() {
+  const m = state.m2, c = m.cfg;
+  return !(m.cfgMpp > 0) ? 'mpp' : !(m.cfgTargetMpp > 0) ? 'target' : !entero(c.enc) ? 'enc' : !entero(c.stride) ? 'stride' : c.tile !== null && !entero(c.tile) ? 'tile' : '';
+}
+function respuesta(ev, lv, exacto, redondo) {
+  const c = state.m2.cfg, enc = `${nI(c.enc)} × ${nI(c.enc)} px`, modo = redondo.x === c.enc ? 'same' : redondo.x > c.enc ? 'down' : 'up', cuenta = `${nI(c.enc)} × ${nA(state.m2.cfgTargetMpp)} / ${nA(ev.mppExtraccion.x)} = ${fmt.auto(Math.round(exacto.x * 100) / 100)}`;
+  return `<span class="m2q-t">${lv ? t('m2.calc.takeLevel', { l: lv, mpp: nM(ev.mppExtraccion.x) }) : t('m2.calc.take')}</span><b class="m2q-n">${cuadro(nI(redondo.x), nI(redondo.y), 'px')}</b><span class="m2q-mas">${t(`m2.calc.${modo}`, { enc })}</span>
+    <code class="m2q-c m2q-mas">${cuenta}${Number.isInteger(exacto.x) ? '' : ` ≈ ${nI(redondo.x)}`}</code><span class="m2q-nota m2q-mas">${t('m2.calc.resize')}</span>`;
+}
+
 /* ---------------------------------------------------------------- estructura */
 export function parcheHTML() {
-  const ds = state.m2.pyr.ds, px = { step: 1, min: 1 };
-  const controls = `${grupo(t('m2.cfg.level'), null, segBtns('m2.cfg.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
-    <div class="w2-row w2-row-s m2p-c3 obj">${field('m2.cfg.ext', t('m2.cfg.ext'), 'px', px)}${field('m2.cfgTargetMpp', t('m2.cfg.targetMpp'), 'µm/px', { min: 0.001, help: { key: 'm2objetivo', topic: 'patch' } })}</div>
-    <div class="m2p-obj" id="m2-target-out"></div>
-    <div class="w2-row w2-row-s m2p-c3">${field('m2.cfg.tile', t('m2.cfg.tile'), 'px', { ...px, help: { key: 'm2tile', topic: 'patch' } })}${field('m2.cfg.enc', t('m2.cfg.enc'), 'px', px)}${field('m2.cfg.stride', t('m2.cfg.stride'), 'px', { ...px, help: { key: 'm2stride', topic: 'patch' } })}</div>
+  const ds = state.m2.pyr.ds, px = { step: 1, min: 1 }, aprox = (path, xs) => grupo(t('m2.calc.approx'), null, segBtns(path, P.TABLA_MPP_AUMENTO_ILUSTRATIVA.filter(r => xs.includes(r.aumento)).map(r => [r.mpp, `${r.aumento}×`]), true), 'w2-grp-col');
+  const calc = `<div class="m2q">
+      <div class="m2q-f">${field('m2.cfgMpp', t('m2.calc.mpp'), 'µm/px', { min: 0.001, help: { key: 'm2original', topic: 'mag' } })}${aprox('m2.cfgMpp', [40, 20])}</div>
+      <div class="m2q-f">${field('m2.cfgTargetMpp', t('m2.calc.target'), 'µm/px', { min: 0.001, help: { key: 'm2objetivo', topic: 'patch' } })}${aprox('m2.cfgTargetMpp', [40, 20, 10])}</div>
+      <div class="m2q-f">${field('m2.cfg.enc', t('m2.calc.size'), 'px', { ...px, help: { key: 'm2entrada', topic: 'patch' } })}</div></div>`;
+  const rej = `${grupo(t('m2.cfg.level'), null, segBtns('m2.cfg.level', ds.map((_, i) => [i, String(i)]), true), 'w2-grp-col')}
+    <div class="w2-row w2-row-s">${field('m2.cfg.stride', t('m2.cfg.stride'), 'px', { ...px, help: { key: 'm2stride', topic: 'patch' } })}${field('m2.cfg.tile', t('m2.cfg.tile'), 'px', { ...px, help: { key: 'm2tile', topic: 'patch' } })}</div>
     ${grupo(t('m2.cfg.border'), { key: 'm2borde', topic: 'patch' }, segBtns('m2.cfg.border', P.POLITICAS_BORDE.filter(p => p !== 'roi').map(p => [p, t(`m2.cfg.b.${p}`)])), 'w2-grp-col')}
-    <div class="w2-row"><button type="button" class="btn btn-sm" id="m2-ver-pir" data-action="m2-ver-pir">${t('m2.cfg.toPyramid')}</button></div>
-    ${errBox('m2-err-cfg')}`;
+    <div class="w2-row"><button type="button" class="btn btn-sm" id="m2-ver-pir" data-action="m2-ver-pir">${t('m2.cfg.toPyramid')}</button></div>`;
+  const controls = `${grupo(t('m2.grp.label'), null, segBtns('m2.cfgVista', VISTAS_CTL.map(v => [v, t(`m2.calc.v.${v}`)])), 'w2-grp-col')}
+    <div class="m2q-v" data-v="calc">${calc}</div><div class="m2q-v" data-v="rejilla">${rej}</div>
+    ${errBox('m2-err-cfg')}<div class="m2q-r" id="m2-calc-out" role="status"></div>`;
   const lupa = id => `<i class="m2p-marca" id="${id}-m"></i><canvas class="m2p-lupa" id="${id}-z" width="96" height="96" aria-hidden="true"></canvas>`;
   const sim = `<div class="m2p" id="m2-parche-fig">
       <div class="m2p-cad" role="group" aria-label="${t('m2.cfg.chain')}">${PASOS.map(k => figura(`m2p-${k}`, t(`m2.cfg.a.${k}`), { fit: '96-300', extra: lupa(`m2p-${k}`) })).join(flecha)}</div>
@@ -117,13 +147,14 @@ function dibujarRejilla({ W, H, ext, stride, borde, mpp, modalidad }) {
 export function parcheLive(pir, nativo) {
   const sec = $('m2-sec-patch'); if (!sec) return;
   const c = state.m2.cfg, lv = pir ? Math.min(c.level, pir.length - 1) : 0;
-  const r = pir ? conError('m2-err-cfg', () => {
+  document.querySelectorAll('.m2q-v').forEach(v => { v.hidden = v.dataset.v !== state.m2.cfgVista; }); $('m2-calc-out').classList.toggle('corta', state.m2.cfgVista !== 'calc');
+  const mal = errorDeDatos(), r = pir && !mal ? conError('m2-err-cfg', () => {
     const ev = P.evaluarPatchConfig({ mppOriginal: nativo, nivel: lv, downsample: pir[lv].downsample, tamanoExtraccion: c.ext, tamanoTile: c.tile, entradaEncoder: c.enc, stride: c.stride, politicaBorde: c.border });
     const W = Math.max(1, Math.floor(state.m2.pyr.w0 / pir[lv].downsample)), H = Math.max(1, Math.floor(state.m2.pyr.h0 / pir[lv].downsample)); return { ev, W, H, til: P.numeroTiles(W, H, c.ext, c.stride, c.border) };
   }) : null;
-  if (!pir) $('m2-err-cfg').textContent = t('m2.cfg.errPyramid');
+  if (mal || !pir) $('m2-err-cfg').textContent = t(mal ? `m2.calc.e.${mal}` : 'm2.cfg.errPyramid');
   sec.classList.toggle('inval', !r); $('m2-ver-pir').disabled = !r;
-  if (!r) { ['sol', 'n', 'borde', 'red'].forEach(k => setText(`m2p-k-${k}`, '-')); setText('m2p-k-borde-l', t('m2.cfg.kUnread')); PASOS.forEach(k => put(`m2p-${k}-cap`, '')); ['m2p-rej-cap', 'm2p-avisos', 'm2-cfg-out', 'm2-target-out'].forEach(i => put(i, '')); clave = ''; return; }
+  if (!r) { ['sol', 'n', 'borde', 'red'].forEach(k => setText(`m2p-k-${k}`, '-')); setText('m2p-k-borde-l', t('m2.cfg.kUnread')); PASOS.forEach(k => put(`m2p-${k}-cap`, '')); ['m2p-rej-cap', 'm2p-avisos', 'm2-cfg-out', 'm2-calc-out'].forEach(i => put(i, '')); clave = ''; return; }
   const { ev, W, H, til } = r, tile = ev.config.tamanoTile.w, q = { ext: c.ext, tile, enc: c.enc, stride: c.stride, borde: c.border, mpp: ev.mppExtraccion.x, modalidad: state.modality, W, H }, k = JSON.stringify(q);
   if (k !== clave || !$('m2p-ext').dataset.ok) { clave = k; dibujarCadena(q); ultima = dibujarRejilla(q); $('m2p-ext').dataset.ok = '1'; }
   setText('m2p-lupa-t', t('m2.cfg.ley.lupa', { um: n1(Math.min(LUPA_UM, c.ext * ev.mppExtraccion.x / 3)) }));
@@ -137,15 +168,13 @@ export function parcheLive(pir, nativo) {
   setText('m2p-k-borde-l', t(relleno ? 'm2.cfg.kPad' : 'm2.cfg.kUnread')); setText('m2p-k-borde', cuadro(nI(falta.x), nI(falta.y), 'px'));
   setText('m2p-k-red', `${nI(ev.reduccion.pixelesOrigen)} → ${nI(ev.reduccion.pixelesDestino)}`);
   const asim = ev.mppOriginal.x !== ev.mppOriginal.y; put('m2p-avisos', [...ev.advertencias.map(a => t(`m2.cfg.w.${a}`)), ...(asim ? [t('m2.cfg.axisX')] : [])].join(' ')); $('m2p-avisos').hidden = !(ev.advertencias.length || asim);
-  // tamaño de extracción para un MPP objetivo en el encoder
-  const obj = state.m2.cfgTargetMpp, o = obj > 0 ? P.tamanoParcheParaMpp(c.enc, obj, ev.mppExtraccion) : null;
-  put('m2-target-out', o ? `<span>${t('m2.cfg.tNeeds', { px: n2(o.exacto.x) })}</span> <button type="button" class="btn btn-sm" data-action="m2-usar-ext" data-v="${o.redondeado.x}">${t('m2.cfg.tUse', { px: nI(o.redondeado.x) })}</button>` : `<span>${t('m2.cfg.targetHint')}</span>`);
+  const o = P.tamanoParcheParaMpp(c.enc, state.m2.cfgTargetMpp, ev.mppExtraccion); put('m2-calc-out', respuesta(ev, lv, o.exacto, o.redondeado));
   put('m2-cfg-out', kv([
     [t('m2.cfg.oMppExt'), pv(par(ev.mppExtraccion, n3, ' µm/px'), 'exact')], [t('m2.cfg.oFov'), pv(`${n1(ev.fov.x)} × ${n1(ev.fov.y)} µm`, 'exact')],
     [t('m2.cfg.oMppTile'), pv(par(ev.mppTile, n3, ' µm/px'), 'exact')], [t('m2.cfg.oMppEnc'), pv(par(ev.mppEncoder, n3, ' µm/px'), 'exact')],
     [t('m2.cfg.oResize'), pv(par(ev.factorResize.extraccionAEncoder, n3, ''), 'exact')], [t('m2.cfg.oPixels'), pv(`${nI(ev.reduccion.pixelesOrigen)} → ${nI(ev.reduccion.pixelesDestino)} (${n2(ev.reduccion.reduccion * 100)} %)`, 'exact')],
     [t('m2.cfg.oOverlap'), pv(`${n1(ev.overlap.x * 100)} % × ${n1(ev.overlap.y * 100)} %`, 'exact')], [t('m2.cfg.oTiles'), pv(`${nI(til.total)} (${nI(til.nx)} × ${nI(til.ny)}) ${t('m2.cfg.theoretical')}`, 'exact')],
-    ...(o ? [[t('m2.cfg.tErr'), pv(`${fmt.num(o.errorMpp.x, 4)} µm/px (${n2(o.errorRelativo.x * 100)} %)`, 'exact')]] : [])
+    [t('m2.cfg.tErr'), pv(`${fmt.num(o.errorMpp.x, 4)} µm/px (${n2(o.errorRelativo.x * 100)} %)`, 'exact')]
   ]));
 }
 

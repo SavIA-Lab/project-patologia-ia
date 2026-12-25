@@ -18,7 +18,8 @@ export const state = {
     sel: { x: 60000, y: 40000, mode: 'fov', fovUm: 224, px: 256, level: 1 },
     fail: { mppA: 0.25, mppB: 0.5, px: 224 },
     optics: { lambdaNm: 550, na: 0.75 }, alias: { periodUm: 0.4 },
-    cfg: { level: 0, ext: 640, tile: null, enc: 224, stride: 640, border: 'descartar' },
+    cfg: { level: 0, ext: 448, tile: null, enc: 224, stride: 448, border: 'descartar' },   // `ext` lo calcula M2 con cfgMpp, enc y cfgTargetMpp
+    cfgMpp: 0.25, cfgTargetMpp: 0.5, cfgVista: 'calc',
     grupo: 'pyr', pred: -1, predPir: -1, predAlias: -1, format: 'svs', snippet: 'inspect'
   },
   patchSize: 224, discardBg: true, explode: 0,
