@@ -97,7 +97,7 @@ function outHTML() {
   return card('m1-sec-out', t('m1.out.title'), `
     <p class="w2-sub">${tr('m1.out.sub')}</p>
     <div id="m1-out"></div>
-    <div class="w2-warn">${t('m1.out.warn')}</div>
+    <div class="w2-warn" id="m1-out-warn"></div>
     <div class="w2-sub">${prov('exact')} ${t('m1.prov.exact')} ${prov('sim')} ${t('m1.prov.sim')}</div>`, '', 'w2-wide');
 }
 
@@ -184,9 +184,10 @@ function liveOut() {
   showErr('m1-err-ctl', err);
   const mppNote = document.getElementById('m1-mpp-note');
   if (mppNote) { const n = t(perfil().mppSource === 'user' ? 'm1.ctl.mppUser' : 'm1.ctl.mppDefault', { obj: perfil().objective }); if (mppNote.textContent !== n) mppNote.textContent = n; }
+  setText('m1-out-warn', t(m1().compression === 'none' ? 'm1.out.warnNone' : 'm1.out.warn'));
   if (!o) { put('m1-out', `<div class="w2-err" role="status">${t('m1.out.none')}</div>`); return null; }
   /* El tamaño comprimido usa la razón medida en el recorte (PNG o JPEG con la calidad vigente); sin medida, la razón ilustrativa del motor */
-  const rm = razonMedida(m1().compression), p = perfil(), ex = o.exacto, si = o.simulado, bComp = rm ? Math.ceil(ex.bytesSinComprimir / rm) : si.bytesComprimidos, mppT = `${nA(p.mpp.x)}${p.mpp.x === p.mpp.y ? '' : ' × ' + nA(p.mpp.y)} µm/px`;
+  const rm = razonMedida(m1().compression), sinComp = m1().compression === 'none', p = perfil(), ex = o.exacto, si = o.simulado, bComp = rm ? Math.ceil(ex.bytesSinComprimir / rm) : si.bytesComprimidos, mppT = `${nA(p.mpp.x)}${p.mpp.x === p.mpp.y ? '' : ' × ' + nA(p.mpp.y)} µm/px`;
   const rows = [
     [t('m1.out.mpp'), pv(mppT, 'sim'), t(p.mppSource === 'user' ? 'm1.out.mppUser' : 'm1.out.mppDefault')],
     [t('m1.out.imagePx'), pv(`${nI(ex.imagenPx.x)} × ${nI(ex.imagenPx.y)} px`, 'exact'), `${fmt.num(ex.imagenPx.x * ex.imagenPx.y / 1e9, 2)} Gpx`],
@@ -194,12 +195,10 @@ function liveOut() {
     [t('m1.out.fov'), pv(`${fmt.num(ex.campoUm.x, 0)} × ${fmt.num(ex.campoUm.y, 0)} µm`, 'exact'), t('m1.out.fovNote', { w: nI(p.frame.w), h: nI(p.frame.h) })],
     [t('m1.out.mosaic'), pv(`${nI(ex.mosaicoPx.x)} × ${nI(ex.mosaicoPx.y)} px`, 'exact'), t('m1.out.mosaicNote')],
     [t('m1.out.zdepth'), pv(`${fmt.num(ex.profundidadZUm, 2)} µm`, 'exact'), t('m1.out.zNote', { n: ex.planosZ })],
-    [t('m1.out.raw'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t('m1.out.rawNote')],
+    [t('m1.out.raw'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t(sinComp ? 'm1.out.rawNoteNone' : 'm1.out.rawNote')],
     [t('m1.out.time'), pv(tiempoTxt(si.segundos), 'sim'), t('m1.out.timeNote')],
-    /* Sin compresión no hay razón que mostrar: el archivo ocupa lo mismo que la imagen sin comprimir (v2.0b2.2) */
-    m1().compression === 'none'
-      ? [t('m1.out.compNone'), pv(bytesTxt(ex.bytesSinComprimir), 'exact'), t('m1.out.compNoneNote')]
-      : [t('m1.out.comp'), pv(bytesTxt(bComp), 'sim'), rm ? t('m1.out.compMeas', { r: fmt.num(rm, 1) }) : t('m1.out.compNote', { r: fmt.num(si.razonCompresion, 0) })]
+    /* Sin compresión no hay otra cifra que dar: el archivo ocupa lo mismo que la imagen, y lo dice la fila del tamaño sin comprimir (v2.0b5) */
+    ...(sinComp ? [] : [[t('m1.out.comp'), pv(bytesTxt(bComp), 'sim'), rm ? t('m1.out.compMeas', { r: fmt.num(rm, 1) }) : t('m1.out.compNote', { r: fmt.num(si.razonCompresion, 0) })]])
   ];
   put('m1-out', table([t('m1.out.magnitude'), t('m1.out.value'), t('m1.out.detail')], rows, 'out'));
   return { o, c };
