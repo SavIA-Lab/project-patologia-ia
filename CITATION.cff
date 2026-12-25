@@ -3,7 +3,7 @@ message: "Si usas este material, cítalo así. / If you use this material, pleas
 title: "PatologIA 3D - Patología Digital & IA: Laboratorio Interactivo 3D"
 type: software
 version: "2.0b"
-date-released: "2026-12-24"
+date-released: "2026-12-25"
 url: "https://savia-lab.github.io/project-patologia-ia/"
 repository-code: "https://github.com/SavIA-Lab/project-patologia-ia"
 abstract: "Curso interactivo y abierto sobre IA en patología y citología digital, con datos sintéticos, en español e inglés. / Open interactive course on AI in digital pathology and cytology, with synthetic data, in Spanish and English. Curso de formación de la Cátedra DemIA (Universidad de Salamanca), en colaboración con SavIA Lab. / Training course of the DemIA Chair (University of Salamanca), in collaboration with SavIA Lab."

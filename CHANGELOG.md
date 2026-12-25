@@ -2,7 +2,7 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
-## v2.0b - Pulido final: M0, M1 y M2 completos / Final polish: M0, M1 and M2 complete (2026-12-24)
+## v2.0b - Pulido final: M0, M1 y M2 completos / Final polish: M0, M1 and M2 complete (2026-12-25)
 
 ### Añadido / Added
 - M2, parche y caso de fallo: los núcleos tienen cromatina, nucléolo y borde. En la lupa se ve qué se pierde entre la región extraída y la entrada del encoder.

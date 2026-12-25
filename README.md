@@ -77,7 +77,7 @@ Ver [CITATION.cff](CITATION.cff).
 
 ### Autoría y herramientas
 
-Autor y director: Andrés Felipe Cardona-Mendoza (Grupo BISITE, Universidad de Salamanca, España; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Desarrollado con Claude Sonnet 5.5 (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Autor y director: Andrés Felipe Cardona-Mendoza (Grupo BISITE, Universidad de Salamanca, España; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Desarrollado con modelos Claude Sonnet y Claude Opus (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### Marco académico
 
@@ -140,7 +140,7 @@ See [CITATION.cff](CITATION.cff).
 
 ### Authorship and tools
 
-Author and director: Andrés Felipe Cardona-Mendoza (BISITE Research Group, Universidad de Salamanca, Spain; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Developed using Claude Sonnet 5.5 (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Author and director: Andrés Felipe Cardona-Mendoza (BISITE Research Group, Universidad de Salamanca, Spain; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Developed using Claude Sonnet and Claude Opus models (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### Academic context
 
