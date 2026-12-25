@@ -28,13 +28,13 @@ export function renderIndice() {
 /** Recalcula la marca en el cuadro siguiente (una vez por cuadro) */
 function luego() { if (!pendiente) pendiente = requestAnimationFrame(() => { pendiente = 0; marcarVigente(); }); }
 
-/** Sección que se está leyendo: la última cuyo inicio pasó la línea de lectura, a un tercio del alto útil. En la última pantalla del Taller la línea baja
- * hasta el borde, para que las secciones cortas del final también lleguen a ser la vigente. */
+/** Sección que está arriba (v2.0b5): la primera cuyo título se ve en el tercio superior de la zona útil; si ahí no hay ninguno, la anterior, que es la que ocupa ese sitio.
+ * En la última pantalla la zona que se mira crece hasta el borde inferior: el final del Taller puede no dejar que un título llegue más arriba. Sigue contando el primero que se
+ * ve, así que una sección corta al final no le quita la marca a la que está encima. `tops` son los inicios de las secciones, en orden, y `fin`, el final del Taller. */
 export function seccionVigente(tops, { arriba, abajo, fin }) {
   if (!tops.length) return -1;
-  const H = abajo - arriba, resta = Math.min(H, Math.max(0, fin - abajo)), linea = arriba + H * 0.35 + (H - resta) * 0.65;
-  let k = 0; tops.forEach((y, i) => { if (y <= linea + 0.5) k = i; });
-  return k;
+  const H = abajo - arriba, resta = Math.min(H, Math.max(0, fin - abajo)), linea = arriba + H * 0.35 + (H - resta) * 0.65, k = tops.findIndex(y => y >= arriba - 12);
+  return k < 0 ? tops.length - 1 : tops[k] <= linea + 0.5 ? k : Math.max(0, k - 1);
 }
 export function marcarVigente() {
   const nav = $('#indice'); if (!nav || nav.hidden) return;
