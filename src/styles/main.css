@@ -646,6 +646,14 @@ details.sec-d li{margin:3px 0}
 .m0-causes{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
 .m0-causes .seg-sm{flex:1 0 100%}
 .m0-causes-l{font-size:12px;font-weight:700;color:var(--ink2)}
+.m0-cons{display:flex;align-items:center;gap:6px;margin:6px 0 0;width:100%;min-width:0;color:var(--hema)}
+.m0-cons[hidden]{display:none}
+.m0-cons>svg{flex:none;margin-bottom:16px}
+.m0-cons-i{flex:none;display:grid;gap:2px;justify-items:center;font-size:11px;line-height:1.3;color:var(--ink)}
+.m0-cons-i canvas{display:block;width:72px;height:72px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.m0-cons figcaption{flex:1;min-width:0;margin-left:6px;font-size:12px;line-height:1.4;color:var(--ink2)}
+/* con poco alto, sin rótulos bajo las miniaturas: la flecha y la frase dicen cuál es cuál, y siguen en su nombre accesible */
+@media (min-width:981px) and (max-height:700px){#m0-sec-pipeline .banco-controls{gap:0}.m0-cons{margin-top:4px}.m0-cons>svg{margin:0}.m0-cons-i b{display:none}.m0-cons-i canvas{width:52px;height:52px}.m0-cons figcaption{font-size:11px;line-height:1.25}}
 .m0-flow{display:flex;align-items:stretch;gap:0;margin:0;padding:10px 10px 12px;list-style:none;min-width:0}
 .m0-step{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:0}
 .m0-arrow{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink3)}

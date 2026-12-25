@@ -78,6 +78,9 @@ function desenfocarRegion(data, W, H, rect, radio) {
   }
 }
 
+/** Desenfoca una imagen entera (promedio de caja, en su sitio) */
+export const desenfocar = (img, radio) => desenfocarRegion(img.data, img.width, img.height, { x: 0, y: 0, w: img.width, h: img.height }, radio);
+
 /** Transformación de color del perfil (ganancia por canal, gamma, saturación, brillo). Operación real sobre los píxeles. */
 export function aplicarColor(data, color) {
   const { gain, gamma, sat, bright } = color;

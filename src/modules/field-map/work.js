@@ -2,7 +2,7 @@
  * El mapa es también el recorrido del curso: al elegir un eslabón, la franja bajo el mapa ofrece "Abrir M1" (con el tiempo del registro) o dice
  * "En camino", y su tema del Apoyo explica qué entra, qué sale y qué falla.
  * Orden: portada; banco del mapa (diagrama, franja y, debajo, la predicción a la izquierda y el selector de fallo a la derecha; bajo 980 px el
- * selector va antes, pegado al diagrama); aviso de simulado y uso del curso; franja de lo real y lo simulado; sección de código. */
+ * selector va antes, pegado al diagrama; con un fallo elegido, debajo del selector va la miniatura de su consecuencia); aviso de simulado y uso del curso; franja de lo real y lo simulado; sección de código. */
 import { state } from '../../engine/state.js';
 import { t } from '../../i18n/index.js';
 import { banco } from '../../ui/banco.js';
@@ -12,6 +12,7 @@ import { put, segBtns } from '../../ui/work2d.js';
 import { ayuda } from '../../ui/ayuda.js';
 import { MODULES } from '../registry.js';
 import { icono } from '../../ui/iconos.js';
+import { consecuenciaHTML, consecuenciaLive } from './consecuencia.js';
 import { portadaHTML, portadaMasHTML, activo } from './portada.js';
 
 /** Eslabones del pipeline, en el orden del curso. `id` es también el módulo al que lleva cada uno. */
@@ -39,7 +40,7 @@ const flow = () => `<ol class="m0-flow" aria-label="${t('m0.map.aria')}">${NODES
   <button type="button" class="m0-node" data-set="m0.sel" data-value="${id}" data-st="none" aria-pressed="false">${icono(id, { cls: 'm0-ico' }).replace('<svg ', '<svg data-fit="36-56" ')}<span class="m0-code mono">${code(id)}${enCamino(id) ? ` <span class="m0-soon">${t('m0.cover.soon')}</span>` : ''}</span><span class="m0-short">${t(`m0.short.${id}`)}</span><span class="m0-state" data-state-for="${id}"></span></button>
   ${i < NODES.length - 1 ? '<span class="m0-arrow" aria-hidden="true"><svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h20M16 1.5L21 6l-5 4.5"/></svg></span>' : ''}</li>`).join('')}</ol>`;
 
-const causeControls = () => `<div class="m0-causes"><span class="m0-causes-l" id="m0-causes-l">${t('m0.map.cause')}</span>${ayuda('m0cause', { topic: 'map', label: t('m0.map.cause') })}${segBtns('m0.cause', ['none', ...Object.keys(CAUSES)].map(c => [c, t(`m0.cause.${c}`)]))}</div>`;
+const causeControls = () => `<div class="m0-causes"><span class="m0-causes-l" id="m0-causes-l">${t('m0.map.cause')}</span>${ayuda('m0cause', { topic: 'map', label: t('m0.map.cause') })}${segBtns('m0.cause', ['none', ...Object.keys(CAUSES)].map(c => [c, t(`m0.cause.${c}`)]))}</div>${consecuenciaHTML()}`;
 
 const PIPE_CODE = () => `scan  = scan_slide(slide)            # ${t('m0.code.c.scan')}
 tiles = tile(scan, size=224)         # ${t('m0.code.c.tile')}
@@ -75,5 +76,6 @@ export function workLive() {
   if (sel) parts.push(`<p class="m0-live-node"><b class="mono">${code(sel)}</b> <b>${t(`m0.node.${sel}.name`)}</b>. ${t(`m0.node.${sel}.q`)} <button type="button" class="m0-link" data-apoyo-open="${sel}">${t('m0.live.apoyo')}</button> ${abrir(sel)}</p>`);
   if (!parts.length) parts.push(`<p class="m0-live-hint">${t('m0.live.hint')}</p>`);
   put('m0-live', parts.join(''));
+  consecuenciaLive();
   prediceLive('field-map', state.m0.pred, PRED_CORRECT);
 }
