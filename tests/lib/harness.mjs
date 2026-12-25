@@ -43,6 +43,21 @@ export async function openPage(browser, url, { width = 1440, height = 900, lang 
 
 /** Espera a que los fotogramas pendientes se dibujen */
 export const settle = (page, ms = 250) => page.evaluate(m => new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), m)), ms);
+/** Espera a que la página deje de cambiar de alto: ningún bloque sigue calculando (`data-ready` vacío, la compresión de M1) y el alto del Taller no se mueve durante `quieto` ms.
+ * Si no se estabiliza en `max` ms lanza un error con los altos vistos: una página que nunca para de moverse es un defecto, no una espera más larga. */
+export async function altoEstable(page, { quieto = 300, max = 20000 } = {}) {
+  const r = await page.evaluate(async (q, m) => {
+    const vp = document.querySelector('#viewport'), w = document.querySelector('#work2d'), t0 = performance.now(), vistos = []; let alto = '', desde = t0;
+    for (;;) {
+      await new Promise(res => requestAnimationFrame(res));
+      const h = `${vp.offsetHeight}/${w.scrollHeight}`, t = performance.now();
+      if (h !== alto) { vistos.push(`${Math.round(t - t0)} ms: ${h}`); alto = h; desde = t; }
+      if (!w.querySelector('[data-ready=""]') && t - desde >= q) return { ok: true };
+      if (t - t0 > m) return { ok: false, vistos };
+    }
+  }, quieto, max);
+  if (!r.ok) throw new Error(`el alto de la página no se estabiliza: ${r.vistos.slice(-6).join(', ')}`);
+}
 export const goStage = async (page, n) => { await page.evaluate(k => window.__pdia.setStage(k, true), n); await settle(page, 150); };
 export const setState = (page, path, v) => page.evaluate((p, x) => window.__pdia.setState(p, x), path, v);
 

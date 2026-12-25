@@ -13,7 +13,7 @@ export const unitarias = () => pruebas(join(TESTS, 'unit')).map(f => `tests/unit
 export const navegador = () => pruebas(TESTS).map(f => `tests/${f}`);
 
 /** Segundos de cada archivo en 2 núcleos (suma de sus pruebas). Solo sirven para equilibrar: si falta uno, vale PESO_POR_DEFECTO. */
-export const PESOS = { 'm1-rehecho': 225, 'browser-3': 195, 'browser-2': 99, 'marco-4': 215, 'm2-piramide': 135, 'm1-muestra': 17, 'marco-3': 84, defectos: 75, 'marco-2': 72, 'marco-1': 67, 'browser-1': 66, correcciones: 44 };
+export const PESOS = { 'm1-rehecho': 225, 'browser-3': 195, 'browser-2': 99, 'marco-4': 215, 'm2-piramide': 135, 'm2-optica': 95, 'm2-parche': 125, 'deuda-v2b4': 62, 'm1-muestra': 17, 'marco-3': 84, defectos: 75, 'marco-2': 72, 'marco-1': 67, 'browser-1': 66, correcciones: 44 };
 export const PESO_POR_DEFECTO = 120;
 const peso = f => PESOS[f.replace(/^tests\/|\.test\.mjs$/g, '')] ?? PESO_POR_DEFECTO;
 

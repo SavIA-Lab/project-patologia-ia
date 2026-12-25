@@ -7,9 +7,11 @@ import { t } from '../../i18n/index.js';
 import { lgRow } from '../../ui/legend.js';
 import { refrescarTema } from '../../ui/apoyo.js';
 import meta from './meta.js';
-import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody, magBody, escena } from './work.js';
+import { workHTML, workLive, workAfterRender, mppNativo, fuenteActual, resetFuente, jsonBuf, formatsBody, magBody, escena, verParcheEnPiramide } from './work.js';
 import { FuenteNucleo, FIELD_UM } from './nucleus.js';
-
+import { periodoEjemplo } from './optica.js';
+import { recalcularExtraccion, objetivoDe } from './parche.js';
+import { irASeccion } from '../../ui/indice.js';
 
 /** Acciones de los botones del módulo. Devuelven true si hay que volver a dibujar la estructura. */
 const actions = {
@@ -31,6 +33,11 @@ const actions = {
     return true;
   },
   'm2-vista'(el) { escena().vista(el.dataset.v === 'reset' ? 'oblicua' : el.dataset.v); return false; },
+  /** Los dos ejemplos de aliasing se calculan con el MPP en uso, para que cada botón cumpla lo que dice con cualquier lámina */
+  'm2-alias-ej'(el) { let m = null; try { m = P.mppPorEje(mppNativo(), 'mpp'); } catch (e) { return false; } setState('m2.alias.periodUm', periodoEjemplo(el.dataset.v, m.x)); return false; },
+  /** El MPP se cambia en el banco de la pirámide: lleva allí con sus controles de calibración abiertos */
+  'm2-ir-mpp'() { setState('m2.grupo', 'calib'); irASeccion('m2-sec-pyramid'); return false; },
+  'm2-ver-pir'() { verParcheEnPiramide(); irASeccion('m2-sec-pyramid'); return false; },
   'm2-cfg-export'() {
     const err = document.getElementById('m2-err-json'); if (err) err.textContent = '';
     try {
@@ -48,6 +55,7 @@ const actions = {
     if (c.nivel >= n) { if (err) err.textContent = t('m2.cfg.errLevelMissing', { n: c.nivel }); return false; }
     if (Math.abs(m2.pyr.ds[c.nivel] - c.downsample) > 1e-9) { if (err) err.textContent = t('m2.cfg.errDsMismatch', { n: c.nivel, ds: c.downsample, cur: m2.pyr.ds[c.nivel] }); return false; }
     setState('m2.mppSource', 'manual'); setState('m2.mpp', { x: c.mppOriginal.x, y: c.mppOriginal.y });
+    setState('m2.cfgTargetMpp', objetivoDe(c.tamanoExtraccion.w, c.entradaEncoder.w, c.mppOriginal.x * c.downsample));
     setState('m2.cfg', { level: c.nivel, ext: c.tamanoExtraccion.w, tile: c.tamanoTile.w === c.tamanoExtraccion.w && c.tamanoTile.h === c.tamanoExtraccion.h ? null : c.tamanoTile.w, enc: c.entradaEncoder.w, stride: c.stride.x, border: c.politicaBorde });
     jsonBuf.text = ta ? ta.value : jsonBuf.text;
     return true;
@@ -56,12 +64,16 @@ const actions = {
 
 export default {
   create() {
-    resetFuente();
+    resetFuente(); recalcularExtraccion(mppNativo());
     return {
       id: meta.id, kind: '2d',
       topicBody: { formats: formatsBody, mag: magBody },
       /* El grupo de controles sigue a lo que se cambia, aunque el cambio venga de fuera (importar una configuración, un enlace) */
-      onState(path) { if (path === 'm2.mppSource' && state.m2.grupo !== 'calib') setState('m2.grupo', 'calib'); if (path.startsWith('m2.mpp') || path.startsWith('scannerProfile')) refrescarTema('mag'); },
+      onState(path) { if (path === 'm2.mppSource' && state.m2.grupo !== 'calib') setState('m2.grupo', 'calib'); 
+        // el MPP original de la calculadora del parche es el de la lámina: escribirlo ahí lo cambia en todo el módulo
+        if (path === 'm2.cfgMpp' && state.m2.cfgMpp > 0) { const v = state.m2.cfgMpp; setState('m2.mpp', { x: v, y: v }); setState('m2.mppSource', 'manual'); }
+        recalcularExtraccion(mppNativo());
+        if (path.startsWith('m2.mpp') || path.startsWith('scannerProfile')) refrescarTema('mag'); },
       salir: () => escena().salir(),
       workspace: { html: workHTML, live: workLive, afterRender: workAfterRender },
       legend: () => `${lgRow('#0F766E', t('m2.legend.exact'), true)}${lgRow('#4C3A7A', t('m2.legend.image'), true)}${lgRow('#D97706', t('m2.legend.sim'), true)}${lgRow('#BE123C', t('m2.legend.sel'), true)}`,

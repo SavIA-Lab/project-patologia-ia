@@ -127,20 +127,26 @@ async function recomprimir(src, q, modalidad) {
   return { fiel: await lienzoFiel(), png: { bytes: pb.size, img: pi, ...comparar(pi) }, jpg: { bytes: jb.size, img: ji, ...comparar(ji) } };
 }
 
+/* El códec tarda y el texto definitivo es más alto que "Calculando": sin reservarle sitio, la página crecía unos 57 px a 768 px cuando llegaba el resultado y corría lo que
+ * se estaba leyendo (y la barra Anterior / Siguiente). `hueco` ocupa desde el principio lo que ocupará el resultado, con cifras del mismo largo que no se ven ni se leen. */
+const hueco = (visible, forma) => `<span class="m1-hueco"><span aria-hidden="true">${forma}</span><span>${visible}</span></span>`;
+const infoHTML = x => `${pv(bytesTxt(x.bytes), 'image')}<br>${t('m1.comp.diff', { n: nI(x.distintos), total: nI(CROP.w * CROP.h) })}<br>${t('m1.comp.err', { e: fmt.num(x.errorMedio, 2) })}`;
+const FORMA = { png: { bytes: RAW / 2, distintos: 0, errorMedio: 0 }, jpg: { bytes: RAW / 9, distintos: CROP.w * CROP.h, errorMedio: 1 } };
+const RAZON = { png: 2, jpg: 20 };
+
 function cifrasLamina(r) {
   const s = ultima && ultima.salidas, kind = state.m1.compression;
   for (const [id, k] of [['m1c-k-png', 'lossless'], ['m1c-k-jpg', 'lossy']]) { const kp = $(id) && $(id).closest('.kpi'); if (kp) kp.classList.toggle('on', kind === k); }
   if (!s) { setText('m1c-k-raw', '-'); setText('m1c-k-png', '-'); setText('m1c-k-jpg', '-'); return; }
   const b = s.exacto.bytesSinComprimir; setText('m1c-k-raw', GB(b));
-  if (!r) { setText('m1c-k-png', '…'); setText('m1c-k-jpg', '…'); return; }
-  const rp = RAW / r.png.bytes, rj = RAW / r.jpg.bytes;
-  setText('m1c-k-png', `${GB(b / rp)} · ${fmt.num(rp, 1)} : 1`); setText('m1c-k-jpg', `${GB(b / rj)} · ${fmt.num(rj, 1)} : 1`);
+  const cifra = x => `${GB(b / x)} · ${fmt.num(x, 1)} : 1`;
+  if (!r) { for (const k of ['png', 'jpg']) $(`m1c-k-${k}`).innerHTML = hueco('…', cifra(RAZON[k])); return; }
+  setText('m1c-k-png', cifra(RAW / r.png.bytes)); setText('m1c-k-jpg', cifra(RAW / r.jpg.bytes));
 }
 
 function pintarResultado(r, q) {
   dibujar('m1-cp-png-c', r.png.img); dibujar('m1-cp-jpg-c', r.jpg.img);
-  const html = x => `${pv(bytesTxt(x.bytes), 'image')}<br>${t('m1.comp.diff', { n: nI(x.distintos), total: nI(CROP.w * CROP.h) })}<br>${t('m1.comp.err', { e: fmt.num(x.errorMedio, 2) })}`;
-  $('m1-cp-png-i').innerHTML = html(r.png); $('m1-cp-jpg-i').innerHTML = html(r.jpg);
+  $('m1-cp-png-i').innerHTML = infoHTML(r.png); $('m1-cp-jpg-i').innerHTML = infoHTML(r.jpg);
   const nota = $('m1-cp-pngnote'); if (nota) { nota.hidden = r.png.distintos === 0; nota.textContent = t(r.fiel === false ? 'm1.comp.pngNoise' : 'm1.comp.pngNote'); }
   pintarCurva(curvas.get(state.modality) || [], q, r.png.bytes);
   cifrasLamina(r);
@@ -167,7 +173,7 @@ export function compresionLive(recorte, salidas) {
   if (cache.has(key)) { pintarResultado(cache.get(key), q); return; }
   const mia = ++ticket;
   sec.dataset.ready = ''; cifrasLamina(null);
-  ['png', 'jpg'].forEach(k => { const i = $(`m1-cp-${k}-i`); if (i) i.textContent = t('m1.comp.pending'); });
+  ['png', 'jpg'].forEach(k => { const i = $(`m1-cp-${k}-i`); if (i) i.innerHTML = hueco(t('m1.comp.pending'), infoHTML(FORMA[k])); });
   recomprimir(src, q, state.modality).then(r => { cache.set(key, r); if (mia === ticket) pintarResultado(r, q); })
     .catch(() => { if (mia === ticket) { ['png', 'jpg'].forEach(k => { const i = $(`m1-cp-${k}-i`); if (i) i.textContent = t('m1.comp.fail'); }); sec.dataset.ready = 'error'; } });
 }

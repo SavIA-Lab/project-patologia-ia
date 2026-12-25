@@ -2,6 +2,30 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b4 - Las figuras de M2, dentro de su banco / M2 figures inside their benches (2026-12-24)
+
+### Añadido / Added
+- M2, límite óptico y aliasing: un banco compara el detalle que separa la óptica con lo que guardan los píxeles y avisa según la apertura numérica; otro dibuja el patrón, las muestras y la onda aparente.
+- M2, parche: la cadena región extraída, tile almacenado y entrada del encoder, con tres imágenes del mismo tejido y sus píxeles, MPP y campo visual. La rejilla del borde de la lámina muestra solapamiento, huecos y la política de borde.
+- M2, calculadora del parche: con el MPP original, el MPP objetivo y el tamaño del encoder dice a qué tamaño hay que extraer, con la cuenta a la vista y la aclaración de que es con resize.
+- M2: «Ver en la pirámide» lleva el parche al banco de la pirámide.
+- M2: temas nuevos en el Apoyo («De la lámina al encoder» y «Mismos píxeles, distinta escala»). El de aliasing explica qué pasa en el límite exacto de dos muestras por periodo.
+
+### Cambiado / Changed
+- M2: en óptica, aliasing, núcleo, parche y fallo, la figura y los controles se ven a la vez. Las tablas completas van plegadas debajo.
+- M2, caso de fallo: imágenes más grandes, la misma barra de 10 µm en las tres y el campo de un escáner marcado sobre el otro.
+- M2: la sección «Formatos de archivo» del Taller se llama «Tamaño del archivo»; los formatos siguen en el Apoyo.
+- M2: todas las imágenes de células salen de una sola escena sintética, que no cambia con el tamaño ni con el MPP.
+- M1: el corte se dibuja a 20 x 10 mm y el extendido de Pap, a 40 x 20 mm.
+
+### Corregido / Fixed
+- El símbolo «µm» ya no aparece en mayúsculas en las cabeceras de las tablas.
+- M1: la página no salta al llegar las cifras de compresión.
+- Quiz: la primera pregunta trata de niveles, factor de reducción y MPP, sin equivalencias con aumentos.
+
+### Pruebas / Tests
+- Proximidad entre figura y controles a 1351 x 520, 1440 x 900 y 768 x 1024, y comparación de las imágenes con el motor de cálculo.
+
 ## v2.0b3.1 - Marco académico / Academic context (2026-12-23)
 
 ### Añadido / Added

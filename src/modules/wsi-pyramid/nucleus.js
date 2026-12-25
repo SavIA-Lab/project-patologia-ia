@@ -146,29 +146,63 @@ export function dibujarRecorte(cv, datos, n, zoom, { pixelado = true, rejilla = 
   return { side, pxScreen };
 }
 
-/** Barra de escala: elige un largo "redondo" en µm que ocupe cerca de un cuarto del lado, la dibuja y devuelve su rótulo numérico */
-export function dibujarBarra(cv, campoUm, texto) {
-  const ctx = cv.getContext('2d'), W = cv.width, nice = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
-  const target = campoUm / 4; let barUm = nice[0]; for (const v of nice) if (v <= target * 1.3) barUm = v;
-  const len = barUm / campoUm * W;
-  ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(8, W - 30, Math.max(len + 16, 64), 22);
-  ctx.fillStyle = '#0F172A'; ctx.fillRect(14, W - 18, len, 4);
-  ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.textAlign = 'left'; ctx.fillText(texto(barUm), 14, W - 21);
-  return barUm;
-}
+/** Largo "redondo" en µm para una barra de escala que ocupe cerca de un cuarto del lado */
+export function largoBarra(campoUm) { const nice = [0.5, 1, 2, 5, 10, 20, 50, 100, 200]; let um = nice[0]; for (const v of nice) if (v <= campoUm / 4 * 1.3) um = v; return um; }
 
-/** Escena sintética de varias células para el caso de fallo: la misma escena se muestrea con distintos MPP (dibujo vectorial con semilla fija) */
-export function escenaCelulas(seed = 21, n = 14, lado = 140) {
-  const rng = new SeededRandom(seed), cells = [];
-  for (let i = 0; i < n; i++) cells.push({ x: rng.range(-lado / 2, lado / 2), y: rng.range(-lado / 2, lado / 2), rn: rng.range(3.4, 5.2), rc: rng.range(8, 12), rot: rng.range(0, 3), k: rng.next() });
-  return cells;
+/* ---------- Escena de células (parche y caso de fallo) ----------
+ * Un solo dibujo celular, en µm, para todas las imágenes: la escena no depende del MPP ni del tamaño que se mire, así que cambiar un control nunca cambia las células, solo
+ * cuántas entran y con cuántos píxeles. Se reparte en bloques de 140 µm con 14 células cada uno (la densidad de siempre), con azar con semilla por bloque, y se repite cada
+ * 12 bloques (1 680 µm). Cubre cualquier rejilla de parches. En el origen hay una célula fija con un núcleo de 9 µm, la referencia de las comparaciones. */
+const BLOQUE = 140, POR_BLOQUE = 14, NB = 12, PERIODO = BLOQUE * NB, MARGEN = 13, SEMILLA = 21;
+/** Células por µm² */
+export const DENSIDAD = POR_BLOQUE / (BLOQUE * BLOQUE);
+const CENTRAL = Object.freeze({ x: 0, y: 0, rn: 4.5, rc: 11, rot: 0.6, k: 0.6 });
+const mod = (a, n) => ((a % n) + n) % n, bloques = new Map();
+function bloque(i, j) {
+  const k = i * NB + j;
+  if (!bloques.has(k)) {
+    const r = new SeededRandom(SEMILLA + i * 7919 + j * 104729), out = [];
+    for (let q = 0; q < POR_BLOQUE; q++) out.push({ x: r.range(0, BLOQUE), y: r.range(0, BLOQUE), rn: r.range(3.4, 5.2), rc: r.range(8, 12), rot: r.range(0, 3), k: r.next() });
+    bloques.set(k, out);
+  }
+  return bloques.get(k);
 }
-export function dibujarEscena(cv, cells, mpp, px, centroUm, modality) {
-  const pal = PAL[modality] || PAL.he, ctx = cv.getContext('2d'), s = 1 / mpp;   // píxeles por µm de la imagen muestreada
-  cv.width = px; cv.height = px; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, px, px);
-  const X = u => (u - centroUm.x) * s + px / 2, Y = v => (v - centroUm.y) * s + px / 2, [nr, ng, nb] = pal.nuc;
+/** Células que tocan el rectángulo (en µm), siempre en el mismo orden: dos vistas de la misma zona se dibujan igual */
+export function escenaCelulas({ x0, y0, x1, y1 }) {
+  const out = [], de = a => Math.floor((a - MARGEN) / BLOQUE), hasta = a => Math.floor((a + MARGEN) / BLOQUE);
+  for (let j = de(y0); j <= hasta(y1); j++) for (let i = de(x0); i <= hasta(x1); i++) {
+    for (const c of bloque(mod(i, NB), mod(j, NB))) {
+      const x = c.x + i * BLOQUE, y = c.y + j * BLOQUE;
+      if (x < x0 - MARGEN || x > x1 + MARGEN || y < y0 - MARGEN || y > y1 + MARGEN) continue;
+      const px = x - Math.round(x / PERIODO) * PERIODO, py = y - Math.round(y / PERIODO) * PERIODO;
+      if (px * px + py * py > 17 * 17) out.push({ ...c, x, y });   // alrededor de la célula central no hay otras que la tapen
+    }
+  }
+  for (let j = Math.floor((y0 - MARGEN) / PERIODO); j <= Math.ceil((y1 + MARGEN) / PERIODO); j++) for (let i = Math.floor((x0 - MARGEN) / PERIODO); i <= Math.ceil((x1 + MARGEN) / PERIODO); i++) out.push({ ...CENTRAL, x: i * PERIODO, y: j * PERIODO });
+  return out;
+}
+function pintarCelulas(ctx, pal, cells, X, Y, s) {
+  const [nr, ng, nb] = pal.nuc;
   for (const c of cells) {
     ctx.beginPath(); ctx.ellipse(X(c.x), Y(c.y), c.rc * s, c.rc * 0.9 * s, c.rot, 0, 6.283); ctx.fillStyle = pal.cyto; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.ellipse(X(c.x), Y(c.y), c.rn * s, c.rn * 0.92 * s, c.rot, 0, 6.283); ctx.fillStyle = `rgba(${nr},${ng},${nb},${0.55 + 0.35 * c.k})`; ctx.fill();
   }
+}
+/** Dibuja en `cv` la escena vista con `mpp` µm por píxel: `px` píxeles por lado, con `centroUm` en el medio. Con campos de varios milímetros usa el periodo de la escena
+ * ya dibujado a esa resolución, en lugar de decenas de miles de células. */
+export function dibujarEscena(cv, mpp, px, centroUm, modality) {
+  const pal = PAL[modality] || PAL.he, s = 1 / mpp, lado = px * mpp; cv.width = px; cv.height = px;
+  const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, px, px);
+  if (lado * lado * DENSIDAD > 9000) {
+    const w = Math.max(1, Math.round(PERIODO * s)), k = w / PERIODO, p = document.createElement('canvas'); p.width = w; p.height = w; const g = p.getContext('2d'); g.fillStyle = pal.bg; g.fillRect(0, 0, w, w);
+    pintarCelulas(g, pal, escenaCelulas({ x0: 0, y0: 0, x1: PERIODO, y1: PERIODO }), u => u * k, v => v * k, k);
+    const t = ctx.createPattern(p, 'repeat'), q = s / k; t.setTransform(new DOMMatrix([q, 0, 0, q, px / 2 - centroUm.x * s, px / 2 - centroUm.y * s])); ctx.fillStyle = t; ctx.fillRect(0, 0, px, px); return;
+  }
+  const x0 = centroUm.x - lado / 2, y0 = centroUm.y - lado / 2;
+  pintarCelulas(ctx, pal, escenaCelulas({ x0, y0, x1: x0 + lado, y1: y0 + lado }), u => (u - x0) * s, v => (v - y0) * s, s);
+}
+/** Remuestrea un lienzo cuadrado a `px` píxeles por lado, por promedio de área, sobre `cv` */
+export function remuestrearLienzo(cv, origen, px) {
+  const n = origen.width, d = remuestrearArea(origen.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, n, n), n, n, px, px);
+  cv.width = px; cv.height = px; cv.getContext('2d', { willReadFrequently: true }).putImageData(d, 0, 0);
 }

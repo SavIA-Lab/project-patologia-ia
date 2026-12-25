@@ -1,13 +1,18 @@
 /* M1 · la muestra sobre el portaobjetos, a escala: silueta de un corte (H&E, IHC) o de un extendido (Pap) hecha con el tejido sintético del curso.
  *
  * Hay una sola correspondencia entre milímetros y textura, para que lo que queda dentro del recuadro sea lo que después se escanea: la textura base (2:1) ocupa
- * TEJIDO_MM sobre el vidrio, centrada en CENTRO_MM, y el área que escribe la persona es un recuadro centrado en el mismo punto. La silueta es la única fuente de los
+ * `tejidoDe(modalidad)` sobre el vidrio, centrada en CENTRO_MM, y el área que escribe la persona es un recuadro centrado en el mismo punto. La silueta es la única fuente de los
  * dos dibujos (el vidrio y la imagen que genera el escaneo).
+ * Los dos tamaños son elecciones del dibujo, no cifras de referencia, y dependen de la preparación:
+ *  - corte (H&E, IHC), 20 x 10 mm: cabe en un casete histológico estándar, que por dentro mide unos 30 x 26 mm
+ *    (Ted Pella, https://tedpella.com/embedding_html/Cellpath_Tissue_Processing_Cassettes.aspx). El área por defecto, 15 x 15 mm, es más alta que el corte;
+ *  - extendido (Pap), 40 x 20 mm: no pasa por un casete, se extiende sobre las dos mitades del portaobjetos
+ *    (Wisconsin State Laboratory of Hygiene, https://www.slh.wisc.edu/clinical/cytology/analytical-services/conventional-pap-smear/).
  * Lo que está a escala es el vidrio, la silueta y el recuadro. Las células no: a esa escala un núcleo real no se vería, y el pie de la figura lo dice. */
 import { evaluateBiologicalSignals } from '../../engine/bio.js';
 import { clamp, smoothstep, vnoise, makeCanvas } from '../../engine/util.js';
 
-export const VIDRIO_MM = { w: 75, h: 25 }, TEJIDO_MM = { w: 40, h: 20 }, CENTRO_MM = { x: 43.5, y: 12.5 };
+export const VIDRIO_MM = { w: 75, h: 25 }, CORTE_MM = { w: 20, h: 10 }, EXTENDIDO_MM = { w: 40, h: 20 }, CENTRO_MM = { x: 43.5, y: 12.5 };
 /** Área mayor que se dibuja; los cálculos usan siempre el valor escrito */
 export const AREA_MAX = { w: 48, h: 22 };
 const ETIQUETA_MM = { x: 1, y: 1.5, w: 11, h: 22 }, PIE_MM = 3.25, FONDO = '#F8F8FB', VIDRIO = '#EEF2F6';
@@ -15,6 +20,8 @@ const ETIQUETA_MM = { x: 1, y: 1.5, w: 11, h: 22 }, PIE_MM = 3.25, FONDO = '#F8F
 export const LIENZO = { w: VIDRIO_MM.w * 16, h: (VIDRIO_MM.h + PIE_MM) * 16 };
 
 export const esCorte = modalidad => modalidad !== 'pap';
+/** Tamaño de lo que hay sobre el vidrio, en mm */
+export const tejidoDe = modalidad => (esCorte(modalidad) ? CORTE_MM : EXTENDIDO_MM);
 export const areaDibujada = a => (a.w > 0 && a.h > 0 ? { w: Math.min(a.w, AREA_MAX.w), h: Math.min(a.h, AREA_MAX.h) } : null);
 /** Recuadro del área sobre el vidrio, en mm */
 export const recuadro = a => ({ x: CENTRO_MM.x - a.w / 2, y: CENTRO_MM.y - a.h / 2, w: a.w, h: a.h });
@@ -44,16 +51,17 @@ export function silueta(fuente, modalidad) {
 
 /** Lo que hay dentro del recuadro, con la resolución de la textura: es la imagen que genera el escaneo */
 export function imagenDelArea({ area, fuente, modalidad }) {
-  const s = silueta(fuente, modalidad), k = s.width / TEJIDO_MM.w, cv = makeCanvas(Math.max(8, Math.round(area.w * k)), Math.max(8, Math.round(area.h * k))), g = cv.getContext('2d');
+  const s = silueta(fuente, modalidad), k = s.width / tejidoDe(modalidad).w, cv = makeCanvas(Math.max(8, Math.round(area.w * k)), Math.max(8, Math.round(area.h * k))), g = cv.getContext('2d');
   g.fillStyle = FONDO; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(s, Math.round((cv.width - s.width) / 2), Math.round((cv.height - s.height) / 2)); return cv;
 }
 
 export function dibujarMuestra(cv, { area, fuente, modalidad, etiqueta, medida, regla }) {
+  const q = tejidoDe(modalidad), tejido = { x: CENTRO_MM.x - q.w / 2, y: CENTRO_MM.y - q.h / 2, ...q };
   const e = cv.width / VIDRIO_MM.w, g = cv.getContext('2d'), mm = r => [r.x * e, r.y * e, r.w * e, r.h * e]; g.clearRect(0, 0, cv.width, cv.height);
   g.fillStyle = VIDRIO; g.fillRect(...mm({ x: 0, y: 0, ...VIDRIO_MM })); g.strokeStyle = '#94A3B8'; g.lineWidth = e / 8; g.strokeRect(e / 16, e / 16, VIDRIO_MM.w * e - e / 8, VIDRIO_MM.h * e - e / 8);
   g.font = `${1.6 * e}px sans-serif`; g.textAlign = 'left';
   g.fillStyle = '#E2E8F0'; g.fillRect(...mm(ETIQUETA_MM)); g.fillStyle = '#475569'; g.fillText(etiqueta, 1.8 * e, 4.3 * e);
-  g.imageSmoothingQuality = 'high'; g.drawImage(silueta(fuente, modalidad), ...mm({ x: CENTRO_MM.x - TEJIDO_MM.w / 2, y: CENTRO_MM.y - TEJIDO_MM.h / 2, ...TEJIDO_MM }));
+  g.imageSmoothingQuality = 'high'; g.drawImage(silueta(fuente, modalidad), ...mm(tejido));
   // regla de 10 mm y medida del área, en su propia franja bajo el vidrio
   const yp = VIDRIO_MM.h + 2.35; g.strokeStyle = '#334155'; g.lineWidth = e / 5; g.beginPath(); g.moveTo(1 * e, (yp - 0.6) * e); g.lineTo(11 * e, (yp - 0.6) * e); g.moveTo(1 * e, (yp - 1.2) * e); g.lineTo(1 * e, yp * e); g.moveTo(11 * e, (yp - 1.2) * e); g.lineTo(11 * e, yp * e); g.stroke();
   g.fillStyle = '#334155'; g.fillText(regla, 11.9 * e, yp * e);
