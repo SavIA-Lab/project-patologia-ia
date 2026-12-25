@@ -6,8 +6,9 @@ Formato: una sección por versión, la más reciente arriba. / Format: one secti
 
 ### Añadido / Added
 - M2, límite óptico y aliasing: figuras que siguen a los controles (dos puntos al límite de resolución, curva de contraste y onda muestreada), con la cifra al lado.
-- M2, configuración del parche: la cadena región extraída, tile almacenado y entrada del encoder, con tres imágenes del mismo tejido y sus píxeles, MPP y campo visual. La rejilla del borde de la lámina muestra solapamiento, huecos y la política de borde.
-- M2: «Ver en la pirámide» lleva el parche al banco de la pirámide, y el MPP objetivo se puede aplicar con un botón.
+- M2, parche: la cadena región extraída, tile almacenado y entrada del encoder, con tres imágenes del mismo tejido y sus píxeles, MPP y campo visual. La rejilla del borde de la lámina muestra solapamiento, huecos y la política de borde.
+- M2, calculadora del parche: con el MPP original, el MPP objetivo y el tamaño del encoder dice a qué tamaño hay que extraer, con la cuenta a la vista y la aclaración de que es con resize.
+- M2: «Ver en la pirámide» lleva el parche al banco de la pirámide.
 - M2: temas nuevos en el Apoyo («De la lámina al encoder» y «Mismos píxeles, distinta escala»). El de aliasing explica qué pasa en el límite exacto de dos muestras por periodo.
 
 ### Cambiado / Changed
