@@ -86,9 +86,11 @@ export function parcheHTML() {
 /* ---------------------------------------------------------------- cadena */
 /** Muestra u oculta el mensaje de un lienzo que no se puede dibujar */
 function sinDibujo(id, si) { const e = $(`${id}-no`); e.hidden = !si; if (si) { e.textContent = t('m2.cfg.tooBig', { max: nI(LADO_MAX) }); $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height); } $(id).parentElement.classList.toggle('vacio', si); }
-/** Lupa: la zona central de `um` µm, píxel a píxel, con la marca que dice de dónde sale */
+/** Lupa: la zona central de `um` µm, píxel a píxel, con la marca que dice de dónde sale. Cada píxel de la imagen ocupa un número entero de píxeles de la lupa, para que
+ * todos midan lo mismo y el detalle no se deforme. */
 function ponerLupa(id, campo, um) {
-  const cv = $(id), z = $(`${id}-z`), n = cv.width, q = `${(um / campo * 100).toFixed(2)}%`, m = $(`${id}-m`); m.style.width = q; m.style.height = q;
+  const cv = $(id), z = $(`${id}-z`), n = cv.width, lado = Math.max(1, Math.min(n, Math.round(n * um / campo))), k = Math.max(1, Math.ceil(192 / lado)); if (z.width !== lado * k) { z.width = lado * k; z.height = lado * k; }
+  const q = `${(um / campo * 100).toFixed(2)}%`, m = $(`${id}-m`); m.style.width = q; m.style.height = q;
   dibujarRecorte(z, cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, n, n), n, campo / um, { pixelado: true });
 }
 let clave = '', ultima = null;

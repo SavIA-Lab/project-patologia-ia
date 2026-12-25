@@ -820,7 +820,7 @@ details.sec-d li{margin:3px 0}
 .m2p-l{width:min(100%,var(--fit-h,220px));max-width:300px;aspect-ratio:1}
 .m2p-l>.w2-canvas{width:100%;height:100%;display:block}
 .m2p-marca{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1.5px solid var(--ink);box-shadow:0 0 0 1px rgba(255,255,255,.8)}
-.m2p-lupa{position:absolute;right:0;bottom:0;width:44%;height:44%;image-rendering:pixelated;border:1.5px solid var(--ink);border-radius:4px 0 6px 0;background:#fff}
+.m2p-lupa{position:absolute;right:0;bottom:0;width:44%;height:44%;border:1.5px solid var(--ink);border-radius:4px 0 6px 0;background:#fff}
 .m2p-no{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;padding:8px;font-size:11.5px;line-height:1.35;color:#78350F;background:#FFFBEB;border:1px dashed #D97706;border-radius:6px}
 .m2p-rej .m2p-l{width:var(--fit-h,200px)}
 .m2p-rej figcaption span:not(.prov){font-family:inherit;white-space:normal}
