@@ -192,7 +192,7 @@ export function falloHTML() {
 let claveFallo = '';
 export function falloLive() {
   const sec = $('m2-sec-fail'); if (!sec) return;
-  const f = state.m2.fail, r = conError('m2-err-fail', () => ({ a: P.fov(f.px, f.mppA).x, b: P.fov(f.px, f.mppB).x, fix: P.tamanoParcheParaMpp(f.px, f.mppB, f.mppA).redondeado.x, na: P.pixelesNucleo(NUCLEO_UM, f.mppA).x, nb: P.pixelesNucleo(NUCLEO_UM, f.mppB).x }));
+  const f = state.m2.fail, r = conError('m2-err-fail', () => (P.mppPorEje(f.mppA, 'mppA'), P.mppPorEje(f.mppB, 'mppB'), P.tamanoPorEje(f.px, 'parcheFallo'), { a: P.fov(f.px, f.mppA).x, b: P.fov(f.px, f.mppB).x, fix: P.tamanoParcheParaMpp(f.px, f.mppB, f.mppA).redondeado.x, na: P.pixelesNucleo(NUCLEO_UM, f.mppA).x, nb: P.pixelesNucleo(NUCLEO_UM, f.mppB).x }));
   sec.classList.toggle('inval', !r);
   if (!r) { ['m2-fail-out', 'm2-fail-mira', ...FALLO.map(k => `m2-fail-${k}-cap`)].forEach(i => put(i, '')); claveFallo = ''; return; }
   const no = f.px > LADO_MAX, noC = no || r.fix > LADO_MAX, campos = { a: r.a, b: r.b, c: r.fix * f.mppA }, k = JSON.stringify([f, state.modality]);

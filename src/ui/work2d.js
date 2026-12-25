@@ -1,7 +1,7 @@
 /* Piezas del espacio de trabajo 2D (M0, M1, M2): tarjetas, campos numéricos, tablas, secciones plegables, código y errores del motor.
  * Todo el texto llega ya traducido. Los campos numéricos usan data-field="ruta.del.estado" (los gestiona el controlador). */
 import { t } from '../i18n/index.js';
-import { PatchMathError } from '../engine/patch-math.js';
+import { mensajeDeError } from './errores.js';
 import { $ } from './dom.js';
 import { ayuda } from './ayuda.js';
 
@@ -19,9 +19,8 @@ export const grupo = (label, help, seg, cls = '') => `<div class="w2-row w2-grp 
 export const selectField = (path, label, options) => `<label class="w2-field"><span>${label}</span><select data-field-select="${path}">${options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
 export const segBtns = (path, opts, num) => `<div class="seg-sm" role="group">${opts.map(([v, l]) => `<button type="button" data-set="${path}" data-value="${v}"${num ? ' data-num="1"' : ''}>${l}</button>`).join('')}</div>`;
 export const errBox = id => `<div class="w2-err" id="${id}" role="alert"></div>`;
-export const errMsg = e => (e instanceof PatchMathError ? t(`err.${e.code}`, { field: e.field || '' }) : String(e && e.message || e));
 /** Muestra el error del motor (o lo borra) y devuelve true si lo hubo */
-export function showErr(id, e) { const el = document.getElementById(id); if (el) el.textContent = e ? errMsg(e) : ''; return !!e; }
+export function showErr(id, e) { const el = document.getElementById(id); if (el) el.textContent = e ? mensajeDeError(e) : ''; return !!e; }
 export const kv = rows => `<dl class="w2-kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 /** Clase de una celda de cabecera: "n" si la columna es numérica y "u" si lleva "µ". Las cabeceras van en mayúsculas automáticas y "µm" se leería "MM": con "u" quedan como se escriben. */
 export const claseTh = (txt, n) => { const c = [n ? 'n' : '', /[\u00B5\u03BC]/.test(txt) ? 'u' : ''].filter(Boolean).join(' '); return c ? ` class="${c}"` : ''; };

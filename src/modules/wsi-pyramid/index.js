@@ -12,6 +12,7 @@ import { FuenteNucleo, FIELD_UM } from './nucleus.js';
 import { periodoEjemplo } from './optica.js';
 import { recalcularExtraccion, objetivoDe } from './parche.js';
 import { irASeccion } from '../../ui/indice.js';
+import { mensajeDeError } from '../../ui/errores.js';
 
 /** Acciones de los botones del módulo. Devuelven true si hay que volver a dibujar la estructura. */
 const actions = {
@@ -43,14 +44,14 @@ const actions = {
     try {
       const m2 = state.m2, lv = Math.min(m2.cfg.level, m2.pyr.ds.length - 1);
       jsonBuf.text = P.exportarPatchConfig({ mppOriginal: mppNativo(), nivel: lv, downsample: m2.pyr.ds[lv], tamanoExtraccion: m2.cfg.ext, tamanoTile: m2.cfg.tile, entradaEncoder: m2.cfg.enc, stride: m2.cfg.stride, politicaBorde: m2.cfg.border, etiqueta: '' });
-    } catch (e) { if (err) err.textContent = e && e.name === 'PatchMathError' ? t(`err.${e.code}`, { field: e.field || '' }) : String(e); return false; }
+    } catch (e) { if (err) err.textContent = mensajeDeError(e); return false; }
     const ta = document.getElementById('m2-cfg-json'); if (ta) ta.value = jsonBuf.text;
     return false;
   },
   'm2-cfg-import'() {
     const err = document.getElementById('m2-err-json'), ta = document.getElementById('m2-cfg-json'); if (err) err.textContent = '';
     let c;
-    try { c = P.importarPatchConfig(ta ? ta.value : jsonBuf.text); } catch (e) { if (err) err.textContent = e && e.name === 'PatchMathError' ? t(`err.${e.code}`, { field: e.field || '' }) : String(e); return false; }
+    try { c = P.importarPatchConfig(ta ? ta.value : jsonBuf.text); } catch (e) { if (err) err.textContent = mensajeDeError(e); return false; }
     const m2 = state.m2, n = m2.pyr.ds.length;
     if (c.nivel >= n) { if (err) err.textContent = t('m2.cfg.errLevelMissing', { n: c.nivel }); return false; }
     if (Math.abs(m2.pyr.ds[c.nivel] - c.downsample) > 1e-9) { if (err) err.textContent = t('m2.cfg.errDsMismatch', { n: c.nivel, ds: c.downsample, cur: m2.pyr.ds[c.nivel] }); return false; }
