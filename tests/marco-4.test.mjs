@@ -61,7 +61,8 @@ test('7 · índice de secciones: en M1 y M2 lista las secciones del Taller, marc
       if (vistas[vistas.length - 1] !== v[0]) vistas.push(v[0]);
       const ar = await areaVisible(page); assert.ok(await page.evaluate((id, z) => { const r = (document.getElementById(`${id}-wrap`) || document.getElementById(id)).getBoundingClientRect(); /* el núcleo de M2 lleva su tabla en una tarjeta aparte, dentro de `-wrap` */ return r.bottom > z.top && r.top < z.bottom; }, v[0], ar), `${k}: la vigente ${v[0]} no está a la vista`);
     }
-    if (pasos > 0) assert.deepEqual(vistas, a.links.map(l => l.id), `${k}: al recorrer el módulo no se marcan todas en orden`);
+    // la última puede no llegar arriba si la página termina antes (v2.0b5): entonces no le quita la marca a la que está encima, y se marca con un clic, como se probó antes
+    if (pasos > 0) { const todas = a.links.map(l => l.id); assert.deepEqual(vistas, todas.slice(0, Math.max(vistas.length, todas.length - 1)), `${k}: al recorrer el módulo no se marcan todas en orden`); }
     // control negativo: con scroll-margin-top en cero, en estrecho la sección queda bajo las barras fijas y el detector lo señala
     if (w <= 980) {
       const id = a.links[2].id;

@@ -70,29 +70,27 @@ test('1 · formato: en español coma decimal y punto de miles, en inglés lo con
 });
 
 /* ---------------------------------------------------------------- 5. Sin compresión */
-/** Fila de tamaño de las Salidas de M1: la de "Tamaño comprimido" o, sin compresión, la que la reemplaza */
+/** Fila de tamaño de las Salidas de M1: la de "Tamaño comprimido"; vacía si no hay compresión */
 const filaTamano = page => page.evaluate(() => {
   const tr = [...document.querySelectorAll('#m1-out tr')].find(r => /comprimid|compressed|compresión|compression/i.test(r.cells[0] ? r.cells[0].textContent : '') && !/sin comprimir|uncompressed/i.test(r.cells[0].textContent));
   return tr ? tr.textContent.replace(/\s+/g, ' ').trim() : '';
 });
 const conRazon = s => /1:1|raz[oó]n|ratio/i.test(s);
 
-test('5 · sin compresión: la fila de tamaño no muestra razón ni 1:1; con sin pérdida y con pérdida sí muestra la razón medida', async () => {
+test('5 · sin compresión: ninguna fila repite el tamaño, no se muestra una razón y la advertencia no la menciona; con sin pérdida y con pérdida sí aparecen', async () => {
+  const tamanos = page => page.$$eval('#m1-out tbody tr', f => f.map(r => (/[\d.,]+ [MGT]B/.exec(r.cells[1].textContent) || [''])[0]).filter(Boolean)), aviso = page => page.$eval('#m1-out-warn', e => e.textContent), habla = s => /compresi|compression/i.test(s);
   for (const lang of LANGS) {
     const { page, log } = await openPage(browser, srv.url, { lang });
     await goStage(page, 2); await settle(page, 300);
     await setState(page, 'm1.compression', 'none'); await settle(page, 300);
-    const none = await filaTamano(page);
-    assert.ok(none, `${lang}: falta la fila de tamaño con "Sin compresión"`);
-    assert.equal(conRazon(none), false, `${lang}: con "Sin compresión" la fila muestra una razón: ${none}`);
-    assert.match(none, lang === 'es' ? /sin compresión/i : /no compression/i);
-    const raw = await page.evaluate(() => [...document.querySelectorAll('#m1-out tr')].map(r => r.cells[1] ? r.cells[1].textContent.trim() : ''));
-    assert.ok(raw.filter(v => none.includes(v.split(' ')[0])).length >= 2, `${lang}: el tamaño debe ser el mismo que el sin comprimir`);
+    assert.equal((await tamanos(page)).length, 1, `${lang}: el tamaño debe aparecer una vez`); assert.equal(await filaTamano(page), '', `${lang}: queda la fila del tamaño comprimido`);
+    assert.equal(conRazon(await page.$eval('#m1-out', e => e.textContent)), false); assert.equal(habla(await aviso(page)), false, `${lang}: la advertencia habla de una compresión que no hay`); assert.ok((await aviso(page)).length > 40);
+    assert.match(await page.$eval('#m1-out', e => e.textContent), lang === 'es' ? /sin compresión, es lo que ocupa el archivo/ : /no compression, this is what the file takes up/);
     for (const k of ['lossless', 'lossy']) {
       await setState(page, 'm1.compression', k); await settle(page, 400);
       const fila = await filaTamano(page);
       assert.ok(conRazon(fila), `${lang} ${k}: la fila debe mostrar la razón medida: ${fila}`);
-      assert.match(fila, /\d:1/);
+      assert.match(fila, /\d:1/); assert.equal((await tamanos(page)).length, 2, 'control negativo: con compresión hay dos tamaños'); assert.ok(habla(await aviso(page)), 'control negativo: con compresión la advertencia sí la menciona');
     }
     // control negativo: el texto de la versión anterior se señala
     assert.equal(conRazon('Tamaño comprimido 10.80 GB razón ilustrativa 1:1'), true);

@@ -148,32 +148,8 @@ test('4 · compresión: con pérdida el recorte cambia (píxeles distintos) y el
   }
 });
 
-/* ---------------------------------------------------------------- 5. Artefactos */
+/* ---------------------------------------------------------------- 5. Artefactos: desde la v2.0b5, un recorte con antes y después (tests/pulido-v2b5.test.mjs, 4 y 4b) */
 const ART = ['seams', 'banding', 'strips', 'cast'];
-
-test('5 · artefactos: activar cada uno cambia su figura y no cambia la de los demás', async () => {
-  for (const lang of LANGS) {
-    const { page, log } = await openPage(browser, srv.url, { lang });
-    await goStage(page, 2);
-    await setState(page, 'm1.zPlanes', 1); await setState(page, 'm1.focusPoints', 0);
-    for (const k of ART) await setState(page, `m1.${k}`, false);
-    await settle(page, 300);
-    const off = {}; for (const k of ART) off[k] = await pix(page, `#m1-art-${k}`);
-    for (const k of ART) {
-      assert.ok(await page.$eval(`#m1-art-${k}`, c => { const r = c.getBoundingClientRect(); return r.width >= 150 && r.height >= 90; }), `${lang}/${k}: figura demasiado pequeña`);
-      await setState(page, `m1.${k}`, true); await settle(page, 250);
-      const on = await pix(page, `#m1-art-${k}`);
-      assert.ok(diff(off[k], on) > 100, `${lang}/${k}: activar el artefacto no cambia su figura (${diff(off[k], on)} píxeles)`);
-      assert.ok((await textOf(page, `#m1-art-${k}-out`)).length > 8, `${lang}/${k}: falta la medida`);
-      for (const o of ART.filter(x => x !== k)) assert.equal(diff(off[o], await pix(page, `#m1-art-${o}`)), 0, `${lang}: activar ${k} cambió la figura de ${o}`);
-      await setState(page, `m1.${k}`, false); await settle(page, 250);
-      assert.equal(diff(off[k], await pix(page, `#m1-art-${k}`)), 0, `${lang}/${k}: al apagarlo la figura no vuelve al original`);
-    }
-    // control negativo: sin activar nada, dos lecturas no difieren
-    assert.equal(diff(off.seams, await pix(page, '#m1-art-seams')), 0, 'control negativo');
-    noErrors(log, `artefactos ${lang}`); await page.close();
-  }
-});
 
 /* ---------------------------------------------------------------- 6. Caso de fallo */
 const AMBAR = [217, 119, 6], OSCURO = [15, 23, 42];
@@ -251,7 +227,7 @@ test('7 · proximidad y desplazamiento: controles y simulador a la vez a 1440 y 
 
 /* ---------------------------------------------------------------- 8. Sin truncar */
 /** Elementos cuyo contenido es más ancho que su caja: una celda con "2048 ×" cortado es el defecto */
-const truncados = (page, raiz) => page.evaluate(r => [...document.querySelectorAll(`${r} table, ${r} .w2-table, ${r} .w2-scroll, ${r} .fam-ficha, ${r} .w2-kv, ${r} .m1-cp, ${r} .m1-art-card`)]
+const truncados = (page, raiz) => page.evaluate(r => [...document.querySelectorAll(`${r} table, ${r} .w2-table, ${r} .w2-scroll, ${r} .fam-ficha, ${r} .w2-kv, ${r} .m1-cp, ${r} .m1-art-card, ${r} .m1-ad, ${r} .kpis`)]
   .filter(e => e.getBoundingClientRect().width > 0 && e.scrollWidth > e.clientWidth + 1)
   .map(e => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]} ${e.scrollWidth} > ${e.clientWidth}`), raiz);
 
@@ -523,13 +499,11 @@ test('14 · planos Z: el corte transversal cambia con los planos, la separación
     await setState(page, 'm1.relief', 4); await setState(page, 'm1.zStepUm', 4); const hueco = await z('m1.zPlanes', 2); assert.equal(sinCubrir(hueco.out), 75, `${lang}: dos planos a 4 µm deben dejar 75 % sin cubrir (${hueco.out})`);
     // fuera de foco: con los planos cubriendo el relieve se enseña la vista de 1 plano y se avisa; con 1 plano no hay aviso; apagado no muestra nada
     await setState(page, 'm1.zStepUm', 1); await setState(page, 'm1.zPlanes', 6); await setState(page, 'm1.strips', true); await settle(page, 300);
-    const out = async () => textOf(page, '#m1-art-strips-out');
-    const cubierto = await out(), px6 = await pix(page, '#m1-art-strips');
-    assert.ok(/[1-9]\d*\s*\/\s*\d+/.test(cubierto) && cubierto.length > 80, `${lang}: con planos que cubren el relieve, "fuera de foco" no muestra nada (${cubierto})`);
-    await setState(page, 'm1.zPlanes', 1); await settle(page, 300); const un = await out();
-    assert.ok(un.length < cubierto.length, `${lang}: con 1 plano no debe aparecer el aviso de la vista hipotética`);
-    await setState(page, 'm1.strips', false); await settle(page, 300); const sinTog = await pix(page, '#m1-art-strips');
-    assert.ok(diff(px6, sinTog) > 100, `${lang}: apagar "fuera de foco" no devuelve el recorte original`);
+    const hipo = async () => (lang === 'es' ? /qué pasaría con 1 plano/ : /what would happen with 1 plane/).test(await textOf(page, '#m1-art-nota')), campos = () => textOf(page, '#m1a-k-strips');
+    const px6 = await pix(page, '#m1-art-despues'); assert.match(await campos(), /^[1-9]\d* \/ \d+$/, `${lang}: con planos que cubren el relieve, "fuera de foco" no muestra nada`); assert.ok(await hipo(), `${lang}: falta el aviso de la vista hipotética`);
+    await setState(page, 'm1.zPlanes', 1); await settle(page, 300); assert.match(await campos(), /^[1-9]\d* \/ \d+$/); assert.equal(await hipo(), false, `${lang}: con 1 plano no debe aparecer el aviso de la vista hipotética`);
+    await setState(page, 'm1.strips', false); await settle(page, 300); const sinTog = await pix(page, '#m1-art-despues'); assert.equal(await campos(), '-');
+    assert.ok(diff(px6, sinTog) > 100 && diff(sinTog, await pix(page, '#m1-art-antes')) === 0, `${lang}: apagar "fuera de foco" no devuelve el recorte original`);
     // control negativo: ningún control de Z se repite (planos, separación, relieve: uno cada uno)
     for (const id of ['f-m1-zPlanes', 'f-m1-zStepUm']) assert.equal((await page.$$(`#${id}`)).length, 1, `${lang}: el control ${id} debe aparecer una sola vez`);
     assert.equal((await page.$$('#work2d [data-slider="m1.relief"]')).length, 1, `${lang}: el control de relieve debe aparecer una sola vez`);
