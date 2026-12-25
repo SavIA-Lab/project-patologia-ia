@@ -232,15 +232,19 @@ function livePyramid() {
 const dimsTxt = p => `${nI(p.dimensiones.x)} × ${nI(p.dimensiones.y)}`;
 const parTxt = (a, b, f, u = '') => `${a === b ? f(a) : `${f(a)} × ${f(b)}`}${u}`;
 
+/** Los datos de la región, uno por uno, para que el mensaje nombre el campo que falla y no un cálculo intermedio */
+function revisarRegion(s) {
+  for (const [v, campo] of [[s.x, 'posX'], [s.y, 'posY']]) if (!Number.isFinite(v)) throw new P.PatchMathError(v === null || v === undefined ? 'VALOR_AUSENTE' : 'VALOR_INVALIDO', campo, `Posición no válida: ${v}`, v);
+  if (s.mode === 'fov') P.modoCampoFijo(s.fovUm, []); else P.tamanoPorEje(s.px, 'tamano');
+}
 /** Región de lectura en todos los niveles: cifras de la franja, tabla, llamada equivalente y escena */
 function liveRegion(pir) {
   const s = m2().sel, n1 = v => (v >= 1000 ? nI(v) : fmt.auto(Math.round(v * 10) / 10));
   document.querySelectorAll('.m2-grupo').forEach(g => { g.hidden = g.dataset.grupo !== m2().grupo; });
   setText('m2-reg-explain', t(s.mode === 'fov' ? 'm2.reg.explainFov' : 'm2.reg.explainPx'));
   document.getElementById('f-m2-fov').closest('label').hidden = s.mode !== 'fov'; document.getElementById('f-m2-px').closest('label').hidden = s.mode !== 'px';
-  const out = !pir ? (showErr('m2-err-reg', null), null) : safe('m2-err-reg', () => pir.map(p => {
+  const out = !pir ? (showErr('m2-err-reg', null), null) : safe('m2-err-reg', () => (revisarRegion(s), pir).map(p => {
     const tam = s.mode === 'fov' ? { w: Math.max(1, Math.round(s.fovUm / p.mpp.x)), h: Math.max(1, Math.round(s.fovUm / p.mpp.y)) } : { w: s.px, h: s.px };
-    if (s.mode === 'fov' && !(s.fovUm > 0)) P.fov(1, 0);
     const reg = P.regionOpenSlide({ ubicacion0: { x: s.x, y: s.y }, downsampleNivel: p.downsample, tamano: tam });
     return { p, tam, reg, fov: P.fov(tam, p.mpp) };
   }));

@@ -2,6 +2,21 @@
 
 Formato: una sección por versión, la más reciente arriba. / Format: one section per version, newest first.
 
+## v2.0b - Pulido final: M0, M1 y M2 completos / Final polish: M0, M1 and M2 complete (2026-12-25)
+
+### Añadido / Added
+- M2, parche y caso de fallo: los núcleos tienen cromatina, nucléolo y borde. En la lupa se ve qué se pierde entre la región extraída y la entrada del encoder.
+- M0: al elegir un fallo, dos miniaturas muestran lo que llega sin el fallo y con él, con una frase que dice qué mirar.
+
+### Cambiado / Changed
+- M1, artefactos: un solo recorte, antes y después, con los cuatro interruptores al lado. Se pueden activar varios a la vez; las líneas separan los campos de captura y los recuadros rojos marcan los desenfocados.
+- M1, salidas: con «Sin compresión» no se repite el tamaño, y la advertencia habla solo del tiempo.
+- M2, caso de fallo: la frase explica que el núcleo ocupa menos píxeles porque cada píxel cubre más micras.
+
+### Corregido / Fixed
+- M1 y M2: los mensajes de valor no válido nombran el campo como aparece en pantalla.
+- M1 y M2: el índice de secciones marca la sección que está arriba, también en la última pantalla.
+
 ## v2.0b4 - Las figuras de M2, dentro de su banco / M2 figures inside their benches (2026-12-24)
 
 ### Añadido / Added

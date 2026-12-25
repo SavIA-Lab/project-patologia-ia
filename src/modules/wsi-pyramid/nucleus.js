@@ -152,17 +152,19 @@ export function largoBarra(campoUm) { const nice = [0.5, 1, 2, 5, 10, 20, 50, 10
 /* ---------- Escena de células (parche y caso de fallo) ----------
  * Un solo dibujo celular, en µm, para todas las imágenes: la escena no depende del MPP ni del tamaño que se mire, así que cambiar un control nunca cambia las células, solo
  * cuántas entran y con cuántos píxeles. Se reparte en bloques de 140 µm con 14 células cada uno (la densidad de siempre), con azar con semilla por bloque, y se repite cada
- * 12 bloques (1 680 µm). Cubre cualquier rejilla de parches. En el origen hay una célula fija con un núcleo de 9 µm, la referencia de las comparaciones. */
+ * 12 bloques (1 680 µm). Cubre cualquier rejilla de parches. En el origen hay una célula fija con un núcleo de 9 µm, la referencia de las comparaciones.
+ * Cada núcleo lleva su detalle (cromatina, huecos claros, nucléolo y borde), también en µm y con una semilla propia: es lo que se pierde al reducir. Ese azar va aparte
+ * del que reparte las células, así que añadirlo o cambiarlo no mueve ninguna. */
 const BLOQUE = 140, POR_BLOQUE = 14, NB = 12, PERIODO = BLOQUE * NB, MARGEN = 13, SEMILLA = 21;
 /** Células por µm² */
 export const DENSIDAD = POR_BLOQUE / (BLOQUE * BLOQUE);
-const CENTRAL = Object.freeze({ x: 0, y: 0, rn: 4.5, rc: 11, rot: 0.6, k: 0.6 });
+const CENTRAL = Object.freeze({ id: 0, x: 0, y: 0, rn: 4.5, rc: 11, rot: 0.6, k: 0.6 });
 const mod = (a, n) => ((a % n) + n) % n, bloques = new Map();
 function bloque(i, j) {
   const k = i * NB + j;
   if (!bloques.has(k)) {
     const r = new SeededRandom(SEMILLA + i * 7919 + j * 104729), out = [];
-    for (let q = 0; q < POR_BLOQUE; q++) out.push({ x: r.range(0, BLOQUE), y: r.range(0, BLOQUE), rn: r.range(3.4, 5.2), rc: r.range(8, 12), rot: r.range(0, 3), k: r.next() });
+    for (let q = 0; q < POR_BLOQUE; q++) out.push({ id: 1 + k * POR_BLOQUE + q, x: r.range(0, BLOQUE), y: r.range(0, BLOQUE), rn: r.range(3.4, 5.2), rc: r.range(8, 12), rot: r.range(0, 3), k: r.next() });
     bloques.set(k, out);
   }
   return bloques.get(k);
@@ -181,11 +183,35 @@ export function escenaCelulas({ x0, y0, x1, y1 }) {
   for (let j = Math.floor((y0 - MARGEN) / PERIODO); j <= Math.ceil((y1 + MARGEN) / PERIODO); j++) for (let i = Math.floor((x0 - MARGEN) / PERIODO); i <= Math.ceil((x1 + MARGEN) / PERIODO); i++) out.push({ ...CENTRAL, x: i * PERIODO, y: j * PERIODO });
   return out;
 }
+/** Grosor del borde nuclear, en µm */
+export const BORDE_UM = 0.4;
+const detalles = new Map();
+/** Detalle de un núcleo, en µm desde su centro y sin girar: grumos de cromatina de 0,5 a 1,1 µm, huecos claros de 0,5 a 1 µm y uno o dos nucléolos de 1,4 a 2 µm, como
+ * círculos [x, y, radio] que no se salen del núcleo. Depende solo de la célula: ni del MPP ni del tamaño que se mire. Tamaños ilustrativos. */
+export function detalleNucleo({ id, rn }) {
+  if (detalles.has(id)) return detalles.get(id);
+  const r = new SeededRandom(SEMILLA + 1299709 + id * 15485863), dentro = (rad, hasta) => { const a = r.range(0, 6.283), d = Math.sqrt(r.next()) * (rn * hasta - rad); return [Math.cos(a) * d, Math.sin(a) * d * 0.92]; };
+  const varios = (n, r0, r1, hasta) => Array.from({ length: Math.round(n) }, () => { const rad = r.range(r0, r1); return [...dentro(rad, hasta), rad]; });
+  const d = { claros: varios(rn * rn * 0.62, 0.25, 0.5, 0.94), cromatina: varios(rn * rn * 0.85, 0.25, 0.55, 0.98), nucleolos: varios(r.next() < 0.65 ? 1 : 2, 0.7, 1, 0.55) };
+  detalles.set(id, d); return d;
+}
+const trazos = new Map();
+/** Los mismos círculos como trazados del lienzo, más el borde. Se guardan: cada núcleo se dibuja en varias figuras. */
+function trazosNucleo(c) {
+  if (trazos.has(c.id)) return trazos.get(c.id);
+  const d = detalleNucleo(c), de = xs => { const p = new Path2D(); for (const [x, y, r] of xs) { p.moveTo(x + r, y); p.arc(x, y, r, 0, 6.2832); } return p; }, borde = new Path2D(), g = BORDE_UM / 2;
+  borde.ellipse(0, 0, c.rn - g, c.rn * 0.92 - g, 0, 0, 6.2832);
+  const t = { claros: de(d.claros), cromatina: de(d.cromatina), nucleolos: de(d.nucleolos), borde }; trazos.set(c.id, t); return t;
+}
+/** Pinta las células; `X` e `Y` llevan µm a píxeles y `s` son los píxeles por µm */
 function pintarCelulas(ctx, pal, cells, X, Y, s) {
-  const [nr, ng, nb] = pal.nuc;
+  const [nr, ng, nb] = pal.nuc, oscuro = `${Math.round(nr * 0.5)},${Math.round(ng * 0.45)},${Math.round(nb * 0.7)}`;
   for (const c of cells) {
     ctx.beginPath(); ctx.ellipse(X(c.x), Y(c.y), c.rc * s, c.rc * 0.9 * s, c.rot, 0, 6.283); ctx.fillStyle = pal.cyto; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.ellipse(X(c.x), Y(c.y), c.rn * s, c.rn * 0.92 * s, c.rot, 0, 6.283); ctx.fillStyle = `rgba(${nr},${ng},${nb},${0.55 + 0.35 * c.k})`; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(X(c.x), Y(c.y), c.rn * s, c.rn * 0.92 * s, c.rot, 0, 6.283); ctx.fillStyle = `rgba(${nr},${ng},${nb},${0.5 + 0.3 * c.k})`; ctx.fill();
+    const t = trazosNucleo(c), co = Math.cos(c.rot) * s, si = Math.sin(c.rot) * s; ctx.save(); ctx.transform(co, si, -si, co, X(c.x), Y(c.y));
+    ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.fill(t.claros); ctx.fillStyle = `rgba(${oscuro},.62)`; ctx.fill(t.cromatina);
+    ctx.lineWidth = BORDE_UM; ctx.strokeStyle = `rgba(${oscuro},.8)`; ctx.stroke(t.borde); ctx.fillStyle = `rgba(${oscuro},.95)`; ctx.fill(t.nucleolos); ctx.restore();
   }
 }
 /** Dibuja en `cv` la escena vista con `mpp` µm por píxel: `px` píxeles por lado, con `centroUm` en el medio. Con campos de varios milímetros usa el periodo de la escena

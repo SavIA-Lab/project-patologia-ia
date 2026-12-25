@@ -78,6 +78,9 @@ function desenfocarRegion(data, W, H, rect, radio) {
   }
 }
 
+/** Desenfoca una imagen entera (promedio de caja, en su sitio) */
+export const desenfocar = (img, radio) => desenfocarRegion(img.data, img.width, img.height, { x: 0, y: 0, w: img.width, h: img.height }, radio);
+
 /** Transformación de color del perfil (ganancia por canal, gamma, saturación, brillo). Operación real sobre los píxeles. */
 export function aplicarColor(data, color) {
   const { gain, gamma, sat, bright } = color;
@@ -91,13 +94,14 @@ export function aplicarColor(data, color) {
 /** Aplica los artefactos elegidos a una copia de `src`. `banderas`: { seams, banding, strips, cast }. Devuelve los píxeles y qué campos se desenfocaron. */
 export function procesarArtefactos(src, perfil, banderas, rejilla, semilla = SEMILLA, relieve = RELIEVE_UM) {
   const { width: W, height: H } = src, out = new Uint8ClampedArray(src.data);
-  const rng = mulberry32(semilla);
+  // un azar por artefacto: activar uno no cambia cómo sale otro
+  const azarCampo = mulberry32(semilla), azarLinea = mulberry32(semilla), azarFoco = mulberry32(semilla);
   // costuras (viñeteo + diferencia de iluminación + desplazamiento de pocos píxeles) y bandas (ganancia por línea)
   if (banderas.seams || banderas.banding) {
     for (const rc of rejilla.rects) {
-      const g = banderas.seams ? 1 + (rng() - 0.5) * 0.12 : 1;
-      const dx = banderas.seams ? Math.round((rng() - 0.5) * 4) : 0, dy = banderas.seams ? Math.round((rng() - 0.5) * 4) : 0;
-      const lineas = banderas.banding ? Array.from({ length: rejilla.linea ? rc.w : rc.h }, () => 1 + (rng() - 0.5) * 0.14) : null;
+      const g = banderas.seams ? 1 + (azarCampo() - 0.5) * 0.12 : 1;
+      const dx = banderas.seams ? Math.round((azarCampo() - 0.5) * 4) : 0, dy = banderas.seams ? Math.round((azarCampo() - 0.5) * 4) : 0;
+      const lineas = banderas.banding ? Array.from({ length: rejilla.linea ? rc.w : rc.h }, () => 1 + (azarLinea() - 0.5) * 0.14) : null;
       for (let y = rc.y; y < Math.min(H, rc.y + rc.h); y++) for (let x = rc.x; x < Math.min(W, rc.x + rc.w); x++) {
         const sx = clamp(x - dx, 0, W - 1), sy = clamp(y - dy, 0, H - 1);
         let f = g;
@@ -111,7 +115,7 @@ export function procesarArtefactos(src, perfil, banderas, rejilla, semilla = SEM
   // franjas desenfocadas
   const desenf = parametrosDesenfoque(perfil, relieve); let afectados = [];
   if (banderas.strips && desenf.radio >= 1) {
-    const orden = rejilla.rects.map((_, i) => i).sort(() => rng() - 0.5);
+    const orden = rejilla.rects.map((_, i) => i).sort(() => azarFoco() - 0.5);
     const n = Math.max(1, Math.round(desenf.fraccion * rejilla.rects.length));
     afectados = orden.slice(0, n).sort((a, b) => a - b);
     for (const i of afectados) desenfocarRegion(out, W, H, rejilla.rects[i], desenf.radio);

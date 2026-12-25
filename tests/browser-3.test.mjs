@@ -51,7 +51,7 @@ test('pantalla "Acerca de": autoría, herramienta, etiqueta simulado y qué es r
     const { page, log } = await openPage(browser, srv.url, { lang });
     await page.click('#btn-about'); await settle(page, 100);
     const text = await visibleText(page, '#about-modal');
-    for (const must of ['Andrés Felipe Cardona-Mendoza', 'SavIA Lab-INMUBO', 'Universidad El Bosque', 'Claude Sonnet 5.5', '© 2026']) assert.ok(text.includes(must), `${lang}: falta "${must}"`);
+    for (const must of ['Andrés Felipe Cardona-Mendoza', 'SavIA Lab-INMUBO', 'Universidad El Bosque', 'Claude Sonnet', 'Claude Opus', '© 2026']) assert.ok(text.includes(must), `${lang}: falta "${must}"`);
     assert.ok(/simulad|simulated/i.test(text));
     assert.ok(await page.$('#about-modal .logo-slot'), 'falta el espacio del logo de SavIA');
     assert.ok(await page.$eval('#about-modal .about-card', el => el.querySelectorAll('img').length === 0), 'no debe haber logos de universidades');
@@ -264,7 +264,7 @@ test('M1: salidas exactas, perfil compartido con M2, modo por línea, valores in
     let out = await visibleText(page, '#m1-out');
     assert.match(out, /4[.,]80 GB/, 'bytes sin comprimir de 10 × 10 mm a 0.25 µm/px'); assert.match(out, /40[.,]?000 × 40[.,]?000 px/);
     // cada fila de salidas lleva su etiqueta de procedencia
-    assert.equal(await page.$$eval('#m1-out tbody tr', rows => rows.filter(r => r.querySelector('.prov')).length), 9, 'falta una etiqueta de procedencia en las salidas');
+    assert.equal(await page.$$eval('#m1-out tbody tr', rows => [rows.length, rows.filter(r => r.querySelector('.prov')).length].join()), '8,8', 'falta una etiqueta de procedencia en las salidas (sin compresión son ocho filas, v2.0b5)');
     await setState(page, 'm1.objective', 20); await settle(page);
     out = await visibleText(page, '#m1-out'); assert.match(out, /1[.,]20 GB/, 'al duplicar el MPP los bytes bajan a la cuarta parte');
     assert.equal(await page.evaluate(() => window.__pdia.state.scannerProfile.mpp.x), 0.5);
@@ -282,7 +282,7 @@ test('M1: salidas exactas, perfil compartido con M2, modo por línea, valores in
     assert.match(await visibleText(page, '#m1-out'), lang === 'es' ? /franjas/ : /strips/);
     for (const k of ['seams', 'banding', 'strips', 'cast']) await setState(page, `m1.${k}`, true);
     await setState(page, 'm1.zPlanes', 1); await setState(page, 'm1.focusPoints', 0); await settle(page);
-    assert.match(await visibleText(page, '#m1-art-strips-out'), /Laplac/);
+    assert.match(await visibleText(page, '#m1a-k-lap'), /\d → \d/);
     // valor inválido: se explica y no rompe nada
     await setState(page, 'm1.zPlanes', 2.5); await settle(page);
     assert.ok((await visibleText(page, '#m1-err-ctl')).length > 5, 'no se explicó el valor inválido'); await setState(page, 'm1.zPlanes', 1); await settle(page);

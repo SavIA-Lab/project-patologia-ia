@@ -22,7 +22,7 @@ Curso de formación de la Cátedra Internacional en IA Fiable y Reto Demográfic
 
 Un recorrido en 3D por el camino de una imagen de patología digital hasta la decisión de un modelo: lámina escaneada y pirámide multiescala, control de calidad y teselado, codificador y cambio de dominio, aprendizaje de múltiples instancias, explicabilidad y umbral clínico. Funciona en el navegador, con español e inglés, sin servidor y sin datos de pacientes.
 
-La versión 2.0b está en curso. Ya están rehechos el módulo 0 (Inicio), el módulo 1 (escáner) y, en parte, el módulo 2 (pirámide). Las cuatro etapas siguientes vienen de la v3.0 y son provisionales hasta las fases posteriores (ver [ROADMAP.md](ROADMAP.md)).
+En la versión 2.0b están completos el módulo 0 (Inicio), el módulo 1 (muestra y escáner) y el módulo 2 (WSI y pirámide). Las cuatro etapas siguientes vienen de la v3.0 y son provisionales hasta las fases posteriores (ver [ROADMAP.md](ROADMAP.md)).
 
 ### Qué no es
 
@@ -77,7 +77,7 @@ Ver [CITATION.cff](CITATION.cff).
 
 ### Autoría y herramientas
 
-Autor y director: Andrés Felipe Cardona-Mendoza (Grupo BISITE, Universidad de Salamanca, España; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Desarrollado con Claude Sonnet 5.5 (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Autor y director: Andrés Felipe Cardona-Mendoza (Grupo BISITE, Universidad de Salamanca, España; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Desarrollado con modelos Claude Sonnet y Claude Opus (Anthropic), bajo la dirección del autor. Las dependencias de terceros y sus licencias están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### Marco académico
 
@@ -97,7 +97,7 @@ La Cátedra DemIA cuenta con el apoyo del Ministerio para la Transformación Dig
 
 A 3D walk through the path from a digital pathology image to a model decision: scanned slide and multi-scale pyramid, quality control and tiling, encoder and domain shift, multiple-instance learning, explainability and clinical threshold. It runs in the browser in Spanish and English, with no server and no patient data.
 
-Version 2.0b is in progress. Module 0 (Home), module 1 (scanner) and part of module 2 (pyramid) have been rebuilt. The four later stages come from v3.0 and remain provisional until later phases (see [ROADMAP.md](ROADMAP.md)).
+In version 2.0b, module 0 (Home), module 1 (sample and scanner) and module 2 (WSI and pyramid) are complete. The four later stages come from v3.0 and remain provisional until later phases (see [ROADMAP.md](ROADMAP.md)).
 
 ### What it is not
 
@@ -140,7 +140,7 @@ See [CITATION.cff](CITATION.cff).
 
 ### Authorship and tools
 
-Author and director: Andrés Felipe Cardona-Mendoza (BISITE Research Group, Universidad de Salamanca, Spain; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Developed using Claude Sonnet 5.5 (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Author and director: Andrés Felipe Cardona-Mendoza (BISITE Research Group, Universidad de Salamanca, Spain; SavIA Lab-INMUBO, Universidad El Bosque, Colombia). Developed using Claude Sonnet and Claude Opus models (Anthropic), under the author's direction. Third-party dependencies and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### Academic context
 

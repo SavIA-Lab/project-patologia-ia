@@ -86,9 +86,11 @@ export function parcheHTML() {
 /* ---------------------------------------------------------------- cadena */
 /** Muestra u oculta el mensaje de un lienzo que no se puede dibujar */
 function sinDibujo(id, si) { const e = $(`${id}-no`); e.hidden = !si; if (si) { e.textContent = t('m2.cfg.tooBig', { max: nI(LADO_MAX) }); $(id).getContext('2d').clearRect(0, 0, $(id).width, $(id).height); } $(id).parentElement.classList.toggle('vacio', si); }
-/** Lupa: la zona central de `um` µm, píxel a píxel, con la marca que dice de dónde sale */
+/** Lupa: la zona central de `um` µm, píxel a píxel, con la marca que dice de dónde sale. Cada píxel de la imagen ocupa un número entero de píxeles de la lupa, para que
+ * todos midan lo mismo y el detalle no se deforme. */
 function ponerLupa(id, campo, um) {
-  const cv = $(id), z = $(`${id}-z`), n = cv.width, q = `${(um / campo * 100).toFixed(2)}%`, m = $(`${id}-m`); m.style.width = q; m.style.height = q;
+  const cv = $(id), z = $(`${id}-z`), n = cv.width, lado = Math.max(1, Math.min(n, Math.round(n * um / campo))), k = Math.max(1, Math.ceil(192 / lado)); if (z.width !== lado * k) { z.width = lado * k; z.height = lado * k; }
+  const q = `${(um / campo * 100).toFixed(2)}%`, m = $(`${id}-m`); m.style.width = q; m.style.height = q;
   dibujarRecorte(z, cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, n, n), n, campo / um, { pixelado: true });
 }
 let clave = '', ultima = null;
@@ -190,7 +192,7 @@ export function falloHTML() {
 let claveFallo = '';
 export function falloLive() {
   const sec = $('m2-sec-fail'); if (!sec) return;
-  const f = state.m2.fail, r = conError('m2-err-fail', () => ({ a: P.fov(f.px, f.mppA).x, b: P.fov(f.px, f.mppB).x, fix: P.tamanoParcheParaMpp(f.px, f.mppB, f.mppA).redondeado.x, na: P.pixelesNucleo(NUCLEO_UM, f.mppA).x, nb: P.pixelesNucleo(NUCLEO_UM, f.mppB).x }));
+  const f = state.m2.fail, r = conError('m2-err-fail', () => (P.mppPorEje(f.mppA, 'mppA'), P.mppPorEje(f.mppB, 'mppB'), P.tamanoPorEje(f.px, 'parcheFallo'), { a: P.fov(f.px, f.mppA).x, b: P.fov(f.px, f.mppB).x, fix: P.tamanoParcheParaMpp(f.px, f.mppB, f.mppA).redondeado.x, na: P.pixelesNucleo(NUCLEO_UM, f.mppA).x, nb: P.pixelesNucleo(NUCLEO_UM, f.mppB).x }));
   sec.classList.toggle('inval', !r);
   if (!r) { ['m2-fail-out', 'm2-fail-mira', ...FALLO.map(k => `m2-fail-${k}-cap`)].forEach(i => put(i, '')); claveFallo = ''; return; }
   const no = f.px > LADO_MAX, noC = no || r.fix > LADO_MAX, campos = { a: r.a, b: r.b, c: r.fix * f.mppA }, k = JSON.stringify([f, state.modality]);
@@ -207,7 +209,7 @@ export function falloLive() {
   const enB = r.b > r.a, igual = Math.abs(r.a - r.b) < 1e-9; for (const i of ['a', 'b']) { const e = $(`m2-fail-${i}-campo`), si = !no && !igual && (i === 'b') === enB; e.hidden = !si; if (si) { const q = `${(Math.min(r.a, r.b) / Math.max(r.a, r.b) * 100).toFixed(3)}%`; e.style.width = q; e.style.height = q; e.firstElementChild.textContent = t('m2.fail.fieldOf', { x: enB ? 'A' : 'B' }); } }
   const cap = (id, tit, px, mpp, campo, tipo) => put(`m2-fail-${id}-cap`, `<b>${tit}</b><span>${px}</span><span>${nM(mpp)} µm/px</span><span>${n1(campo)} µm</span>${prov(tipo)}`);
   cap('a', t('m2.fail.tA'), cuadro(nI(f.px), nI(f.px), 'px'), f.mppA, r.a, 'sim'); cap('b', t('m2.fail.tB'), cuadro(nI(f.px), nI(f.px), 'px'), f.mppB, r.b, 'sim'); cap('c', t('m2.fail.tC'), `${nI(r.fix)} px → ${nI(f.px)} px`, campos.c / f.px, campos.c, 'image');
-  put('m2-fail-mira', igual ? t('m2.fail.lookSame') : t('m2.fail.look', { a: n1(r.na), b: n1(r.nb), g: enB ? 'B' : 'A', p: enB ? 'A' : 'B' }));
+  put('m2-fail-mira', igual ? t('m2.fail.lookSame') : t('m2.fail.look', { a: n1(r.na), b: n1(r.nb), g: enB ? 'B' : 'A', p: enB ? 'A' : 'B', mg: nM(Math.max(f.mppA, f.mppB)), mp: nM(Math.min(f.mppA, f.mppB)) }));
   put('m2-fail-out', kv([
     [t('m2.fail.oFovA'), pv(`${n1(r.a)} µm`, 'exact')], [t('m2.fail.oFovB'), pv(`${n1(r.b)} µm`, 'exact')], [t('m2.fail.oRatio'), pv(`${n2(r.b / r.a)}×`, 'exact')],
     [t('m2.fail.oNuc'), pv(`${n1(r.na)} px / ${n1(r.nb)} px`, 'exact')], [t('m2.fail.oFix'), pv(`${nI(r.fix)} → ${nI(f.px)} px`, 'exact')]
