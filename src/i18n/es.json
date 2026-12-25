@@ -845,7 +845,7 @@
   "m2.fail.tB": "Escáner B",
   "m2.fail.tC": "A, corregido",
   "m2.fail.fieldOf": "campo de {x}",
-  "m2.fail.look": "Mira el núcleo del centro: ocupa {a} px en A y {b} px en B, porque el parche de {g} abarca más tejido que el de {p} (recuadro discontinuo).",
+  "m2.fail.look": "Mira el núcleo del centro: mide lo mismo en los dos, pero ocupa {a} px en A y {b} px en B, porque cada píxel de {g} cubre más micras ({mg} µm frente a {mp} µm en {p}).",
   "m2.fail.lookSame": "Los dos escáneres tienen el mismo MPP: las imágenes coinciden y no hay nada que corregir.",
   "m2.fail.oFovA": "Campo visual en A",
   "m2.fail.oFovB": "Campo visual en B",

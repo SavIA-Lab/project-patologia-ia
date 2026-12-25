@@ -845,7 +845,7 @@
   "m2.fail.tB": "Scanner B",
   "m2.fail.tC": "A, corrected",
   "m2.fail.fieldOf": "field of {x}",
-  "m2.fail.look": "Look at the nucleus in the center: it takes {a} px in A and {b} px in B, because the patch from {g} covers more tissue than the one from {p} (dashed box).",
+  "m2.fail.look": "Look at the nucleus in the center: it has the same size in both, but takes {a} px in A and {b} px in B, because each pixel of {g} covers more micrometers ({mg} µm versus {mp} µm in {p}).",
   "m2.fail.lookSame": "Both scanners have the same MPP: the images match and there is nothing to correct.",
   "m2.fail.oFovA": "Field of view in A",
   "m2.fail.oFovB": "Field of view in B",

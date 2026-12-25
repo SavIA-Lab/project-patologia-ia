@@ -209,7 +209,7 @@ export function falloLive() {
   const enB = r.b > r.a, igual = Math.abs(r.a - r.b) < 1e-9; for (const i of ['a', 'b']) { const e = $(`m2-fail-${i}-campo`), si = !no && !igual && (i === 'b') === enB; e.hidden = !si; if (si) { const q = `${(Math.min(r.a, r.b) / Math.max(r.a, r.b) * 100).toFixed(3)}%`; e.style.width = q; e.style.height = q; e.firstElementChild.textContent = t('m2.fail.fieldOf', { x: enB ? 'A' : 'B' }); } }
   const cap = (id, tit, px, mpp, campo, tipo) => put(`m2-fail-${id}-cap`, `<b>${tit}</b><span>${px}</span><span>${nM(mpp)} µm/px</span><span>${n1(campo)} µm</span>${prov(tipo)}`);
   cap('a', t('m2.fail.tA'), cuadro(nI(f.px), nI(f.px), 'px'), f.mppA, r.a, 'sim'); cap('b', t('m2.fail.tB'), cuadro(nI(f.px), nI(f.px), 'px'), f.mppB, r.b, 'sim'); cap('c', t('m2.fail.tC'), `${nI(r.fix)} px → ${nI(f.px)} px`, campos.c / f.px, campos.c, 'image');
-  put('m2-fail-mira', igual ? t('m2.fail.lookSame') : t('m2.fail.look', { a: n1(r.na), b: n1(r.nb), g: enB ? 'B' : 'A', p: enB ? 'A' : 'B' }));
+  put('m2-fail-mira', igual ? t('m2.fail.lookSame') : t('m2.fail.look', { a: n1(r.na), b: n1(r.nb), g: enB ? 'B' : 'A', p: enB ? 'A' : 'B', mg: nM(Math.max(f.mppA, f.mppB)), mp: nM(Math.min(f.mppA, f.mppB)) }));
   put('m2-fail-out', kv([
     [t('m2.fail.oFovA'), pv(`${n1(r.a)} µm`, 'exact')], [t('m2.fail.oFovB'), pv(`${n1(r.b)} µm`, 'exact')], [t('m2.fail.oRatio'), pv(`${n2(r.b / r.a)}×`, 'exact')],
     [t('m2.fail.oNuc'), pv(`${n1(r.na)} px / ${n1(r.nb)} px`, 'exact')], [t('m2.fail.oFix'), pv(`${nI(r.fix)} → ${nI(f.px)} px`, 'exact')]
